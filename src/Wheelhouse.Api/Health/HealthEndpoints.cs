@@ -36,6 +36,8 @@ public static class HealthEndpoints
     {
         var instance = context.RequestServices.GetRequiredService<IOptions<InstanceOptions>>().Value;
         context.Response.Headers.CacheControl = "no-store";
+        // The demo lets crawlers in, and Google had filed this JSON as a page it chose not to index.
+        context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
         return context.Response.WriteAsJsonAsync(new HealthResponse(
             report.Status.ToString(),
             report.Entries.ToDictionary(entry => entry.Key, entry => entry.Value.Status.ToString()),
