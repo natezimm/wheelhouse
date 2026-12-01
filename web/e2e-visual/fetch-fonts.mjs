@@ -17,7 +17,17 @@ async function queries() {
   const found = [...index.matchAll(/fonts\.googleapis\.com\/css2\?([^"]+)"/g)].map((m) => m[1].replaceAll('&amp;', '&'));
   const block = theme.match(/const FONTS[^{]*\{([\s\S]*?)\n\};/)[1];
   found.push(...[...block.matchAll(/'([^']+)'/g)].map((m) => `${m[1]}&display=swap`));
+  // Only the characters a Google Fonts query uses, as public/boot.js also insists.
+  for (const query of found) if (!/^[A-Za-z0-9+:;,.@&=_-]+$/.test(query)) throw new Error(`Unexpected font query: ${query}`);
   return found;
+}
+
+/** Where a font from fonts.gstatic.com is kept: its path flattened to one plain file name inside fonts/. */
+function fontFile(url) {
+  const { host, pathname } = new URL(url);
+  const name = pathname.slice(1).replaceAll('/', '_');
+  if (host !== 'fonts.gstatic.com' || !/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\.woff2$/.test(name)) throw new Error(`Unexpected font address: ${url}`);
+  return resolve(out, name);
 }
 
 const agent = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
@@ -30,8 +40,7 @@ for (const query of await queries()) {
   if (latin.length === 0) throw new Error(`No Latin faces for ${query}`);
   let saved = latin.join('');
   for (const [, url] of saved.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)) {
-    const file = resolve(out, new URL(url).pathname.slice(1).replaceAll('/', '_'));
-    await writeFile(file, Buffer.from(await (await fetch(url)).arrayBuffer()));
+    await writeFile(fontFile(url), Buffer.from(await (await fetch(url)).arrayBuffer()));
   }
   await writeFile(resolve(out, `${fontKey(query)}.css`), `/* ${query} */\n${saved}`);
   console.log(fontKey(query), query);
