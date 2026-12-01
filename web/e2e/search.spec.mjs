@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { settle } from './settle.mjs';
 
 const family = {
   id: 'family',
@@ -108,6 +109,7 @@ for (const layout of ['phone', 'desktop']) {
       // Search and Settings fit beside the view switch on the narrowest phone.
       await page.setViewportSize({ width: 320, height: 640 });
       await expect(page.getByRole('button', { name: 'Month', exact: true })).toBeVisible();
+      await settle(page); // measured once the panel has finished arriving
       const settings = await page.getByRole('link', { name: 'Settings' }).boundingBox();
       expect(settings.x + settings.width).toBeLessThanOrEqual(320 - 16);
       await page.locator('.switch-bar').screenshot({ path: testInfo.outputPath('switch-320.png') });
@@ -122,6 +124,7 @@ for (const layout of ['phone', 'desktop']) {
     await expect(search.getByRole('heading')).toHaveText(['Coming up', 'Earlier']);
     await expect(search.locator('.row .title')).toHaveText(['Swim lesson', 'Swim meet', 'Buy Milo a swimsuit']);
     await expect(search.locator('.row').first()).toContainText('Repeats');
+    await settle(page); // measured once the panel has finished arriving
     for (const row of await search.locator('.row').all()) expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: testInfo.outputPath(`search-${layout}.png`) });
 

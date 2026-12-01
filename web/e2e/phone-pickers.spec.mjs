@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { settle } from './settle.mjs';
 
 const family = {
   id: 'family',
@@ -51,10 +52,12 @@ test('the phone editor picks days on the same calendar and times on the same whe
 
   // A tap anywhere on the field opens a month calendar that fits the phone, with 44 px days.
   const field = sheet.locator('.picker').first();
+  await settle(page); // measured once the panel has finished arriving
   const box = await field.boundingBox();
   await page.mouse.click(box.x + box.width - 12, box.y + box.height / 2);
   const month = page.getByRole('dialog', { name: 'Starts', exact: true });
   await expect(month.getByRole('grid', { name: 'October 2026' })).toBeVisible();
+  await settle(page); // the calendar drops in from the field
   const pop = await month.boundingBox();
   expect(pop.x).toBeGreaterThanOrEqual(0);
   expect(pop.x + pop.width).toBeLessThanOrEqual(390);
@@ -84,6 +87,7 @@ test('the phone editor asks what and when first, and keeps the rarer choices for
   await page.goto('/');
   await page.getByRole('button', { name: 'Add event' }).first().click();
   const sheet = page.locator('app-event-sheet [role=dialog]');
+  await settle(page); // measured once the panel has finished arriving
   const top = async (control) => (await control.boundingBox()).y;
   const order = [
     sheet.locator('label.field', { hasText: 'Title' }),

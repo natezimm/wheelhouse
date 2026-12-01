@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { settle } from './settle.mjs';
 
 const family = {
   id: 'family',
@@ -108,6 +109,7 @@ test('left alone, the wall shows today at a glance, and a touch brings the calen
   await expect(glance.getByRole('list', { name: 'The next few days' }).getByRole('listitem')).toHaveCount(4);
   await expect(glance.getByRole('list', { name: 'Counting down to' }).getByRole('listitem')).toHaveCount(2);
   // Everything fits the screen without scrolling.
+  await settle(page); // measured once the panel has finished arriving
   const box = await glance.locator('.glance').boundingBox();
   expect(box.y + box.height).toBeLessThanOrEqual(1080);
   await settled(glance);

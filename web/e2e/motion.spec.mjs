@@ -81,14 +81,28 @@ test('details arrive with motion, leave after a moment, and hand focus back', as
   await stub(page, wall ? '/wall' : '/');
   await eventButton(page).click();
   const panel = 'app-event-details > [role=dialog]';
-  const arriving = await moving(page, panel);
-  expect(arriving.names).toEqual([wall ? 'motion-drawer' : 'motion-sheet']);
-  expect(arriving.translate).not.toBe('none');
+  // Caught on its way in: moving, and not yet where it comes to rest.
+  await expect
+    .poll(async () => {
+      const { names, translate } = await moving(page, panel);
+      return names.length ? { names, travelling: translate !== 'none' } : null;
+    })
+    .toEqual({ names: [wall ? 'motion-drawer' : 'motion-sheet'], travelling: true });
 
+  // Watch the panel as it goes: it is still on the page for a moment, taking no taps, and then gone.
+  await page.locator('app-event-details').evaluate((host) => {
+    window.leaving = new Promise((done) => {
+      const watch = new MutationObserver(() => {
+        if (host.classList.contains('overlay-out')) {
+          watch.disconnect();
+          done({ taps: getComputedStyle(host).pointerEvents, onPage: host.isConnected });
+        }
+      });
+      watch.observe(host, { attributes: true, attributeFilter: ['class'] });
+    });
+  });
   await page.keyboard.press('Escape');
-  // Still on the page for a moment as it goes, taking no taps, and then gone.
-  await expect(page.locator('app-event-details')).toHaveClass(/overlay-out/);
-  await expect(page.locator('app-event-details')).toHaveCSS('pointer-events', 'none');
+  expect(await page.evaluate(() => window.leaving)).toEqual({ taps: 'none', onPage: true });
   await expect(page.locator('app-event-details')).toHaveCount(0);
   await expect(eventButton(page)).toBeFocused();
 });
@@ -116,9 +130,12 @@ test.describe('with reduced motion', () => {
     const wall = testInfo.project.name === 'wall';
     await stub(page, wall ? '/wall' : '/');
     await eventButton(page).click();
-    const arriving = await moving(page, 'app-event-details > [role=dialog]');
-    expect(arriving.names).toEqual(['motion-fade']);
-    expect(arriving.translate).toBe('none');
+    await expect
+      .poll(async () => {
+        const { names, translate } = await moving(page, 'app-event-details > [role=dialog]');
+        return names.length ? { names, translate } : null;
+      })
+      .toEqual({ names: ['motion-fade'], translate: 'none' });
     await page.keyboard.press('Escape');
     await expect(page.locator('app-event-details')).toHaveCount(0);
 

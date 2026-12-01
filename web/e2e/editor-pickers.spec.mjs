@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { settle } from './settle.mjs';
 
 const family = {
   id: 'family',
@@ -76,6 +77,7 @@ for (const where of ['wall', 'desktop']) {
     await expect(month.getByRole('grid', { name: 'October 2026' })).toBeVisible();
     await expect(month.getByRole('button', { name: 'Monday, October 12, 2026' })).toBeFocused();
     if (where === 'wall') {
+      await settle(page); // measured once the panel has finished arriving
       const box = await month.getByRole('button', { name: 'Tuesday, October 13, 2026' }).boundingBox();
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(56);
     }
@@ -125,6 +127,7 @@ for (const where of ['wall', 'desktop']) {
 
     if (where === 'wall') {
       for (const name of ['Start earlier', 'Start later']) {
+        await settle(page); // measured once the panel has finished arriving
         expect((await editor.getByRole('button', { name, exact: true }).boundingBox()).width).toBeGreaterThanOrEqual(56);
       }
       for (const field of [start, end]) {
@@ -161,6 +164,7 @@ for (const { name, width, height, editor } of [
     }
 
     const inside = async (pop) => {
+      await settle(page); // measured once the panel has finished arriving
       const box = await pop.boundingBox();
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.y).toBeGreaterThanOrEqual(0);
@@ -171,6 +175,7 @@ for (const { name, width, height, editor } of [
     const month = page.locator('app-date-field [role=dialog]');
     await expect(month.getByRole('grid')).toBeVisible();
     await inside(month);
+    await settle(page); // measured once the panel has finished arriving
     const day = await month.getByRole('button', { name: 'Wednesday, October 14, 2026' }).boundingBox();
     expect(Math.min(day.width, day.height)).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: testInfo.outputPath(`tablet-${width}-calendar.png`) });

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { settle } from './settle.mjs';
 
 const family = {
   id: 'family',
@@ -96,6 +97,7 @@ test('an event opens its details first, with finger-sized controls, then the edi
   await expect(details).toContainText('5:30 – 6:15 pm');
   await expect(page.locator(wall ? 'app-event-dialog' : 'app-event-sheet')).toHaveCount(0);
   for (const name of ['Close', 'Edit event', 'Delete']) {
+    await settle(page); // measured once the panel has finished arriving
     const box = await details.getByRole('button', { name, exact: true }).boundingBox();
     expect(box.height).toBeGreaterThanOrEqual(target);
   }
