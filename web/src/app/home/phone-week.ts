@@ -6,6 +6,7 @@ import { FamilyStore } from '../core/family';
 import { CalendarFilter } from '../shared/calendar-filter';
 import { CompactAgenda } from './compact-agenda';
 import { DayForecast } from '../shared/day-forecast';
+import { slideOnChange } from '../shared/slide-on';
 
 /**
  * The phone's week: each day in a card of its own, rather than seven squeezed columns, with a
@@ -155,6 +156,8 @@ export class PhoneWeek {
   private readonly cards = viewChildren<ElementRef<HTMLElement>>('card');
 
   constructor() {
+    // A later or earlier week slides in from that side.
+    slideOnChange(() => this.start());
     effect(() => {
       const start = this.start();
       if (start) {

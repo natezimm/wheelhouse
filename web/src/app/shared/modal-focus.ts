@@ -68,7 +68,9 @@ export class ModalFocus implements OnDestroy {
         handoff = null;
       }
       const at = document.activeElement;
-      if (opener?.isConnected && (!at || at === document.body || !at.isConnected)) {
+      // A dialog that fades out (styles.css, Motion) is still on the page for a moment, focus still in it.
+      const left = !at || at === document.body || !at.isConnected || this.panel.contains(at);
+      if (opener?.isConnected && left) {
         opener.focus({ preventScroll: true });
       }
     });

@@ -118,7 +118,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
           @if (shown(); as day) {
             @switch (view()) {
               @case ('day') {
-                <app-day-view
+                <app-day-view animate.enter="view-in"
                   [focus]="day"
                   layout="desktop"
                   [selected]="selected()"
@@ -128,7 +128,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
                 />
               }
               @case ('week') {
-                <app-week-view
+                <app-week-view animate.enter="view-in"
                   [focus]="day"
                   layout="desktop"
                   [selected]="selected()"
@@ -139,16 +139,16 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
                 />
               }
               @case ('month') {
-                <app-month-view [focus]="day" layout="desktop" (opened)="openDay($event)" />
+                <app-month-view animate.enter="view-in" [focus]="day" layout="desktop" (opened)="openDay($event)" />
               }
             }
           }
           <app-calendar-save-status class="toast" />
           @if (helping()) {
-            <app-shortcut-help [ask]="session.canAsk()" (closed)="helping.set(false)" />
+            <app-shortcut-help animate.enter="overlay-in" animate.leave="overlay-out" [ask]="session.canAsk()" (closed)="helping.set(false)" />
           }
           @if (selected(); as id) {
-            <app-event-details [eventId]="id" [copy]="pickedCopy()" layout="desktop" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
+            <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" [copy]="pickedCopy()" layout="desktop" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
           }
         </section>
         @if (welcoming()) {
@@ -202,13 +202,13 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
           </div>
           @switch (view()) {
             @case ('day') {
-              <app-phone-day [focus]="day" (pick)="focus.set($event)" (inspect)="selected.set($event)" (add)="add()" />
+              <app-phone-day animate.enter="view-in" [focus]="day" (pick)="focus.set($event)" (inspect)="selected.set($event)" (add)="add()" />
             }
             @case ('week') {
-              <app-phone-week [focus]="day" (inspect)="selected.set($event)" />
+              <app-phone-week animate.enter="view-in" [focus]="day" (inspect)="selected.set($event)" />
             }
             @case ('month') {
-              <app-phone-month [focus]="day" (pick)="focus.set($event)" (openDay)="openDay($event)" (inspect)="selected.set($event)" />
+              <app-phone-month animate.enter="view-in" [focus]="day" (pick)="focus.set($event)" (openDay)="openDay($event)" (inspect)="selected.set($event)" />
             }
           }
         }
@@ -220,18 +220,19 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
 
     @if (!wide()) {
       @if (selected(); as id) {
-        <app-event-details [eventId]="id" [copy]="pickedCopy()" layout="phone" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
+        <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" [copy]="pickedCopy()" layout="phone" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
       }
     }
 
     @if (searching()) {
-      <app-event-search [layout]="wide() ? 'desktop' : 'phone'" [ask]="session.canAsk()" (closed)="searching.set(false)" (picked)="pick($event)" (askInstead)="askAbout($event)" />
+      <app-event-search animate.enter="overlay-in" animate.leave="overlay-out" [layout]="wide() ? 'desktop' : 'phone'" [ask]="session.canAsk()" (closed)="searching.set(false)" (picked)="pick($event)" (askInstead)="askAbout($event)" />
     }
 
     @if (asking(); as question) {
       <!-- Its own small chunk, fetched the first time someone asks, so the calendar loads no slower. -->
       @defer (on immediate) {
         <app-ask-panel
+          animate.enter="overlay-in" animate.leave="overlay-out"
           [layout]="wide() ? 'desktop' : 'phone'"
           [question]="question.text"
           (closed)="asking.set(null)"
@@ -249,9 +250,9 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
 
     @if (editing(); as open) {
       @if (open.wide) {
-        <app-event-dialog [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" [describe]="true" (closed)="editing.set(null)" />
+        <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" [describe]="true" (closed)="editing.set(null)" />
       } @else {
-        <app-event-sheet [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
+        <app-event-sheet animate.enter="overlay-in overlay-whole" animate.leave="overlay-out overlay-whole" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
       }
     }
   `,

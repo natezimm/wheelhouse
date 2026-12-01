@@ -239,6 +239,8 @@ import { Clock } from '../core/clock';
       position: fixed;
       inset: 0;
       z-index: 10;
+      /* The whole screen rises over the calendar (styles.css, Motion). */
+      --panel-motion: motion-page;
       overflow-y: auto;
       box-sizing: border-box;
       padding: 24px 18px;

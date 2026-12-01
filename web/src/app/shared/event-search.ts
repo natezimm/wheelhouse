@@ -138,6 +138,10 @@ type SearchState =
     }
 
     /* On a phone the search takes the whole screen, so the keyboard leaves room for results. */
+    :host(.phone) {
+      --panel-motion: motion-page;
+    }
+
     :host(.phone) .panel {
       width: 100%;
       max-width: none;

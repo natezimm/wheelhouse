@@ -67,7 +67,7 @@ export function rememberWelcomeSeen(): void {
       background: var(--surface);
       box-shadow: var(--card-shadow);
       color: var(--ink);
-      animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both;
+      animation: rise var(--motion-slow) var(--ease-enter) 0.5s both;
     }
 
     :host(.desktop) .panel {

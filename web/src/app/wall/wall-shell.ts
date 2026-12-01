@@ -111,7 +111,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
         @if (family.state().status === 'ready') {
           @switch (view()) {
             @case ('day') {
-              <app-day-view
+              <app-day-view animate.enter="view-in"
                 [focus]="focus()"
                 layout="wall"
                 [selected]="selected()"
@@ -121,7 +121,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
               />
             }
             @case ('week') {
-              <app-week-view
+              <app-week-view animate.enter="view-in"
                 [focus]="focus()"
                 layout="wall"
                 [selected]="selected()"
@@ -132,22 +132,22 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
               />
             }
             @case ('month') {
-              <app-month-view [focus]="focus()" (opened)="openDay($event)" />
+              <app-month-view animate.enter="view-in" [focus]="focus()" (opened)="openDay($event)" />
             }
           }
         }
         <app-calendar-save-status class="toast" />
         @if (selected(); as id) {
-          <app-event-details [eventId]="id" layout="wall" (closed)="selected.set(null)" (edit)="editEvent($event)" (remove)="editEvent($event, true)" (duplicate)="duplicate($event)" />
+          <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" layout="wall" (closed)="selected.set(null)" (edit)="editEvent($event)" (remove)="editEvent($event, true)" (duplicate)="duplicate($event)" />
         }
       </section>
       </main>
 
       @if (editing(); as open) {
-        <app-event-dialog [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
+        <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
       }
       @if (glancing()) {
-        <app-wall-glance [dim]="night()" (woken)="wake()" />
+        <app-wall-glance animate.leave="overlay-out overlay-whole" [dim]="night()" (woken)="wake()" />
       }
     }
   `,

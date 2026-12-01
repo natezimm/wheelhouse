@@ -134,6 +134,8 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       position: fixed;
       inset: 0;
       z-index: 20;
+      /* It leaves by fading, as it came (styles.css, Motion). */
+      --panel-motion: motion-fade;
       box-sizing: border-box;
       padding: 72px 96px 48px;
       display: flex;

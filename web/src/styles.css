@@ -859,3 +859,141 @@ select {
 [data-fade='both'] {
   mask-image: linear-gradient(to right, transparent, #000 var(--fade-edge), #000 calc(100% - var(--fade-edge)), transparent);
 }
+
+/* Motion. Everything that moves takes its timing from these, so the app moves as one thing: panels
+   arrive with a quick start and a soft landing, and leave faster than they came. Someone who asks
+   for less motion still sees panels fade, but nothing slides or grows. */
+:root {
+  --motion-quick: 140ms;
+  --motion-base: 240ms;
+  --motion-slow: 420ms;
+  /* Arriving: fast out of the gate, settling gently. */
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Leaving: picks up speed as it goes. */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  /* Moving from one place to another on screen. */
+  --ease-move: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A dialog in the middle of the screen: rises a little as it grows to full size. */
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.97;
+  }
+}
+
+/* A drawer from the right edge. */
+@keyframes motion-drawer {
+  from {
+    opacity: 0;
+    translate: 64px 0;
+  }
+}
+
+/* A sheet from the bottom edge. */
+@keyframes motion-sheet {
+  from {
+    translate: 0 100%;
+  }
+}
+
+/* A whole screen over the calendar, such as the phone's editor. */
+@keyframes motion-page {
+  from {
+    opacity: 0;
+    translate: 0 32px;
+  }
+}
+
+/* Changes nothing: it only gives an arriving or leaving overlay a length (see below). */
+@keyframes motion-hold {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Overlays (details, editors, search, shortcuts, Ask, the glance) take these classes through
+   animate.enter and animate.leave. Each sets --panel-motion to how its panel arrives; one that is
+   itself the whole panel adds .overlay-whole. */
+/* Angular keeps an animate.enter or animate.leave class for as long as the element's own animation
+   runs, so the element holds one as long as its parts' (motion-hold changes nothing). */
+.overlay-in {
+  animation: motion-hold var(--motion-base) linear both;
+}
+
+.overlay-in > .scrim {
+  animation: motion-fade var(--motion-base) var(--ease-enter) both;
+}
+
+.overlay-in:not(.overlay-whole) > [role='dialog'],
+.overlay-in.overlay-whole {
+  animation: var(--panel-motion, motion-pop) var(--motion-base) var(--ease-enter) both;
+}
+
+.overlay-out {
+  pointer-events: none;
+  animation: motion-hold var(--motion-quick) linear both;
+}
+
+.overlay-out > .scrim {
+  animation: motion-fade var(--motion-quick) var(--ease-exit) reverse both;
+}
+
+.overlay-out:not(.overlay-whole) > [role='dialog'],
+.overlay-out.overlay-whole {
+  animation: var(--panel-motion, motion-pop) var(--motion-quick) var(--ease-exit) reverse both;
+}
+
+/* A view switched to (Day, Week, Month) fades in where the last one was. */
+.view-in {
+  animation: motion-fade var(--motion-base) var(--ease-enter) both;
+}
+
+/* The editors' month calendar and time wheels, which open in the top layer: they drop in from their field. */
+[popover]:popover-open {
+  transition:
+    opacity var(--motion-quick) var(--ease-enter),
+    translate var(--motion-base) var(--ease-enter);
+}
+
+@starting-style {
+  [popover]:popover-open {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+/* Moving between the calendar and Settings, through the router's view transitions. */
+::view-transition-old(root) {
+  animation: motion-fade var(--motion-quick) var(--ease-exit) reverse both;
+}
+
+::view-transition-new(root) {
+  animation: motion-page var(--motion-base) var(--ease-enter) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay-in,
+  .overlay-out {
+    --panel-motion: motion-fade !important;
+  }
+
+  ::view-transition-new(root) {
+    animation-name: motion-fade;
+  }
+
+  [popover]:popover-open {
+    transition: opacity var(--motion-quick) var(--ease-enter);
+  }
+}

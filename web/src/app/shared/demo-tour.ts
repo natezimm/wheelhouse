@@ -193,7 +193,7 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
       border-radius: 14px;
       box-shadow: 0 0 0 200vmax var(--scrim-strong);
       pointer-events: none;
-      transition: top 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+      transition: top var(--motion-slow) var(--ease-move), left var(--motion-slow) var(--ease-move), width var(--motion-slow) var(--ease-move), height var(--motion-slow) var(--ease-move), box-shadow var(--motion-base) ease;
     }
 
     .hole.clear {
@@ -230,8 +230,8 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
       background: var(--surface);
       box-shadow: var(--dialog-shadow);
       color: var(--ink);
-      transition: top 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-      animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      transition: top var(--motion-slow) var(--ease-move), left var(--motion-slow) var(--ease-move);
+      animation: rise var(--motion-base) var(--ease-enter) both;
       outline: none;
     }
 
@@ -384,7 +384,7 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
       height: 7px;
       border-radius: 50%;
       background: var(--line);
-      transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition: width var(--motion-base) var(--ease-move);
     }
 
     .dot.on {
