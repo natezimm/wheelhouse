@@ -34,40 +34,41 @@ import { slideOnChange } from '../shared/slide-on';
     :host {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     .strip {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 2px;
+      gap: var(--space-1);
     }
 
     .strip button {
       min-height: 64px;
-      padding: 6px 0;
+      padding: var(--space-3) 0;
       box-sizing: border-box;
       border: 0;
-      border-radius: min(16px, var(--card-radius));
+      border-radius: var(--radius-md);
       background: transparent;
       color: var(--ink);
       font: inherit;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: var(--space-1);
       cursor: pointer;
     }
 
     .dow {
-      font-size: 12px;
+      font-size: var(--text-xs);
       font-weight: 700;
       color: var(--faint);
     }
 
     .num {
+      font-variant-numeric: tabular-nums;
       font-family: var(--font-display);
-      font-size: 18px;
+      font-size: var(--text-xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
     }
@@ -91,7 +92,7 @@ import { slideOnChange } from '../shared/slide-on';
     .dot {
       width: 5px;
       height: 5px;
-      border-radius: 3px;
+      border-radius: var(--radius-xs);
     }
 
     .dot.busy {
@@ -103,7 +104,7 @@ import { slideOnChange } from '../shared/slide-on';
     }
 
     section {
-      padding-bottom: 16px;
+      padding-bottom: var(--space-7);
     }
   `,
 })

@@ -42,18 +42,18 @@ import { ScrollFade } from './scroll-fade';
     :host {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: var(--space-5);
     }
 
     button {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-5);
       height: 56px;
       box-sizing: border-box;
-      padding: 0 20px 0 9px;
+      padding: 0 var(--space-8) 0 var(--space-5);
       border: var(--chip-border);
-      border-radius: 28px;
+      border-radius: var(--pill);
       background: var(--member-chip-bg);
       color: var(--ink);
       font: 600 18px var(--font-body);
@@ -70,7 +70,7 @@ import { ScrollFade } from './scroll-fade';
       border: var(--avatar-border);
       box-sizing: border-box;
       color: var(--on-avatar);
-      font-size: 17px;
+      font-size: var(--text-xl);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -94,12 +94,12 @@ import { ScrollFade } from './scroll-fade';
 
     /* A hidden member's picture fades to grey inside their ring. */
     button[aria-pressed='false'] .mark.art {
-      padding: 3px;
+      padding: var(--space-2);
     }
 
     /* Brings back everyone after the wall was narrowed to one person or a few. */
     .everyone {
-      padding: 0 22px;
+      padding: 0 var(--space-9);
       border: var(--control-border);
       background: var(--surface);
       box-shadow: var(--control-shadow);
@@ -109,7 +109,7 @@ import { ScrollFade } from './scroll-fade';
     /* The phone: one row that scrolls sideways. */
     :host(.compact) {
       flex-wrap: nowrap;
-      gap: 6px;
+      gap: var(--space-3);
       overflow-x: auto;
       scrollbar-width: none;
     }
@@ -117,22 +117,22 @@ import { ScrollFade } from './scroll-fade';
     :host(.compact) button {
       flex-shrink: 0;
       height: 44px;
-      gap: 7px;
-      padding: 0 14px 0 8px;
-      border-radius: 22px;
-      font-size: 15px;
+      gap: var(--space-4);
+      padding: 0 var(--space-7) 0 var(--space-4);
+      border-radius: var(--pill);
+      font-size: var(--text-base);
     }
 
     :host(.compact) .mark {
       width: 28px;
       height: 28px;
-      font-size: 13px;
+      font-size: var(--text-sm);
     }
 
     /* The desktop toolbar: just the avatars, each named for screen readers and on hover. */
     :host(.avatars) {
       flex-wrap: nowrap;
-      gap: 2px;
+      gap: var(--space-1);
     }
 
     :host(.avatars) button {
@@ -147,7 +147,7 @@ import { ScrollFade } from './scroll-fade';
     :host(.avatars) .mark {
       width: 34px;
       height: 34px;
-      font-size: 15px;
+      font-size: var(--text-base);
     }
 
     :host(.avatars) button[aria-pressed='false'] {

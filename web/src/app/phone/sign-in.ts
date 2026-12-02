@@ -29,14 +29,14 @@ import { SessionStore, googleSignInUrl } from '../core/session';
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: var(--space-7);
       text-align: center;
     }
 
     .private {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 22px;
+      font-size: var(--text-3xl);
       color: var(--muted);
     }
 
@@ -50,14 +50,14 @@ import { SessionStore, googleSignInUrl } from '../core/session';
       display: inline-flex;
       align-items: center;
       min-height: 44px;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--muted);
     }
 
     .outcome {
       margin: 0;
       max-width: 300px;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--danger);
     }
   `,

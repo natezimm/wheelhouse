@@ -36,26 +36,26 @@ import { CalendarStore } from '../core/calendar';
       pointer-events: auto;
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: var(--space-7);
       min-height: 44px;
       box-sizing: border-box;
-      padding: 4px 4px 4px 18px;
+      padding: var(--space-2) var(--space-2) var(--space-2) var(--space-8);
       color: var(--on-ink);
       background: var(--ink);
-      border-radius: 24px;
+      border-radius: var(--radius-lg);
       box-shadow: var(--toast-shadow);
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 600;
     }
     .saving:not(:has(button)) {
-      padding-right: 18px;
+      padding-right: var(--space-8);
     }
     button {
       min-height: 44px;
       min-width: 44px;
-      padding: 0 16px;
+      padding: 0 var(--space-7);
       border: 0;
-      border-radius: 22px;
+      border-radius: 50%;
       background: var(--surface);
       color: var(--ink);
       font: 700 14px var(--font-body);
@@ -67,19 +67,19 @@ import { CalendarStore } from '../core/calendar';
     }
     :host-context(app-wall-shell) .saving {
       min-height: 64px;
-      padding-left: 26px;
-      border-radius: 32px;
-      font-size: 18px;
+      padding-left: var(--space-9);
+      border-radius: var(--pill);
+      font-size: var(--text-xl);
     }
     :host-context(app-wall-shell) .saving:not(:has(button)) {
-      padding-right: 26px;
+      padding-right: var(--space-9);
     }
     :host-context(app-wall-shell) button {
       min-height: 56px;
       min-width: 56px;
-      padding: 0 22px;
-      border-radius: 28px;
-      font-size: 17px;
+      padding: 0 var(--space-9);
+      border-radius: 50%;
+      font-size: var(--text-xl);
     }
   `,
 })

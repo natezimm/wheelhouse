@@ -285,6 +285,7 @@ export interface GridMore {
     }
 
     .hours {
+      font-variant-numeric: tabular-nums;
       position: relative;
     }
 
@@ -293,7 +294,7 @@ export interface GridMore {
       right: 12px;
       transform: translateY(-50%);
       font-family: var(--font-time);
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 600;
       color: var(--faint);
       white-space: nowrap;
@@ -301,7 +302,7 @@ export interface GridMore {
 
     :host(.desktop) .hours span {
       right: 10px;
-      font-size: 12px;
+      font-size: var(--text-xs);
     }
 
     /* An hour label the now label sits on gives way to it. */
@@ -311,7 +312,7 @@ export interface GridMore {
 
     .hours .now-label {
       right: 8px;
-      padding: 1px 6px;
+      padding: 1px var(--space-3);
       border: var(--now-label-border);
       border-radius: var(--now-label-radius);
       background: var(--now-label);
@@ -389,8 +390,8 @@ export interface GridMore {
       bottom: 8px;
       width: 28px;
       height: 4px;
-      margin-left: -14px;
-      border-radius: 2px;
+      margin-left: calc(-1 * var(--space-7));
+      border-radius: var(--pill);
       background: var(--member-strong);
       opacity: 0;
       transition: opacity 0.15s;
@@ -417,7 +418,7 @@ export interface GridMore {
     .short .resize::before,
     .narrow .resize::before {
       width: 18px;
-      margin-left: -9px;
+      margin-left: calc(-1 * var(--space-5));
     }
 
     /* A short event's words fill its height, so its grip sits on the bottom edge instead of over them. */
@@ -435,24 +436,24 @@ export interface GridMore {
       display: block;
       height: 100%;
       box-sizing: border-box;
-      padding: 7px 9px 6px 10px;
+      padding: var(--space-4) var(--space-5) var(--space-3) var(--space-5);
       overflow: hidden;
     }
 
     .short .content {
-      padding: 0 10px;
+      padding: 0 var(--space-5);
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--space-3);
       white-space: nowrap;
     }
 
     .top {
-      margin-bottom: 3px;
+      margin-bottom: var(--space-2);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     /* An event for two people shows both faces, the second tucked under the first. */
@@ -467,7 +468,7 @@ export interface GridMore {
     }
 
     .mark.also {
-      margin-left: -6px;
+      margin-left: calc(-1 * var(--space-3));
     }
 
     /* Three side by side leave room for the time and title only; a short one keeps the title. */
@@ -480,12 +481,12 @@ export interface GridMore {
       flex-shrink: 0;
       width: 22px;
       height: 22px;
-      border-radius: 11px;
+      border-radius: 50%;
       background: var(--member-strong);
       border: var(--avatar-border);
       box-sizing: border-box;
       color: var(--on-avatar);
-      font-size: 11px;
+      font-size: var(--text-xs);
       font-weight: 700;
       line-height: 1;
       display: flex;
@@ -496,13 +497,14 @@ export interface GridMore {
     :host(.desktop) .mark {
       width: 18px;
       height: 18px;
-      border-radius: 9px;
-      font-size: 10px;
+      border-radius: 50%;
+      font-size: var(--text-2xs);
     }
 
     .time {
+      font-variant-numeric: tabular-nums;
       flex-shrink: 0;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
       font-family: var(--font-time);
       color: var(--member-time);
@@ -516,13 +518,13 @@ export interface GridMore {
     }
 
     .event .title {
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 600;
       line-height: 1.22;
     }
 
     .short .title {
-      font-size: 14px;
+      font-size: var(--text-md);
     }
 
     /* A long word that has to break, in a narrow block, breaks where a dictionary says it may. */
@@ -551,39 +553,39 @@ export interface GridMore {
     }
 
     :host(.desktop) .content {
-      padding: 5px 8px;
+      padding: var(--space-3) var(--space-4);
     }
 
     :host(.desktop) .top {
-      margin-bottom: 2px;
+      margin-bottom: var(--space-1);
     }
 
     :host(.desktop) .short .content {
-      padding: 0 8px;
-      gap: 5px;
+      padding: 0 var(--space-4);
+      gap: var(--space-3);
     }
 
     :host(.desktop) .time {
-      font-size: 12px;
+      font-size: var(--text-xs);
     }
 
     :host(.desktop) .event .title {
-      font-size: 13px;
+      font-size: var(--text-sm);
     }
 
     /* A person's column on the Day view is wide: the title leads, then the times and the place. */
     :host(.day) .content {
-      padding: 9px 14px 8px;
+      padding: var(--space-5) var(--space-7) var(--space-4);
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: var(--space-2);
     }
 
     :host(.day) .short .content {
-      padding: 0 12px;
+      padding: 0 var(--space-6);
       flex-direction: row;
       justify-content: space-between;
-      gap: 10px;
+      gap: var(--space-5);
     }
 
     /* In a narrow person's column a short block keeps its title and drops the times. */
@@ -601,7 +603,7 @@ export interface GridMore {
        line and the times below it give way. */
     :host(.day) .event .title {
       flex-shrink: 0;
-      font-size: 17px;
+      font-size: var(--text-xl);
       font-weight: 700;
     }
 
@@ -609,7 +611,7 @@ export interface GridMore {
     :host(.day) .short .title {
       flex-shrink: 1;
       min-width: 0;
-      font-size: 15px;
+      font-size: var(--text-base);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -620,12 +622,12 @@ export interface GridMore {
     }
 
     :host(.day) .time {
-      font-size: 14px;
+      font-size: var(--text-md);
       white-space: nowrap;
     }
 
     .place {
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 500;
       color: var(--event-quiet);
       white-space: nowrap;
@@ -634,21 +636,21 @@ export interface GridMore {
     }
 
     :host(.day.desktop) .content {
-      padding: 6px 10px;
-      gap: 2px;
+      padding: var(--space-3) var(--space-5);
+      gap: var(--space-1);
     }
 
     :host(.day.desktop) .short .content {
-      padding: 0 10px;
+      padding: 0 var(--space-5);
     }
 
     :host(.day.desktop) .event .title {
-      font-size: 14px;
+      font-size: var(--text-md);
     }
 
     :host(.day.desktop) .time,
     :host(.day.desktop) .place {
-      font-size: 12px;
+      font-size: var(--text-xs);
     }
 
     /* "+N" reads as a stack of the cards that did not fit. */
@@ -656,11 +658,11 @@ export interface GridMore {
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      padding: 6px 0 0;
+      padding: var(--space-3) 0 0;
       background: var(--surface);
       box-shadow: var(--stack-shadow);
       color: var(--ink);
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 700;
       text-align: center;
     }
@@ -688,7 +690,7 @@ export interface GridMore {
     .preview .content {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: var(--space-1);
     }
 
     .preview.short .content {
@@ -703,10 +705,10 @@ export interface GridMore {
       width: max-content;
       max-width: 300px;
       box-sizing: border-box;
-      padding: 12px;
+      padding: var(--space-6);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--space-4);
       background: var(--surface);
       border: var(--card-border);
       border-radius: var(--card-radius);
@@ -724,16 +726,16 @@ export interface GridMore {
     }
 
     .ask {
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 600;
       line-height: 1.3;
     }
 
     .chooser button {
       min-height: 56px;
-      padding: 0 18px;
+      padding: 0 var(--space-8);
       border: 0;
-      border-radius: 28px;
+      border-radius: var(--pill);
       background: var(--primary);
       color: var(--on-primary);
       font: 700 16px var(--font-body);
@@ -746,17 +748,17 @@ export interface GridMore {
     }
 
     :host(.desktop) .chooser {
-      padding: 10px;
+      padding: var(--space-5);
     }
 
     :host(.desktop) .ask {
-      font-size: 13px;
+      font-size: var(--text-sm);
     }
 
     :host(.desktop) .chooser button {
       min-height: 44px;
-      border-radius: 22px;
-      font-size: 14px;
+      border-radius: var(--pill);
+      font-size: var(--text-md);
     }
 
     .selected {
@@ -781,10 +783,10 @@ export interface GridMore {
       z-index: 2;
       pointer-events: none;
       left: -6px;
-      margin-top: -6px;
+      margin-top: calc(-1 * var(--space-3));
       width: 12px;
       height: 12px;
-      border-radius: 6px;
+      border-radius: 50%;
       box-sizing: border-box;
       border: var(--now-label-border);
       background: var(--now);
@@ -801,13 +803,13 @@ export interface GridMore {
       max-width: calc(100% - var(--gutter) - 48px);
       box-sizing: border-box;
       margin: 0;
-      padding: 14px 26px;
-      border-radius: 18px;
+      padding: var(--space-7) var(--space-9);
+      border-radius: var(--radius-md);
       background: var(--surface);
       box-shadow: var(--card-shadow);
       text-align: center;
       font-family: var(--font-display);
-      font-size: 24px;
+      font-size: var(--text-4xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       color: var(--muted);
@@ -817,21 +819,21 @@ export interface GridMore {
 
     :host(.desktop) .note {
       top: 72px;
-      font-size: 19px;
+      font-size: var(--text-2xl);
     }
 
     .note .detail {
       display: block;
-      margin-top: 4px;
+      margin-top: var(--space-2);
       font-family: var(--font-body);
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 500;
       font-variation-settings: normal;
       color: var(--faint);
     }
 
     :host(.desktop) .note .detail {
-      font-size: 14px;
+      font-size: var(--text-md);
     }
 
     /* Loading is only worth saying when it takes a moment, so a quick read never flashes it. */

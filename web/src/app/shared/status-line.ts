@@ -20,15 +20,15 @@ const LABELS: Record<ServerStatus, string> = {
     :host {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
       color: var(--muted);
-      font-size: 15px;
+      font-size: var(--text-base);
     }
 
     .dot {
       width: 8px;
       height: 8px;
-      border-radius: 4px;
+      border-radius: 50%;
       background: var(--line);
     }
 

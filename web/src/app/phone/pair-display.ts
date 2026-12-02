@@ -45,10 +45,10 @@ import { refusalMessage } from '../core/family';
     :host {
       box-sizing: border-box;
       min-height: 100vh;
-      padding: 20px 18px 24px;
+      padding: var(--space-8) var(--space-8) var(--space-9);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: var(--space-7);
       max-width: 720px;
       margin: 0 auto;
     }
@@ -56,13 +56,13 @@ import { refusalMessage } from '../core/family';
     header {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 30px;
+      font-size: var(--text-5xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       letter-spacing: -0.02em;
@@ -71,7 +71,7 @@ import { refusalMessage } from '../core/family';
     .back {
       width: 44px;
       height: 44px;
-      border-radius: 22px;
+      border-radius: 50%;
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink);
@@ -82,7 +82,7 @@ import { refusalMessage } from '../core/family';
 
     .hint {
       margin: 0;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--muted);
     }
 
@@ -94,7 +94,7 @@ import { refusalMessage } from '../core/family';
     .message {
       margin: 0;
       min-height: 20px;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--warn);
     }
   `,

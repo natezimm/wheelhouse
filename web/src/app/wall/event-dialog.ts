@@ -309,20 +309,20 @@ import { Clock } from '../core/clock';
       transform: translateX(-50%);
       box-sizing: border-box;
       margin: 0;
-      padding: 32px 36px;
+      padding: var(--space-10);
       border: var(--card-border);
       border-radius: var(--card-radius);
       background: var(--surface);
       box-shadow: var(--dialog-shadow);
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: var(--space-9);
     }
 
     .top {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: var(--space-8);
     }
 
     /* Above the fields, which scroll beneath it. */
@@ -338,7 +338,7 @@ import { Clock } from '../core/clock';
       width: 56px;
       height: 56px;
       border: 0;
-      border-radius: 28px;
+      border-radius: 50%;
       background: var(--soft);
       color: var(--ink);
       display: flex;
@@ -355,7 +355,7 @@ import { Clock } from '../core/clock';
     h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 34px;
+      font-size: var(--text-5xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
     }
@@ -363,29 +363,29 @@ import { Clock } from '../core/clock';
     .saves {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 16px;
+      gap: var(--space-4);
+      font-size: var(--text-lg);
       color: var(--muted);
     }
 
     .dot {
       width: 8px;
       height: 8px;
-      border-radius: 4px;
+      border-radius: 50%;
       background: var(--ok);
     }
 
     .fields {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-      gap: 24px 36px;
+      gap: var(--space-9) var(--space-11);
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
       overscroll-behavior: contain;
       /* Room for the controls' focus rings, which the scrolling would otherwise clip. */
-      margin: -6px;
-      padding: 6px;
+      margin: calc(-1 * var(--space-3));
+      padding: var(--space-3);
     }
 
     /* Under the fields, never scrolled away: a problem with the save, then Delete, Cancel and Save. */
@@ -393,12 +393,12 @@ import { Clock } from '../core/clock';
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: var(--space-7);
     }
 
     .field-problem {
       margin: 0;
-      font-size: 18px;
+      font-size: var(--text-xl);
       font-weight: 600;
       color: var(--danger-text);
     }
@@ -410,12 +410,12 @@ import { Clock } from '../core/clock';
     .field {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .field > label,
     .field > span {
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--muted);
@@ -424,9 +424,9 @@ import { Clock } from '../core/clock';
     textarea {
       box-sizing: border-box;
       min-height: 112px;
-      padding: 16px 18px;
+      padding: var(--space-7) var(--space-8);
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: var(--radius-md);
       background: var(--field);
       color: var(--ink);
       font: 400 20px/1.4 var(--font-body);
@@ -436,9 +436,9 @@ import { Clock } from '../core/clock';
     input[type='text'] {
       height: 64px;
       box-sizing: border-box;
-      padding: 0 18px;
+      padding: 0 var(--space-8);
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: var(--radius-md);
       background: var(--field);
       color: var(--ink);
       font: 400 20px var(--font-body);
@@ -447,14 +447,14 @@ import { Clock } from '../core/clock';
     input.title {
       border: 2px solid var(--ink);
       background: var(--surface);
-      font-size: 24px;
+      font-size: var(--text-4xl);
       font-weight: 600;
     }
 
     .when,
     .calendars {
       display: flex;
-      gap: 10px;
+      gap: var(--space-5);
     }
 
     /* A long calendar name takes the room it needs, and the chips wrap onto another row. */
@@ -468,7 +468,7 @@ import { Clock } from '../core/clock';
       height: 64px;
       box-sizing: border-box;
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: var(--radius-md);
       background: var(--field);
       display: flex;
       align-items: center;
@@ -516,7 +516,7 @@ import { Clock } from '../core/clock';
       max-width: 100%;
       height: 64px;
       white-space: nowrap;
-      padding: 0 14px;
+      padding: 0 var(--space-7);
       border: 1px solid var(--line);
       border-radius: var(--pill);
       background: var(--surface);
@@ -524,7 +524,7 @@ import { Clock } from '../core/clock';
       font: 600 19px var(--font-body);
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: var(--space-5);
       cursor: pointer;
     }
 
@@ -548,11 +548,11 @@ import { Clock } from '../core/clock';
       width: 34px;
       height: 34px;
       box-sizing: border-box;
-      border-radius: 17px;
+      border-radius: 50%;
       background: var(--member-strong);
       border: var(--avatar-border);
       color: var(--on-avatar);
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -565,15 +565,15 @@ import { Clock } from '../core/clock';
 
     .toggles {
       display: flex;
-      gap: 32px;
+      gap: var(--space-10);
     }
 
     .all-day {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-5);
       min-height: 56px;
-      font-size: 18px;
+      font-size: var(--text-xl);
       font-weight: 600;
       cursor: pointer;
     }
@@ -596,16 +596,16 @@ import { Clock } from '../core/clock';
       display: grid;
       grid-auto-columns: minmax(0, 1fr);
       grid-auto-flow: column;
-      padding: 4px;
+      padding: var(--space-2);
       border: var(--track-border);
-      border-radius: min(16px, var(--pill));
+      border-radius: var(--radius-md);
       background: var(--track);
     }
 
     .segments button {
       height: 56px;
       border: 0;
-      border-radius: min(12px, var(--pill));
+      border-radius: var(--radius-sm);
       background: transparent;
       color: var(--quiet);
       font: 600 17px var(--font-body);
@@ -623,12 +623,12 @@ import { Clock } from '../core/clock';
       display: flex;
       align-items: flex-end;
       justify-content: flex-end;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     .actions button {
       height: 64px;
-      padding: 0 32px;
+      padding: 0 var(--space-10);
       border-radius: var(--pill);
       font: 600 20px var(--font-body);
       cursor: pointer;
@@ -647,7 +647,7 @@ import { Clock } from '../core/clock';
     }
 
     .primary {
-      padding: 0 44px;
+      padding: 0 var(--space-12);
       border: var(--primary-border);
       background: var(--primary);
       box-shadow: var(--primary-shadow);
@@ -672,16 +672,16 @@ import { Clock } from '../core/clock';
     .confirm {
       margin-right: auto;
       align-self: center;
-      font-size: 20px;
+      font-size: var(--text-2xl);
       font-weight: 600;
     }
 
     .message {
       margin: 0;
-      padding: 14px 18px;
-      border-radius: 14px;
+      padding: var(--space-7) var(--space-8);
+      border-radius: var(--radius-md);
       background: color-mix(in srgb, var(--warn) 14%, var(--surface));
-      font-size: 18px;
+      font-size: var(--text-xl);
       font-weight: 600;
     }
   `,

@@ -99,22 +99,22 @@ import { StatusLine } from './status-line';
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: var(--space-5);
       min-width: 0;
     }
 
     .live {
       display: flex;
       align-items: center;
-      gap: 2px;
+      gap: var(--space-1);
     }
 
     .state {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
       color: var(--muted);
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 600;
       white-space: nowrap;
     }
@@ -147,9 +147,9 @@ import { StatusLine } from './status-line';
     button {
       flex-shrink: 0;
       min-height: 36px;
-      padding: 0 16px;
+      padding: 0 var(--space-7);
       border: 0;
-      border-radius: 22px;
+      border-radius: var(--radius-lg);
       color: var(--on-ink);
       font: 700 14px var(--font-body);
       cursor: pointer;
@@ -175,12 +175,12 @@ import { StatusLine } from './status-line';
       margin: 0;
       min-height: 44px;
       box-sizing: border-box;
-      padding: 4px 4px 4px 16px;
-      border-radius: 22px;
+      padding: var(--space-2) var(--space-2) var(--space-2) var(--space-7);
+      border-radius: var(--pill);
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 14px;
+      gap: var(--space-5);
+      font-size: var(--text-md);
       font-weight: 600;
     }
 
@@ -207,7 +207,7 @@ import { StatusLine } from './status-line';
     }
 
     .notice {
-      padding-right: 16px;
+      padding-right: var(--space-7);
       background: var(--notice);
       color: var(--notice-ink);
     }
@@ -249,7 +249,7 @@ import { StatusLine } from './status-line';
     :host(.phone) {
       flex-direction: column;
       align-items: stretch;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     :host(.phone):empty {
@@ -258,7 +258,7 @@ import { StatusLine } from './status-line';
 
     :host(.phone) .pill {
       justify-content: space-between;
-      border-radius: 16px;
+      border-radius: var(--radius-md);
     }
 
     :host(.phone) .notice {
@@ -277,7 +277,7 @@ import { StatusLine } from './status-line';
 
     /* The wall: everything is read from across the room, and every control takes a finger. */
     :host(.wall) .state {
-      font-size: 17px;
+      font-size: var(--text-xl);
     }
 
     :host(.wall) .dot {
@@ -287,22 +287,22 @@ import { StatusLine } from './status-line';
 
     :host(.wall) .pill {
       min-height: 64px;
-      padding: 4px 4px 4px 22px;
-      border-radius: 32px;
-      gap: 14px;
-      font-size: 17px;
+      padding: var(--space-2) var(--space-2) var(--space-2) var(--space-9);
+      border-radius: var(--pill);
+      gap: var(--space-7);
+      font-size: var(--text-xl);
     }
 
     :host(.wall) .notice {
       min-height: 56px;
-      padding-right: 22px;
+      padding-right: var(--space-9);
     }
 
     :host(.wall) button {
       min-height: 56px;
-      padding: 0 22px;
-      border-radius: 28px;
-      font-size: 16px;
+      padding: 0 var(--space-9);
+      border-radius: var(--pill);
+      font-size: var(--text-lg);
     }
 
     :host(.wall) button.quiet {

@@ -31,34 +31,39 @@ import { ScrollFade } from './scroll-fade';
       min-width: 0;
     }
 
+    /* On the wall a chip that does not fit wraps onto a hidden second row, so chips show whole
+       rather than squeezed to a sliver beside the next one. */
     ul {
       margin: 0;
       padding: 0;
       list-style: none;
       display: flex;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: var(--space-4);
       min-width: 0;
+      height: 44px;
       overflow: hidden;
     }
 
     li {
       min-width: 0;
+      max-width: 100%;
       height: 44px;
-      padding: 0 16px 0 6px;
+      padding: 0 var(--space-7) 0 var(--space-3);
       box-sizing: border-box;
       border-radius: var(--pill);
       background: var(--member-chip-bg);
       color: var(--ink);
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 16px;
+      gap: var(--space-5);
+      font-size: var(--text-lg);
     }
 
     .left {
       flex-shrink: 0;
       height: 32px;
-      padding: 0 12px;
+      padding: 0 var(--space-6);
       border-radius: var(--pill);
       background: var(--member-strong);
       color: var(--on-avatar);
@@ -77,6 +82,8 @@ import { ScrollFade } from './scroll-fade';
     }
 
     :host(.phone) ul {
+      flex-wrap: nowrap;
+      height: auto;
       overflow-x: auto;
       scrollbar-width: none;
     }
@@ -85,12 +92,12 @@ import { ScrollFade } from './scroll-fade';
       flex-shrink: 0;
       height: 36px;
       max-width: 75%;
-      font-size: 14px;
+      font-size: var(--text-md);
     }
 
     :host(.phone) .left {
       height: 26px;
-      padding: 0 10px;
+      padding: 0 var(--space-5);
     }
   `,
 })

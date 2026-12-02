@@ -83,9 +83,9 @@ import { placePopover } from './popover-place';
       flex: 1;
       min-width: 0;
       margin: 0;
-      padding: 0 6px;
+      padding: 0 var(--space-3);
       border: 0;
-      border-radius: 10px;
+      border-radius: var(--radius-sm);
       background: none;
       color: var(--ink);
       font: 600 19px var(--font-body);
@@ -107,7 +107,7 @@ import { placePopover } from './popover-place';
     .pop {
       inset: auto;
       margin: 0;
-      padding: 16px;
+      padding: var(--space-7);
       box-sizing: border-box;
       /* Seven 56 px days, the wall's smallest touch target, and the padding. */
       width: min(424px, calc(100vw - 16px));
@@ -121,14 +121,14 @@ import { placePopover } from './popover-place';
     .head {
       display: flex;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: var(--space-4);
     }
 
     .month {
       flex: 1;
       text-align: center;
       font-family: var(--font-display);
-      font-size: 20px;
+      font-size: var(--text-2xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
     }
@@ -137,7 +137,7 @@ import { placePopover } from './popover-place';
       width: 56px;
       height: 56px;
       border: 0;
-      border-radius: 28px;
+      border-radius: 50%;
       background: var(--soft);
       color: var(--ink);
       display: flex;
@@ -152,9 +152,9 @@ import { placePopover } from './popover-place';
     }
 
     .dow {
-      padding: 6px 0;
+      padding: var(--space-3) 0;
       text-align: center;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
       letter-spacing: 0.06em;
       color: var(--muted);
@@ -173,7 +173,7 @@ import { placePopover } from './popover-place';
       height: auto;
       margin: 0;
       border: 0;
-      border-radius: 28px;
+      border-radius: var(--radius-xl);
       background: none;
       color: var(--ink);
       font: 600 17px var(--font-body);

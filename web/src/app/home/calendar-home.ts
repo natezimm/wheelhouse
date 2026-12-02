@@ -268,10 +268,10 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
       flex: 1;
       min-width: 0;
       box-sizing: border-box;
-      padding: 18px 16px 0;
+      padding: var(--space-8) var(--space-7) 0;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     app-sign-in {
@@ -282,7 +282,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
     header {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: var(--space-2);
     }
 
     .title {
@@ -296,9 +296,9 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
     .subtitle {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--space-3);
       min-width: 0;
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 600;
       color: var(--muted);
     }
@@ -341,7 +341,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
     }
 
     .today {
-      padding: 0 14px;
+      padding: 0 var(--space-7);
       border: var(--control-border) !important;
       background: var(--surface);
       box-shadow: var(--control-shadow);
@@ -350,7 +350,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
 
     .add {
       width: 44px;
-      margin-left: 2px;
+      margin-left: var(--space-1);
       border: var(--primary-border) !important;
       background: var(--primary) !important;
       box-shadow: var(--primary-shadow);
@@ -362,15 +362,15 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
       position: sticky;
       top: 0;
       z-index: 3;
-      margin: -8px -16px;
-      padding: 8px 16px;
+      margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-7));
+      padding: var(--space-4) var(--space-7);
       background: var(--ground);
     }
 
     .switch-bar {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .view-switch {
@@ -381,7 +381,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
     }
 
     .view-switch button {
-      padding: 0 8px;
+      padding: 0 var(--space-4);
     }
 
     /* Round buttons as tall as the switch, drawn like the header's Today button. */
@@ -408,7 +408,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
 
     .demo {
       align-self: flex-start;
-      margin: 4px 0 20px;
+      margin: var(--space-2) 0 var(--space-8);
     }
 
     main > .toast {
@@ -429,34 +429,34 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
 
     :host(.wide) main {
       min-height: 0;
-      padding: 16px 20px 18px 4px;
+      padding: var(--space-7) var(--space-8) var(--space-8) var(--space-2);
     }
 
     .rail {
       width: 76px;
       flex-shrink: 0;
       box-sizing: border-box;
-      padding: 18px 0;
+      padding: var(--space-8) 0;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-5);
     }
 
     .rail .mark {
       width: 40px;
       height: 40px;
-      margin-bottom: 14px;
+      margin-bottom: var(--space-7);
       box-sizing: border-box;
       border: var(--today-num-border);
-      border-radius: min(12px, var(--card-radius));
+      border-radius: var(--radius-sm);
       background: var(--today-num);
       color: var(--on-today-num);
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: var(--font-display);
-      font-size: 22px;
+      font-size: var(--text-3xl);
       font-weight: 700;
     }
 
@@ -469,14 +469,14 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
       font-family: inherit;
       cursor: pointer;
       height: 56px;
-      border-radius: 16px;
+      border-radius: var(--radius-md);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: var(--space-1);
       color: var(--quiet);
-      font-size: 11px;
+      font-size: var(--text-xs);
       font-weight: 600;
       text-decoration: none;
     }
@@ -502,15 +502,15 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
     .extras {
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin-right: 10px;
+      gap: var(--space-5);
+      margin-right: var(--space-5);
     }
 
     .weather {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 15px;
+      gap: var(--space-3);
+      font-size: var(--text-base);
       font-weight: 600;
       color: var(--notice-ink);
     }
@@ -530,7 +530,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
       display: flex;
       flex-direction: column;
       border: var(--card-border);
-      border-radius: min(22px, var(--card-radius));
+      border-radius: var(--radius-lg);
       background: var(--surface);
       box-shadow: var(--card-shadow);
     }

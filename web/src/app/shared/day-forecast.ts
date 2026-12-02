@@ -19,8 +19,8 @@ import { WeatherIcon } from './weather-icon';
     :host {
       display: flex;
       align-items: center;
-      gap: 4px;
-      font-size: 14px;
+      gap: var(--space-2);
+      font-size: var(--text-md);
       font-weight: 700;
       color: var(--ink);
       white-space: nowrap;
@@ -32,7 +32,7 @@ import { WeatherIcon } from './weather-icon';
     }
 
     .low {
-      margin-left: 4px;
+      margin-left: var(--space-2);
       font-weight: 600;
       color: var(--faint);
     }

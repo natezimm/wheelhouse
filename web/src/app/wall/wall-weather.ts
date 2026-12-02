@@ -20,7 +20,7 @@ import { WeatherIcon } from '../shared/weather-icon';
     :host {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: var(--space-7);
     }
 
     app-weather-icon {
@@ -34,15 +34,16 @@ import { WeatherIcon } from '../shared/weather-icon';
     }
 
     .temperature {
+      font-variant-numeric: tabular-nums;
       font-family: var(--font-display);
-      font-size: 34px;
+      font-size: var(--text-5xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       line-height: 1;
     }
 
     .summary {
-      font-size: 16px;
+      font-size: var(--text-lg);
       color: var(--muted);
       white-space: nowrap;
     }

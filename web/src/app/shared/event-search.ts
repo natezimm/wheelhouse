@@ -125,14 +125,14 @@ type SearchState =
       max-height: 76vh;
       margin-top: 10vh;
       box-sizing: border-box;
-      padding: 16px 16px 20px;
+      padding: var(--space-7) var(--space-7) var(--space-8);
       border-radius: var(--card-radius);
       background: var(--surface);
       box-shadow: var(--drawer-shadow);
       color: var(--ink);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--space-4);
       overflow-y: auto;
       outline: none;
     }
@@ -148,7 +148,7 @@ type SearchState =
       height: 100%;
       max-height: none;
       margin: 0;
-      padding: 14px 16px 24px;
+      padding: var(--space-7) var(--space-7) var(--space-9);
       border-radius: 0;
       background: var(--ground);
     }
@@ -156,14 +156,14 @@ type SearchState =
     .top {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .box {
       flex: 1;
       min-width: 0;
       height: 48px;
-      padding: 0 14px;
+      padding: 0 var(--space-7);
       box-sizing: border-box;
       border: var(--control-border);
       border-radius: var(--pill);
@@ -171,7 +171,7 @@ type SearchState =
       color: var(--muted);
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-5);
     }
 
     :host(.phone) .box {
@@ -207,7 +207,7 @@ type SearchState =
       width: 44px;
       height: 44px;
       border: 0;
-      border-radius: 22px;
+      border-radius: 50%;
       background: var(--soft);
       color: var(--ink);
       display: flex;
@@ -221,7 +221,7 @@ type SearchState =
       align-self: flex-start;
       max-width: 100%;
       min-height: 44px;
-      padding: 6px 14px;
+      padding: var(--space-3) var(--space-7);
       box-sizing: border-box;
       border: var(--control-border);
       border-radius: var(--pill);
@@ -229,7 +229,7 @@ type SearchState =
       color: var(--ink);
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--space-3);
       font: 700 14px var(--font-body);
       cursor: pointer;
     }
@@ -249,8 +249,8 @@ type SearchState =
     }
 
     .status {
-      margin: 4px 6px;
-      font-size: 14px;
+      margin: var(--space-2) var(--space-3);
+      font-size: var(--text-md);
       font-weight: 600;
       color: var(--muted);
     }
@@ -261,22 +261,22 @@ type SearchState =
 
     /* Before a search and after one that found nothing, the words are all there is: they lead, with what to try under them. */
     .status.lead {
-      margin-top: 14px;
-      font-size: 17px;
+      margin-top: var(--space-7);
+      font-size: var(--text-xl);
       font-weight: 700;
       color: var(--ink);
     }
 
     .advice {
-      margin: 0 6px;
+      margin: 0 var(--space-3);
       max-width: 44ch;
-      font-size: 15px;
+      font-size: var(--text-base);
       line-height: 1.4;
       color: var(--muted);
     }
 
     h2 {
-      margin: 8px 6px 0;
+      margin: var(--space-4) var(--space-3) 0;
       font: 700 13px var(--font-body);
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -289,13 +289,13 @@ type SearchState =
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     .row {
       width: 100%;
       min-height: 56px;
-      padding: 8px 14px 8px 12px;
+      padding: var(--space-4) var(--space-7) var(--space-4) var(--space-6);
       box-sizing: border-box;
       border: 0;
       border-left: 5px solid var(--member-strong);
@@ -304,22 +304,24 @@ type SearchState =
       color: var(--event-ink);
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: var(--space-7);
       text-align: left;
       font: inherit;
       cursor: pointer;
     }
 
     .when {
+      font-variant-numeric: tabular-nums;
       flex-shrink: 0;
       width: 92px;
       display: flex;
       flex-direction: column;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
     }
 
     .time {
+      font-variant-numeric: tabular-nums;
       color: var(--member-time);
       font-family: var(--font-time);
     }
@@ -330,7 +332,7 @@ type SearchState =
       ul {
         display: grid;
         grid-template-columns: minmax(92px, max-content) minmax(0, 1fr);
-        column-gap: 14px;
+        column-gap: var(--space-7);
       }
 
       li,
@@ -353,7 +355,7 @@ type SearchState =
     }
 
     .title {
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 700;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -361,7 +363,7 @@ type SearchState =
     }
 
     .detail {
-      font-size: 13px;
+      font-size: var(--text-sm);
       color: var(--event-quiet);
       overflow: hidden;
       text-overflow: ellipsis;

@@ -73,21 +73,21 @@ import { WallPairing } from '../core/pairing';
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 48px;
+      gap: var(--space-12);
     }
 
     .intro {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-5);
       text-align: center;
     }
 
     h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 64px;
+      font-size: var(--text-7xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       letter-spacing: -0.02em;
@@ -95,23 +95,24 @@ import { WallPairing } from '../core/pairing';
 
     .intro p {
       margin: 0;
-      font-size: 24px;
+      font-size: var(--text-4xl);
       color: var(--muted);
     }
 
     .code {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: var(--space-7);
     }
 
     .digit {
+      font-variant-numeric: tabular-nums;
       width: 150px;
       height: 190px;
-      border-radius: 24px;
+      border-radius: var(--radius-lg);
       background: var(--surface);
       font-family: var(--font-display);
-      font-size: 120px;
+      font-size: var(--display-lg);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       display: flex;
@@ -126,8 +127,8 @@ import { WallPairing } from '../core/pairing';
     .dash {
       width: 36px;
       height: 8px;
-      margin: 0 12px;
-      border-radius: 4px;
+      margin: 0 var(--space-6);
+      border-radius: var(--pill);
       background: var(--line);
     }
 
@@ -136,19 +137,19 @@ import { WallPairing } from '../core/pairing';
       padding: 0;
       list-style: none;
       display: flex;
-      gap: 20px;
+      gap: var(--space-8);
     }
 
     .steps li {
       box-sizing: border-box;
       width: 380px;
-      padding: 22px 24px;
-      border-radius: 20px;
+      padding: var(--space-9) var(--space-9);
+      border-radius: var(--radius-lg);
       background: var(--surface);
       display: flex;
       align-items: flex-start;
-      gap: 16px;
-      font-size: 20px;
+      gap: var(--space-7);
+      font-size: var(--text-2xl);
       line-height: 1.35;
     }
 
@@ -156,11 +157,11 @@ import { WallPairing } from '../core/pairing';
       flex-shrink: 0;
       width: 40px;
       height: 40px;
-      border-radius: 20px;
+      border-radius: 50%;
       background: var(--ink);
       color: var(--on-ink);
       font-family: var(--font-display);
-      font-size: 20px;
+      font-size: var(--text-2xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       display: flex;
@@ -172,15 +173,15 @@ import { WallPairing } from '../core/pairing';
       margin: 0;
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 20px;
+      gap: var(--space-5);
+      font-size: var(--text-2xl);
       color: var(--muted);
     }
 
     .dot {
       width: 10px;
       height: 10px;
-      border-radius: 5px;
+      border-radius: 50%;
       background: var(--warn);
     }
 
@@ -190,9 +191,9 @@ import { WallPairing } from '../core/pairing';
 
     .back {
       min-height: 56px;
-      padding: 0 28px;
+      padding: 0 var(--space-10);
       border: 1px solid var(--line);
-      border-radius: 28px;
+      border-radius: var(--pill);
       background: var(--surface);
       color: var(--ink);
       font: 700 18px var(--font-body);

@@ -64,10 +64,10 @@ import { CalendarChoice, GoogleStore } from '../core/google';
     :host {
       box-sizing: border-box;
       min-height: 100vh;
-      padding: 20px 18px 24px;
+      padding: var(--space-8) var(--space-8) var(--space-9);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: var(--space-7);
       max-width: 720px;
       margin: 0 auto;
     }
@@ -75,13 +75,13 @@ import { CalendarChoice, GoogleStore } from '../core/google';
     header {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 30px;
+      font-size: var(--text-5xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       letter-spacing: -0.02em;
@@ -90,7 +90,7 @@ import { CalendarChoice, GoogleStore } from '../core/google';
     .back {
       width: 44px;
       height: 44px;
-      border-radius: 22px;
+      border-radius: 50%;
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink);
@@ -101,13 +101,13 @@ import { CalendarChoice, GoogleStore } from '../core/google';
 
     .hint {
       margin: 0;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--muted);
     }
 
     .rows {
       margin: 0;
-      padding: 2px 14px;
+      padding: var(--space-1) var(--space-7);
       list-style: none;
       gap: 0;
     }
@@ -116,8 +116,8 @@ import { CalendarChoice, GoogleStore } from '../core/google';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px 10px;
-      padding: 4px 0;
+      gap: var(--space-2) var(--space-5);
+      padding: var(--space-2) 0;
     }
 
     .rows li + li {
@@ -129,7 +129,7 @@ import { CalendarChoice, GoogleStore } from '../core/google';
       min-width: 0;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-5);
       min-height: 44px;
       cursor: pointer;
     }
@@ -145,11 +145,11 @@ import { CalendarChoice, GoogleStore } from '../core/google';
       flex-shrink: 0;
       width: 10px;
       height: 10px;
-      border-radius: 5px;
+      border-radius: 50%;
     }
 
     .name {
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 600;
       overflow-wrap: anywhere;
     }
@@ -157,14 +157,14 @@ import { CalendarChoice, GoogleStore } from '../core/google';
     .whose {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .whose select {
       min-height: 44px;
-      padding: 0 40px 0 10px;
+      padding: 0 var(--space-11) 0 var(--space-5);
       border: 1px solid var(--line);
-      border-radius: 10px;
+      border-radius: var(--radius-sm);
       background-color: var(--surface);
       color: var(--ink);
       font: 600 14px var(--font-body);
@@ -173,19 +173,19 @@ import { CalendarChoice, GoogleStore } from '../core/google';
     .swatch {
       width: 18px;
       height: 18px;
-      border-radius: 9px;
+      border-radius: 50%;
     }
 
     .none {
-      padding: 14px 0;
-      font-size: 14px;
+      padding: var(--space-7) 0;
+      font-size: var(--text-md);
       color: var(--muted);
     }
 
     .message {
       margin: 0;
       min-height: 20px;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--warn);
     }
 
@@ -193,7 +193,7 @@ import { CalendarChoice, GoogleStore } from '../core/google';
       margin: auto 0;
       text-align: center;
       font-family: var(--font-display);
-      font-size: 20px;
+      font-size: var(--text-2xl);
       color: var(--muted);
     }
   `,

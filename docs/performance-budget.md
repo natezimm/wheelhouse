@@ -10,8 +10,10 @@ The demo once took five seconds to show a phone its calendar, and nothing notice
 | --- | --- | --- | --- |
 | Initial files (`initial`: what every screen loads first) | 402 kB | 420 kB | 450 kB |
 | The calendar screen's own chunk (`calendar-home`) | 96 kB | 105 kB | 115 kB |
-| All the JavaScript (`allScript`) | 784 kB | 820 kB | 880 kB |
-| Any one component's styles (`anyComponentStyle`) | 7.8 kB at most | 6 kB | 8 kB |
+| All the JavaScript (`allScript`) | 880 kB | 900 kB | 960 kB |
+| Any one component's styles (`anyComponentStyle`) | 8.7 kB at most | 9 kB | 10 kB |
+
+The last two were raised when components moved to the size scales (`var(--space-7)` in place of `16px`): that added 14 kB before compression but 0.6 kB after it, since the same few names repeat, so the compressed limits below did not move.
 
 **A first visit, in the `stack` job.** `web/perf/load-budget.mjs` opens `/` on the demo as `docker compose up` runs it, as a new visitor on a 390 × 844 phone, over DevTools' Slow 4G as Lighthouse applies it (562.5 ms round trips, 1.47 Mbit/s down) with the CPU four times slower. One run warms the API and database, then five are measured, each a fresh browser with an empty cache and its own demo copy. It measures until the calendar is on screen: the agenda has its events and the splash has begun to leave.
 

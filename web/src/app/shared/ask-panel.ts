@@ -190,14 +190,14 @@ interface EventRow {
       max-height: 80vh;
       margin-top: 8vh;
       box-sizing: border-box;
-      padding: 16px 16px 20px;
+      padding: var(--space-7) var(--space-7) var(--space-8);
       border-radius: var(--card-radius);
       background: var(--surface);
       box-shadow: var(--drawer-shadow);
       color: var(--ink);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: var(--space-6);
       overflow-y: auto;
       outline: none;
     }
@@ -212,7 +212,7 @@ interface EventRow {
       height: 100%;
       max-height: none;
       margin: 0;
-      padding: 14px 16px 24px;
+      padding: var(--space-7) var(--space-7) var(--space-9);
       border-radius: 0;
       background: var(--ground);
     }
@@ -221,14 +221,14 @@ interface EventRow {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .title {
-      margin: 0 0 0 4px;
+      margin: 0 0 0 var(--space-2);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
       font: 700 18px var(--font-body);
     }
 
@@ -241,7 +241,7 @@ interface EventRow {
       width: 44px;
       height: 44px;
       border: 0;
-      border-radius: 22px;
+      border-radius: 50%;
       background: var(--soft);
       color: var(--ink);
       display: flex;
@@ -252,7 +252,7 @@ interface EventRow {
 
     .ask {
       display: flex;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .box {
@@ -266,7 +266,7 @@ interface EventRow {
       min-width: 0;
       box-sizing: border-box;
       height: 48px;
-      padding: 0 14px;
+      padding: 0 var(--space-7);
       border: var(--control-border);
       border-radius: var(--event-radius);
       background: var(--field);
@@ -284,7 +284,7 @@ interface EventRow {
 
     .ask .button {
       flex-shrink: 0;
-      padding: 0 18px;
+      padding: 0 var(--space-8);
     }
 
     .visually-hidden {
@@ -299,12 +299,12 @@ interface EventRow {
     .examples {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     .example {
       min-height: 44px;
-      padding: 6px 12px;
+      padding: var(--space-3) var(--space-6);
       border: var(--control-border);
       border-radius: var(--pill);
       background: var(--surface);
@@ -319,28 +319,28 @@ interface EventRow {
     }
 
     .status p {
-      margin: 0 4px;
+      margin: 0 var(--space-2);
     }
 
     .quiet {
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 600;
       color: var(--muted);
     }
 
     .problem {
-      font-size: 15px;
+      font-size: var(--text-base);
       color: var(--danger-text);
     }
 
     /* The answer leads: one sentence, with what it rests on under it. */
     .status .sentence {
       margin: 0;
-      padding: 14px;
+      padding: var(--space-7);
       border: var(--control-border);
       border-radius: var(--event-radius);
       background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-      font-size: 18px;
+      font-size: var(--text-xl);
       font-weight: 700;
       line-height: 1.35;
     }
@@ -351,19 +351,19 @@ interface EventRow {
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     .slots li {
       min-height: 48px;
-      padding: 8px 14px;
+      padding: var(--space-4) var(--space-7);
       box-sizing: border-box;
       border: var(--control-border);
       border-style: dashed;
       border-radius: var(--event-radius-small);
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: var(--space-7);
     }
 
     .slot-when {
@@ -372,14 +372,14 @@ interface EventRow {
     }
 
     .slot-day {
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--muted);
     }
 
     .row {
       width: 100%;
       min-height: 56px;
-      padding: 8px 14px 8px 12px;
+      padding: var(--space-4) var(--space-7) var(--space-4) var(--space-6);
       box-sizing: border-box;
       border: 0;
       border-left: 5px solid var(--member-strong);
@@ -388,23 +388,25 @@ interface EventRow {
       color: var(--event-ink);
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: var(--space-7);
       text-align: left;
       font: inherit;
       cursor: pointer;
     }
 
     .when {
+      font-variant-numeric: tabular-nums;
       flex-shrink: 0;
       min-width: 92px;
       display: flex;
       flex-direction: column;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
       white-space: nowrap;
     }
 
     .time {
+      font-variant-numeric: tabular-nums;
       color: var(--member-time);
       font-family: var(--font-time);
     }
@@ -416,7 +418,7 @@ interface EventRow {
     }
 
     .name {
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 700;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -424,7 +426,7 @@ interface EventRow {
     }
 
     .detail {
-      font-size: 13px;
+      font-size: var(--text-sm);
       color: var(--event-quiet);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -434,34 +436,34 @@ interface EventRow {
     .actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .actions .button {
-      padding: 0 16px;
+      padding: 0 var(--space-7);
     }
 
     .changed {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px 12px;
-      margin: 0 4px;
+      gap: var(--space-4) var(--space-6);
+      margin: 0 var(--space-2);
     }
 
     .changed p {
       margin: 0;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--ink);
     }
 
     .changed .button {
-      padding: 0 16px;
+      padding: 0 var(--space-7);
     }
 
     .note {
-      margin: 4px 4px 0;
-      font-size: 12px;
+      margin: var(--space-2) var(--space-2) 0;
+      font-size: var(--text-xs);
       color: var(--muted);
     }
   `,

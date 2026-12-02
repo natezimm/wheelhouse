@@ -20,20 +20,20 @@ import { SessionStore } from '../core/session';
   styles: `
     span {
       display: inline-block;
-      padding: 4px 12px;
-      border-radius: 999px;
+      padding: var(--space-2) var(--space-6);
+      border-radius: var(--pill);
       background: var(--ink);
       color: var(--on-ink);
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 600;
     }
 
     /* The phone's line under the calendar: a note, not a warning, so it does not compete with events. */
     .quiet {
-      padding: 6px 14px;
+      padding: var(--space-3) var(--space-7);
       background: var(--notice);
       color: var(--notice-ink);
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 500;
     }
   `,

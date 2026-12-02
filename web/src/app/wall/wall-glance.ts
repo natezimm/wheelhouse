@@ -137,7 +137,7 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       /* It leaves by fading, as it came (styles.css, Motion). */
       --panel-motion: motion-fade;
       box-sizing: border-box;
-      padding: 72px 96px 48px;
+      padding: var(--space-13) var(--space-14) var(--space-12);
       display: flex;
       flex-direction: column;
       background: var(--ground);
@@ -167,7 +167,7 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       min-height: 0;
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 96px;
+      gap: var(--space-14);
       align-items: center;
       outline: none;
     }
@@ -179,12 +179,13 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
     .time {
       display: flex;
       flex-direction: column;
-      gap: 28px;
+      gap: var(--space-10);
     }
 
     .clock {
+      font-variant-numeric: tabular-nums;
       font-family: var(--font-display);
-      font-size: 240px;
+      font-size: var(--display-xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       letter-spacing: -0.04em;
@@ -193,15 +194,15 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
     }
 
     .meridiem {
-      margin-left: 16px;
-      font-size: 64px;
+      margin-left: var(--space-7);
+      font-size: var(--text-7xl);
       letter-spacing: 0;
       color: var(--muted);
     }
 
     .date {
       font-family: var(--font-display);
-      font-size: 48px;
+      font-size: var(--display-sm);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       color: var(--muted);
@@ -210,8 +211,8 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
     .weather {
       display: flex;
       align-items: center;
-      gap: 20px;
-      margin-top: 16px;
+      gap: var(--space-8);
+      margin-top: var(--space-7);
     }
 
     .weather app-weather-icon {
@@ -220,15 +221,16 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
     }
 
     .temperature {
+      font-variant-numeric: tabular-nums;
       font-family: var(--font-display);
-      font-size: 80px;
+      font-size: var(--display-md);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       line-height: 1;
     }
 
     .summary {
-      font-size: 24px;
+      font-size: var(--text-4xl);
       font-weight: 600;
       color: var(--muted);
     }
@@ -238,12 +240,12 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       padding: 0;
       list-style: none;
       display: flex;
-      gap: 16px;
+      gap: var(--space-7);
     }
 
     .forecast li {
       min-width: 112px;
-      padding: 16px 12px;
+      padding: var(--space-7) var(--space-6);
       border: var(--card-border);
       border-radius: var(--card-radius);
       background: var(--surface);
@@ -251,8 +253,8 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
-      font-size: 20px;
+      gap: var(--space-4);
+      font-size: var(--text-2xl);
       font-weight: 700;
     }
 
@@ -266,7 +268,7 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
     }
 
     .low {
-      margin-left: 8px;
+      margin-left: var(--space-4);
       font-weight: 600;
       color: var(--faint);
     }
@@ -275,13 +277,13 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: var(--space-8);
     }
 
     h2 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 40px;
+      font-size: var(--text-6xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
     }
@@ -292,14 +294,14 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: var(--space-7);
     }
 
     .events li {
       min-width: 0;
       min-height: 96px;
       box-sizing: border-box;
-      padding: 16px 24px;
+      padding: var(--space-7) var(--space-9);
       border: var(--event-border);
       border-left: 10px solid var(--member-strong);
       border-radius: var(--event-radius);
@@ -308,7 +310,7 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas: 'when people' 'title people';
-      column-gap: 20px;
+      column-gap: var(--space-8);
       align-items: center;
     }
 
@@ -317,28 +319,29 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
     }
 
     .when {
+      font-variant-numeric: tabular-nums;
       grid-area: when;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-6);
       font-family: var(--font-time);
-      font-size: 22px;
+      font-size: var(--text-3xl);
       font-weight: 700;
       color: var(--member-time);
     }
 
     .badge {
-      padding: 2px 12px;
+      padding: var(--space-1) var(--space-6);
       border-radius: var(--pill);
       background: var(--member-strong);
       color: var(--on-avatar);
-      font-size: 18px;
+      font-size: var(--text-xl);
     }
 
     .title {
       grid-area: title;
       min-width: 0;
-      font-size: 32px;
+      font-size: var(--text-5xl);
       font-weight: 700;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -352,19 +355,19 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
     }
 
     .people app-member-avatar + app-member-avatar {
-      margin-left: -12px;
+      margin-left: calc(-1 * var(--space-6));
     }
 
     .more,
     .empty {
-      font-size: 26px;
+      font-size: var(--text-4xl);
       font-weight: 600;
       color: var(--muted);
     }
 
     .hint {
       align-self: center;
-      font-size: 20px;
+      font-size: var(--text-2xl);
       font-weight: 600;
       color: var(--muted);
     }

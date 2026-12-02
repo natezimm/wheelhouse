@@ -142,6 +142,50 @@
   --title-em: 0.62;
   /* Groovy's three stripes under the wall's header. */
   --band-display: none;
+
+  /* Scales. Components take every size from these, so text, space and corners keep one rhythm.
+     Type: small steps where interface text lives, then larger jumps for headings. */
+  --text-2xs: 10px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-base: 15px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 20px;
+  --text-3xl: 22px;
+  --text-4xl: 24px;
+  --text-5xl: 30px;
+  --text-6xl: 40px;
+  --text-7xl: 64px;
+  /* Read across a room: the wall glance's date, temperature and clock, and the pairing code. */
+  --display-sm: 48px;
+  --display-md: 80px;
+  --display-lg: 120px;
+  --display-xl: 240px;
+  /* Space: 2 px steps up to 12, then 4 px and wider. A 1 px nudge or border stays as it is. */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 16px;
+  --space-8: 20px;
+  --space-9: 24px;
+  --space-10: 32px;
+  --space-11: 40px;
+  --space-12: 48px;
+  --space-13: 64px;
+  --space-14: 96px;
+  /* Corners, which each theme sets: xs for bars and keys, sm for small controls and cells, md for
+     inner cards and fields, lg for panels inside a card, xl for the calendar's card itself.
+     A control as round as its height uses --pill, and a circle 50%. */
+  --radius-xs: 4px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: var(--card-radius);
 }
 
 /* Groovy: warm 70s paper, ink outlines and hard offset shadows. */
@@ -160,6 +204,10 @@
   --dialog-shadow: 8px 8px 0 var(--ink);
 
   --card-radius: 26px;
+  --radius-xs: 4px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 22px;
   --card-border: 2px solid var(--ink);
   --card-shadow: 6px 6px 0 var(--ink);
   --card-shadow-small: 4px 4px 0 var(--ink);
@@ -247,6 +295,10 @@
   --dialog-shadow: 0 24px 38px 3px rgba(60, 64, 67, 0.15), 0 9px 46px 8px rgba(60, 64, 67, 0.12);
 
   --card-radius: 12px;
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
   --card-border: 1px solid #dadce0;
   --card-shadow: none;
   --rule: #dadce0;
@@ -311,6 +363,10 @@
   --dialog-shadow: 8px 8px 0 var(--ink);
 
   --card-radius: 6px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
   --card-border: 2px solid var(--ink);
   --card-shadow: 8px 8px 0 var(--ink);
   --card-shadow-small: 4px 4px 0 var(--ink);
@@ -678,18 +734,18 @@ body {
 /* Shared building blocks for the phone's forms and lists. */
 .card {
   background: var(--surface);
-  border-radius: 16px;
-  padding: 16px;
+  border-radius: var(--radius-md);
+  padding: var(--space-7);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-7);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
+  gap: var(--space-3);
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--muted);
 }
@@ -698,9 +754,9 @@ body {
   box-sizing: border-box;
   width: 100%;
   min-height: 88px;
-  padding: 12px;
+  padding: var(--space-6);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background-color: var(--surface);
   color: var(--ink);
   font: 400 16px/1.4 var(--font-body);
@@ -712,9 +768,9 @@ body {
   box-sizing: border-box;
   width: 100%;
   height: 48px;
-  padding: 0 12px;
+  padding: 0 var(--space-6);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background-color: var(--surface);
   color: var(--ink);
   font: 400 16px var(--font-body);
@@ -736,7 +792,7 @@ select {
 }
 
 .field select {
-  padding-right: 42px;
+  padding-right: var(--space-11);
 }
 
 /* iOS Safari gives date and time inputs a wide built-in minimum width and centers their
@@ -755,7 +811,7 @@ select {
 
 .button {
   min-height: 48px;
-  padding: 0 20px;
+  padding: 0 var(--space-8);
   border: var(--control-border);
   border-radius: var(--pill);
   background: var(--surface);
@@ -808,7 +864,7 @@ select {
 /* The Day, Week and Month switch, shared by every layout. */
 .view-switch {
   display: flex;
-  padding: 3px;
+  padding: var(--space-2);
   border: var(--track-border);
   border-radius: var(--pill);
   background: var(--track);
@@ -817,7 +873,7 @@ select {
 /* 44 px, the phone's smallest touch target; the wall's toolbar makes them larger. */
 .view-switch button {
   height: 44px;
-  padding: 0 18px;
+  padding: 0 var(--space-8);
   border: 0;
   border-radius: var(--pill);
   background: transparent;

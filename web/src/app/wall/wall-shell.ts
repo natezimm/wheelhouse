@@ -161,10 +161,10 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
     :host {
       box-sizing: border-box;
       height: 100vh;
-      padding: 22px 32px 24px;
+      padding: var(--space-9) var(--space-10) var(--space-9);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: var(--space-7);
     }
 
     header {
@@ -172,17 +172,18 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
       flex-shrink: 0;
       display: flex;
       align-items: center;
-      gap: 32px;
+      gap: var(--space-10);
     }
 
     .now {
       min-width: 430px;
       display: flex;
       align-items: center;
-      gap: 18px;
+      gap: var(--space-8);
     }
 
     .clock {
+      font-variant-numeric: tabular-nums;
       min-height: 56px;
       padding: 0;
       border: 0;
@@ -190,7 +191,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
       color: inherit;
       cursor: pointer;
       font-family: var(--font-display);
-      font-size: 64px;
+      font-size: var(--text-7xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       letter-spacing: -0.03em;
@@ -200,37 +201,37 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
 
     /* Two arrows opening outward: the clock is a button, and opens today at a glance. */
     .cue {
-      margin-left: 10px;
+      margin-left: var(--space-5);
       color: var(--faint);
       vertical-align: 0.5em;
     }
 
     .meridiem {
-      margin-left: 6px;
-      font-size: 24px;
+      margin-left: var(--space-3);
+      font-size: var(--text-4xl);
       font-weight: 500;
       letter-spacing: 0;
       color: var(--muted);
     }
 
     .date {
-      padding-left: 18px;
+      padding-left: var(--space-8);
       border-left: var(--control-border);
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: var(--space-1);
     }
 
     .weekday {
       font-family: var(--font-display);
-      font-size: 24px;
+      font-size: var(--text-4xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       line-height: 1.1;
     }
 
     .detail {
-      font-size: 18px;
+      font-size: var(--text-xl);
       font-weight: 500;
       color: var(--muted);
       white-space: nowrap;
@@ -247,26 +248,26 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 20px;
+      gap: var(--space-8);
     }
 
     .demo {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 0 0 0 18px;
+      gap: var(--space-6);
+      padding: 0 0 0 var(--space-8);
       border: var(--track-border);
       border-radius: var(--pill);
       background: var(--track);
       color: var(--muted);
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 600;
       white-space: nowrap;
     }
 
     .demo button {
       min-height: 56px;
-      padding: 0 22px;
+      padding: 0 var(--space-9);
       border: 0;
       border-radius: var(--pill);
       background: var(--segment);
@@ -286,7 +287,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
       flex: 0 1000 auto;
       min-width: 0;
       max-width: 44%;
-      margin-right: 8px;
+      margin-right: var(--space-4);
     }
 
     /* The calendar fills its card edge to edge, unlike the forms' cards. */
@@ -306,15 +307,15 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
 
     .band {
       flex-shrink: 0;
-      margin-top: -4px;
+      margin-top: calc(-1 * var(--space-2));
       display: var(--band-display);
       flex-direction: column;
-      gap: 3px;
+      gap: var(--space-2);
     }
 
     .band span {
       height: 5px;
-      border-radius: 3px;
+      border-radius: var(--radius-xs);
       background: var(--band-1);
     }
 

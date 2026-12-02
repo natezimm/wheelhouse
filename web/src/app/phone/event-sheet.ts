@@ -232,7 +232,7 @@ import { Clock } from '../core/clock';
     }
   `,
   styles: `
-    fieldset { display: grid; gap: 16px; min-width: 0; padding: 0; margin: 0; border: 0; }
+    fieldset { display: grid; gap: var(--space-7); min-width: 0; padding: 0; margin: 0; border: 0; }
     /* The form lays its fields out in the card, which holds the dialog role a form cannot take. */
     form { display: contents; }
     :host {
@@ -243,7 +243,7 @@ import { Clock } from '../core/clock';
       --panel-motion: motion-page;
       overflow-y: auto;
       box-sizing: border-box;
-      padding: 24px 18px;
+      padding: var(--space-9) var(--space-8);
       background: var(--ground);
     }
 
@@ -251,13 +251,13 @@ import { Clock } from '../core/clock';
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     .titles {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: var(--space-1);
       min-width: 0;
     }
 
@@ -267,7 +267,7 @@ import { Clock } from '../core/clock';
       width: 44px;
       height: 44px;
       border: 0;
-      border-radius: 22px;
+      border-radius: 50%;
       background: var(--soft);
       color: var(--ink);
       display: flex;
@@ -284,13 +284,13 @@ import { Clock } from '../core/clock';
     h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 26px;
+      font-size: var(--text-4xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
     }
 
     .saves {
-      font-size: 13px;
+      font-size: var(--text-sm);
       color: var(--muted);
     }
 
@@ -304,10 +304,10 @@ import { Clock } from '../core/clock';
       height: 48px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 0 12px;
+      gap: var(--space-4);
+      padding: 0 var(--space-6);
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius-sm);
       background: var(--surface);
       color: var(--ink);
       font: 400 16px var(--font-body);
@@ -331,21 +331,21 @@ import { Clock } from '../core/clock';
     .pair {
       display: grid;
       grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-      gap: 10px;
+      gap: var(--space-5);
     }
 
     .all-day {
       min-height: 44px;
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 16px;
+      gap: var(--space-5);
+      font-size: var(--text-lg);
       font-weight: 600;
     }
 
     .all-day small {
       display: block;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 400;
       color: var(--muted);
     }
@@ -364,7 +364,7 @@ import { Clock } from '../core/clock';
     .note,
     .message {
       margin: 0;
-      font-size: 14px;
+      font-size: var(--text-md);
     }
 
     .note {
@@ -372,7 +372,7 @@ import { Clock } from '../core/clock';
     }
 
     .field-problem {
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 600;
       color: var(--danger-text);
     }
@@ -382,8 +382,8 @@ import { Clock } from '../core/clock';
     }
 
     .message {
-      padding: 10px 12px;
-      border-radius: 12px;
+      padding: var(--space-5) var(--space-6);
+      border-radius: var(--radius-sm);
       background: color-mix(in srgb, var(--warn) 14%, var(--surface));
       font-weight: 600;
     }
@@ -391,12 +391,12 @@ import { Clock } from '../core/clock';
     .people {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .person {
       min-height: 44px;
-      padding: 0 14px 0 6px;
+      padding: 0 var(--space-7) 0 var(--space-3);
       border: 1px solid var(--line);
       border-radius: var(--pill);
       background: var(--surface);
@@ -404,7 +404,7 @@ import { Clock } from '../core/clock';
       font: 600 15px var(--font-body);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .person[aria-pressed='true'] {
@@ -425,7 +425,7 @@ import { Clock } from '../core/clock';
       background: var(--member-strong);
       border: var(--avatar-border);
       color: var(--on-avatar);
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -435,7 +435,7 @@ import { Clock } from '../core/clock';
     .actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: var(--space-5);
     }
   `,
 })
