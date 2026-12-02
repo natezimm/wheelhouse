@@ -82,6 +82,34 @@ jobs:
           path: web/test-results
           retention-days: 7
 
+  # Pictures of every screen in every look, compared with web/e2e-visual/screens. They run in
+  # Playwright's own Linux image, as `npm run test:visual` does locally, so type renders the same.
+  # On a failure the report artifact shows each expected, actual and difference picture.
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:visual
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: screen-differences
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 7
+
   # The whole app as `docker compose up` builds it, real API and database included, so a change
   # that breaks the API and web together fails here rather than after a release deploys it.
   stack:
