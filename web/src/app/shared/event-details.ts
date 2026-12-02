@@ -121,11 +121,14 @@ import { AvatarFace } from './avatar-face';
       position: absolute;
       inset: 0;
       z-index: 3;
+      /* Its panel slides in from the right edge, or up from the bottom on a phone (styles.css, Motion). */
+      --panel-motion: motion-drawer;
     }
 
     :host(.phone) {
       position: fixed;
       z-index: 20;
+      --panel-motion: motion-sheet;
     }
 
     .scrim {

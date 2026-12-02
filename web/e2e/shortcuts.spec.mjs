@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { settle } from './settle.mjs';
 
 const family = {
   id: 'family',
@@ -102,6 +103,9 @@ test('a desktop window lists its shortcuts with ?', async ({ page }, testInfo) =
   // It closes from an X in its top-right corner, as the details and editors do.
   await page.keyboard.press('Shift+Slash');
   const close = help.getByRole('button', { name: 'Close', exact: true });
+  await expect(close).toBeVisible();
+  // Measured once the panel has finished arriving.
+  await settle(page);
   const [box, panel] = [await close.boundingBox(), await help.boundingBox()];
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);

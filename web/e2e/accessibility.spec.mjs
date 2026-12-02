@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { settle } from './settle.mjs';
 
 // Every screen, in every look, checked with axe for the WCAG 2.2 AA rules it can test by itself.
 // What axe cannot judge on the wall (focus order, focus you can see, dialogs holding and handing back
@@ -120,10 +121,6 @@ async function stub(page, path, look = {}) {
   await page.goto(path);
   await expect(page.locator('h1').first()).toBeVisible();
 }
-
-/** Lets fades and slides finish, so axe reads the colors a person would see. */
-const settle = (page) =>
-  page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
 
 /**
  * The rules axe can judge, at WCAG 2.2 AA plus its best practices, on the page or only inside an open
@@ -383,6 +380,7 @@ test('event details and the editor keep the keyboard inside them, and hand it ba
   const details = page.getByRole('dialog', { name: 'Dentist' });
   await expect(details).toBeVisible();
   await expect.poll(async () => (await focused(page))?.dialog).toBe('Dentist');
+  await settle(page);
   for (const key of ['Tab', 'Shift+Tab']) {
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press(key);

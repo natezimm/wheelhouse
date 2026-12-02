@@ -1,10 +1,11 @@
-import { Component, computed, effect, inject, input, output } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, output, viewChild } from '@angular/core';
 import { CalendarStore, FAMILY, FAMILY_COLOR, daysOf, ownersOf } from '../core/calendar';
 import { Clock } from '../core/clock';
 import { Day, addDays, addMonths, dayIn, formatDay, startOfMonth, startOfWeek } from '../core/days';
 import { FamilyStore } from '../core/family';
 import { CalendarFilter } from '../shared/calendar-filter';
 import { CompactAgenda } from './compact-agenda';
+import { slideOnChange } from '../shared/slide-on';
 
 /** The phone's month: a dot for each person busy on a day, and the chosen day's agenda below. */
 @Component({
@@ -13,7 +14,7 @@ import { CompactAgenda } from './compact-agenda';
   template: `
     <app-calendar-filter class="compact" />
     @if (month(); as month) {
-      <section class="month" [attr.aria-label]="month.title">
+      <section #month class="month" [attr.aria-label]="month.title">
         <div class="dows" aria-hidden="true">
           @for (dow of month.dows; track $index) {
             <span>{{ dow }}</span>
@@ -251,7 +252,11 @@ export class PhoneMonth {
     };
   });
 
+  private readonly monthElement = viewChild<ElementRef<HTMLElement>>('month');
+
   constructor() {
+    // A later or earlier month slides in from that side.
+    slideOnChange(() => this.focus().slice(0, 7), () => this.monthElement()?.nativeElement);
     effect(() => {
       const grid = this.grid();
       if (grid) {

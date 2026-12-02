@@ -836,7 +836,7 @@ export interface GridMore {
 
     /* Loading is only worth saying when it takes a moment, so a quick read never flashes it. */
     .note.waiting {
-      animation: appear 0.2s ease-out 0.4s both;
+      animation: appear var(--motion-base) var(--ease-enter) 0.4s both;
     }
 
     @keyframes appear {

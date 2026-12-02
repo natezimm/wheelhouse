@@ -1,9 +1,10 @@
-import { Component, computed, effect, inject, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, output, viewChild } from '@angular/core';
 import { CalendarEvent, CalendarStore, colorOf, namesOf, peopleOf } from '../core/calendar';
 import { dayBars, timedSegments } from '../core/calendar-grid';
 import { Clock } from '../core/clock';
 import { Day, addDays, dayIn, formatDay, startOfWeek, timeIn } from '../core/days';
 import { FamilyStore } from '../core/family';
+import { slideOnChange } from '../shared/slide-on';
 import { GridColumn, GridNote, GridSlot, HourGrid } from './hour-grid';
 import { AvatarFace } from '../shared/avatar-face';
 import { DayForecast } from '../shared/day-forecast';
@@ -446,7 +447,11 @@ export class WeekView {
     };
   });
 
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+
   constructor() {
+    // A later or earlier week slides in from that side.
+    slideOnChange(() => this.start(), () => this.host.querySelector<HTMLElement>('app-hour-grid'));
     effect(() => {
       const start = this.start();
       if (start) {

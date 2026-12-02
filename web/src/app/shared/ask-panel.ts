@@ -202,6 +202,10 @@ interface EventRow {
       outline: none;
     }
 
+    :host(.phone) {
+      --panel-motion: motion-page;
+    }
+
     :host(.phone) .panel {
       width: 100%;
       max-width: none;

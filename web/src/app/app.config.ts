@@ -1,6 +1,6 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, ErrorHandler, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { NavigationEnd, Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { NavigationEnd, Router, provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
 import { filter, take } from 'rxjs';
 import { routes } from './app.routes';
 import { CalendarLive } from './core/calendar-live';
@@ -43,7 +43,7 @@ export const appConfig: ApplicationConfig = {
       });
     }),
     // Route parameters such as a member's id arrive as component inputs.
-    provideRouter(routes, withComponentInputBinding())
+    provideRouter(routes, withComponentInputBinding(), withViewTransitions({ skipInitialTransition: true }))
   ]
 };
 

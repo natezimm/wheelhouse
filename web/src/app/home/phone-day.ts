@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, output, viewChild } from '@angular/core';
 import { CalendarStore, daysOf } from '../core/calendar';
 import { Clock } from '../core/clock';
 import { Day, addDays, dayIn, formatDay, startOfWeek } from '../core/days';
@@ -6,6 +6,7 @@ import { FamilyStore } from '../core/family';
 import { CalendarFilter } from '../shared/calendar-filter';
 import { AgendaList } from './agenda-list';
 import { CountdownStrip } from '../shared/countdown-strip';
+import { slideOnChange } from '../shared/slide-on';
 
 /** The phone's day: a strip of the week to move around it, the people, then the day's agenda. */
 @Component({
@@ -25,7 +26,7 @@ import { CountdownStrip } from '../shared/countdown-strip';
     }
     <app-countdown-strip layout="phone" />
     <app-calendar-filter class="compact" />
-    <section [attr.aria-label]="name()">
+    <section #agenda [attr.aria-label]="name()">
       <app-agenda-list [day]="focus()" (inspect)="inspect.emit($event)" (add)="add.emit()" />
     </section>
   `,
@@ -145,7 +146,11 @@ export class PhoneDay {
     });
   });
 
+  private readonly agenda = viewChild<ElementRef<HTMLElement>>('agenda');
+
   constructor() {
+    // Another day's list slides in from the side of the day picked; the week's strip stays put.
+    slideOnChange(() => this.focus(), () => this.agenda()?.nativeElement);
     // The whole week, so the strip can mark busy days and moving within it needs no read.
     effect(() => {
       const start = this.start();

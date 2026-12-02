@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { settle } from './settle.mjs';
 
 const family = {
   id: 'family',
@@ -47,6 +48,8 @@ async function stub(page, path, look = {}) {
 
 /** The control sits in its header's top-right corner and takes a finger. */
 async function inTopRight(control, header, target) {
+  // Measured where it comes to rest, once the panel has finished arriving.
+  await settle(control.page());
   const [box, row] = [await control.boundingBox(), await header.boundingBox()];
   expect(box.height).toBeGreaterThanOrEqual(target);
   expect(box.width).toBeGreaterThanOrEqual(target);

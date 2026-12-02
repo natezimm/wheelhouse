@@ -5,6 +5,7 @@ import { Clock } from '../core/clock';
 import { Day, addDays, addMonths, dayIn, formatDay, startOfMonth, startOfWeek, timeIn } from '../core/days';
 import { FamilyStore } from '../core/family';
 import { AvatarFace } from '../shared/avatar-face';
+import { slideOnChange } from '../shared/slide-on';
 
 /** How each layout sizes a week's row: the date, a row of bars, and a line of a day's events. */
 const LAYOUTS = {
@@ -165,7 +166,7 @@ const LAYOUTS = {
     }
 
     .note.waiting {
-      animation: appear 0.2s ease-out 0.4s both;
+      animation: appear var(--motion-base) var(--ease-enter) 0.4s both;
     }
 
     @keyframes appear {
@@ -524,6 +525,8 @@ export class MonthView {
   });
 
   constructor() {
+    // A later or earlier month slides in from that side.
+    slideOnChange(() => this.focus()?.slice(0, 7), () => this.weeksElement()?.nativeElement);
     effect(() => {
       const grid = this.grid();
       if (grid) {

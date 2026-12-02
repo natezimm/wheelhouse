@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { settle } from './settle.mjs';
 
 const family = {
   id: 'family',
@@ -123,6 +124,8 @@ test('this and following changes an event and every later one, with the repeat s
 
   if (wall) {
     const choice = editor.getByRole('button', { name: 'This and following', exact: true });
+    // Measured once the editor has finished arriving.
+    await settle(page);
     expect((await choice.boundingBox()).height).toBeGreaterThanOrEqual(56);
     await choice.click();
     await expect(editor.getByRole('button', { name: 'Weekly', exact: true })).toHaveAttribute('aria-pressed', 'true');
