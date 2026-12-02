@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { FAMILY_COLOR } from '../core/calendar';
 import { FamilyStore, refusalMessage } from '../core/family';
 import { CalendarChoice, GoogleStore } from '../core/google';
+import { Icon } from '../shared/icon';
 
 /**
  * Phone-only: which of the shared account's calendars the family shows, and whose each one is,
@@ -10,13 +11,11 @@ import { CalendarChoice, GoogleStore } from '../core/google';
  */
 @Component({
   selector: 'app-calendar-picker',
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   template: `
     <header>
       <a class="back" routerLink="/settings" aria-label="Back to Settings">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
+        <app-icon name="chevron-left" />
       </a>
       <h1>Calendars</h1>
     </header>
@@ -167,7 +166,7 @@ import { CalendarChoice, GoogleStore } from '../core/google';
       border-radius: var(--radius-sm);
       background-color: var(--surface);
       color: var(--ink);
-      font: 600 14px var(--font-body);
+      font: 600 var(--text-md) var(--font-body);
     }
 
     .swatch {

@@ -6,17 +6,16 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { AVATARS } from '../core/avatars';
 import { FamilyStore, MEMBER_COLORS, Member, MemberDraft, refusalMessage } from '../core/family';
 import { AvatarFace } from '../shared/avatar-face';
+import { Icon } from '../shared/icon';
 
 /** Phone-only: add a family member, or change or remove one. Opened from Settings. */
 @Component({
   selector: 'app-member-editor',
-  imports: [AvatarFace, ReactiveFormsModule, RouterLink],
+  imports: [Icon, AvatarFace, ReactiveFormsModule, RouterLink],
   template: `
     <header>
       <a class="back" routerLink="/settings" aria-label="Back to Settings">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
+        <app-icon name="chevron-left" />
       </a>
       <h1>{{ id() ? 'Edit member' : 'New member' }}</h1>
     </header>

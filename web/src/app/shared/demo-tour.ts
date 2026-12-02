@@ -5,6 +5,7 @@ import { FamilyStore, Theme } from '../core/family';
 import { THEMES, ThemeService } from '../core/theme';
 import { playDragPreview, previewShift, showableEvent } from './drag-preview';
 import { ModalFocus } from './modal-focus';
+import { Icon } from './icon';
 
 export interface Box {
   top: number;
@@ -115,7 +116,7 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
  */
 @Component({
   selector: 'app-demo-tour',
-  imports: [ModalFocus, RouterLink],
+  imports: [Icon, ModalFocus, RouterLink],
   host: { '(document:keydown)': 'key($event)', '(window:resize)': 'measure()', '(document:scroll)': 'measure()' },
   template: `
     <div class="veil" aria-hidden="true"></div>
@@ -135,7 +136,7 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
       [style.left.px]="place().left"
     >
       <button type="button" class="close" aria-label="End the tour" (click)="closed.emit()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        <app-icon name="close" />
       </button>
       <p class="count">{{ at() + 1 }} of {{ steps().length }}</p>
       <h2 id="tour-title">{{ step().title }}</h2>
@@ -326,7 +327,7 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
       border-radius: var(--card-radius);
       background: var(--ground);
       color: var(--ink);
-      font: 600 12px var(--font-body);
+      font: 600 var(--text-xs) var(--font-body);
       cursor: pointer;
     }
 
@@ -400,7 +401,7 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
       display: inline-flex;
       align-items: center;
       border-radius: var(--pill);
-      font: 600 15px var(--font-body);
+      font: 600 var(--text-base) var(--font-body);
       text-decoration: none;
       cursor: pointer;
     }

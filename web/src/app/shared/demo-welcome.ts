@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { Icon } from './icon';
 
 /** Remembered in this browser once a visitor has closed the welcome, so it shows only on a first visit. */
 export const WELCOME_STORAGE_KEY = 'wheelhouse.welcome.v1';
@@ -27,11 +28,12 @@ export function rememberWelcomeSeen(): void {
  */
 @Component({
   selector: 'app-demo-welcome',
+  imports: [Icon],
   host: { '[class.desktop]': "layout() === 'desktop'" },
   template: `
     <section class="panel" role="region" aria-labelledby="welcome-title">
       <button type="button" class="close" aria-label="Close the welcome" (click)="closed.emit()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        <app-icon name="close" />
       </button>
       <p class="eyebrow">Live demo</p>
       <h2 id="welcome-title">Meet the Marlowes</h2>
@@ -144,7 +146,7 @@ export function rememberWelcomeSeen(): void {
       background: var(--primary);
       color: var(--on-primary);
       box-shadow: var(--primary-shadow);
-      font: 600 16px var(--font-body);
+      font: 600 var(--text-lg) var(--font-body);
       cursor: pointer;
     }
 
@@ -161,7 +163,7 @@ export function rememberWelcomeSeen(): void {
       border-radius: var(--pill);
       background: transparent;
       color: var(--muted);
-      font: 600 15px var(--font-body);
+      font: 600 var(--text-base) var(--font-body);
       cursor: pointer;
     }
 

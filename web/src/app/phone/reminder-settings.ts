@@ -129,7 +129,7 @@ export function leadText(minutes: number): string {
       border-radius: var(--pill);
       background: var(--surface);
       color: var(--ink);
-      font: 600 15px var(--font-body);
+      font: 600 var(--text-base) var(--font-body);
       display: flex;
       align-items: center;
       gap: var(--space-4);

@@ -4,17 +4,16 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DisplayStore } from '../core/displays';
 import { refusalMessage } from '../core/family';
+import { Icon } from '../shared/icon';
 
 /** Phone-only: pair a wall display by typing the code it shows. Opened from Settings. */
 @Component({
   selector: 'app-pair-display',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [Icon, ReactiveFormsModule, RouterLink],
   template: `
     <header>
       <a class="back" routerLink="/settings" aria-label="Back to Settings">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
+        <app-icon name="chevron-left" />
       </a>
       <h1>Pair a display</h1>
     </header>
@@ -87,7 +86,7 @@ import { refusalMessage } from '../core/family';
     }
 
     .field input.code {
-      font: 600 24px var(--font-display);
+      font: 600 var(--text-4xl) var(--font-display);
       letter-spacing: 0.12em;
     }
 

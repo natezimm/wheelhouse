@@ -56,7 +56,7 @@ import { ScrollFade } from './scroll-fade';
       border-radius: var(--pill);
       background: var(--member-chip-bg);
       color: var(--ink);
-      font: 600 18px var(--font-body);
+      font: 600 var(--text-xl) var(--font-body);
       white-space: nowrap;
       cursor: pointer;
     }

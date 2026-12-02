@@ -6,6 +6,7 @@ import { Clock } from '../core/clock';
 import { Day, dayIn, formatDay } from '../core/days';
 import { FamilyStore } from '../core/family';
 import { ModalFocus } from './modal-focus';
+import { Icon } from './icon';
 
 /** How long typing pauses before the search goes out. */
 export const SEARCH_WAIT_MS = 250;
@@ -52,25 +53,25 @@ type SearchState =
  */
 @Component({
   selector: 'app-event-search',
-  imports: [ModalFocus],
+  imports: [Icon, ModalFocus],
   host: { '[class]': 'layout()', '(keydown.escape)': 'closed.emit()' },
   template: `
     <button type="button" class="scrim" tabindex="-1" aria-label="Close search" (click)="closed.emit()"></button>
     <section class="panel" appModalFocus tabindex="-1" role="dialog" aria-modal="true" aria-label="Search events">
       <div class="top">
         <label class="box">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
+          <app-icon name="search" />
           <span class="visually-hidden">Search events</span>
           <input #box type="search" placeholder="Search events" autocomplete="off" enterkeyhint="search" maxlength="100" [value]="query()" (input)="type($any($event.target).value)" />
         </label>
         <button type="button" class="close" aria-label="Close" (click)="closed.emit()">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          <app-icon name="close" size="lg" />
         </button>
       </div>
 
       @if (ask()) {
         <button type="button" class="ask-instead" (click)="askInstead.emit(query().trim())">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"></path></svg>
+          <app-icon name="sparkle" size="sm" />
           Ask instead
           <span class="ask-hint">“When are we all free Saturday?”</span>
         </button>
@@ -185,7 +186,7 @@ type SearchState =
       border: 0;
       background: transparent;
       color: var(--ink);
-      font: 600 17px var(--font-body);
+      font: 600 var(--text-xl) var(--font-body);
       outline: none;
     }
 
@@ -230,11 +231,11 @@ type SearchState =
       display: flex;
       align-items: center;
       gap: var(--space-3);
-      font: 700 14px var(--font-body);
+      font: 700 var(--text-md) var(--font-body);
       cursor: pointer;
     }
 
-    .ask-instead svg {
+    .ask-instead app-icon {
       flex-shrink: 0;
       color: var(--accent);
     }
@@ -277,7 +278,7 @@ type SearchState =
 
     h2 {
       margin: var(--space-4) var(--space-3) 0;
-      font: 700 13px var(--font-body);
+      font: 700 var(--text-sm) var(--font-body);
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--muted);

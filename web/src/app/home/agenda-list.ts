@@ -4,6 +4,7 @@ import { Clock } from '../core/clock';
 import { Day, clockText, dayIn, formatDay, timeIn } from '../core/days';
 import { FamilyStore } from '../core/family';
 import { AvatarFace } from '../shared/avatar-face';
+import { Icon } from '../shared/icon';
 
 /** Events that ended longer ago than this fold away on today, behind "N earlier events". */
 const EARLIER_THAN_MS = 60 * 60_000;
@@ -14,7 +15,7 @@ const EARLIER_THAN_MS = 60 * 60_000;
  */
 @Component({
   selector: 'app-agenda-list',
-  imports: [AvatarFace],
+  imports: [Icon, AvatarFace],
   template: `
     @if (agenda(); as agenda) {
       @if (agenda.allDay.length) {
@@ -37,7 +38,7 @@ const EARLIER_THAN_MS = 60 * 60_000;
       }
       @if (agenda.earlier > 0 && !showEarlier()) {
         <button type="button" class="earlier" (click)="showEarlier.set(true)">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>
+          <app-icon name="chevron-up" />
           {{ agenda.earlier === 1 ? '1 earlier event' : agenda.earlier + ' earlier events' }}
         </button>
       }
@@ -68,13 +69,13 @@ const EARLIER_THAN_MS = 60 * 60_000;
       @if (agenda.empty) {
         <div class="empty">
           <span class="icon" aria-hidden="true">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"></rect><path d="M3.5 10h17M8 3v4M16 3v4M9.5 15h5"></path></svg>
+            <app-icon name="calendar-empty" size="xl" />
           </span>
           <h2>{{ agenda.unsynced ? 'Not synced this far ' + agenda.unsynced : 'Nothing planned for ' + agenda.name }}</h2>
           <p>{{ agenda.empty }}</p>
           @if (canAdd()) {
             <button type="button" class="add" (click)="add.emit()">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+              <app-icon name="plus" />
               Add event
             </button>
           }

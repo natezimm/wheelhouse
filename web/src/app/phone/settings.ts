@@ -12,6 +12,7 @@ import { NIGHT_MODES, THEMES, ThemeService } from '../core/theme';
 import { MemberAvatar } from '../shared/member-avatar';
 import { ReminderSettingsCard } from './reminder-settings';
 import { SignIn } from './sign-in';
+import { Icon } from '../shared/icon';
 
 /**
  * Phone-only: who is in the family, this phone's reminders, its wall displays, its Google calendars, its own details and
@@ -19,12 +20,12 @@ import { SignIn } from './sign-in';
  */
 @Component({
   selector: 'app-settings',
-  imports: [DatePipe, MemberAvatar, NgTemplateOutlet, ReactiveFormsModule, ReminderSettingsCard, RouterLink, SignIn],
+  imports: [Icon, DatePipe, MemberAvatar, NgTemplateOutlet, ReactiveFormsModule, ReminderSettingsCard, RouterLink, SignIn],
   template: `
     <header>
       <h1>Settings</h1>
       <a class="close" routerLink="/" aria-label="Close Settings">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        <app-icon name="close" size="lg" />
       </a>
     </header>
 
@@ -615,7 +616,7 @@ import { SignIn } from './sign-in';
       border-radius: var(--today-num-radius);
       background: var(--today-num);
       color: var(--on-today-num);
-      font: var(--display-weight) 11px var(--font-display);
+      font: var(--display-weight) var(--text-xs) var(--font-display);
       font-variation-settings: var(--display-variation);
       letter-spacing: 0;
       display: flex;

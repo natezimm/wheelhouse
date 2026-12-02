@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Icon } from '../shared/icon';
 
 /**
  * What Wheelhouse does with Google data, at /privacy. Google asks for this page before it lets
@@ -7,13 +8,11 @@ import { RouterLink } from '@angular/router';
  */
 @Component({
   selector: 'app-privacy',
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   template: `
     <header>
       <a class="back" routerLink="/" aria-label="Back to the calendar">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
+        <app-icon name="chevron-left" />
       </a>
       <h1>Privacy</h1>
     </header>
