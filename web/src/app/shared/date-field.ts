@@ -97,7 +97,6 @@ import { Icon } from './icon';
       cursor: pointer;
     }
 
-    .face:hover:not(:disabled),
     .face[aria-expanded='true'] {
       background: var(--surface);
     }
@@ -182,10 +181,6 @@ import { Icon } from './icon';
       cursor: pointer;
     }
 
-    .day:hover:not(:disabled) {
-      background: var(--soft);
-    }
-
     .day.outside {
       color: var(--muted);
     }
@@ -217,7 +212,6 @@ import { Icon } from './icon';
       font: 400 var(--text-lg) var(--font-body);
     }
 
-    :host(.field) .face:hover,
     :host(.field) .face[aria-expanded='true'] {
       background: none;
     }

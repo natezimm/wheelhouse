@@ -109,7 +109,6 @@ interface Column {
       cursor: pointer;
     }
 
-    .face:hover:not(:disabled),
     .face[aria-expanded='true'] {
       background: var(--surface);
     }
@@ -211,7 +210,6 @@ interface Column {
       font: 400 var(--text-lg) var(--font-body);
     }
 
-    :host(.field) .face:hover,
     :host(.field) .face[aria-expanded='true'] {
       background: none;
     }
