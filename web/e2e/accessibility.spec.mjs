@@ -461,3 +461,17 @@ test('today at a glance opens from the clock by keyboard and any key brings the 
   await expect(glance).toBeHidden();
   await expect(clock).toBeFocused();
 });
+
+test('the design system page passes axe in every look, light and dark', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { found, check } = checker(page);
+  await stub(page, '/design', looks[0]);
+  await expect(page.getByRole('heading', { name: 'Design system' })).toBeVisible();
+  const night = page.getByRole('button', { name: 'Night', exact: true });
+  for (const look of looks) {
+    await page.getByRole('group', { name: 'Look' }).getByRole('button', { name: look.theme, exact: true }).click();
+    if ((await night.getAttribute('aria-pressed')) !== String(look.nightMode === 'Always')) await night.click();
+    await check(`design page in ${lookName(look)}`);
+  }
+  expect(found, found.join('\n')).toEqual([]);
+});
