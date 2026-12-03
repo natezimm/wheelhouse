@@ -207,7 +207,7 @@ export type { GridSlot } from './hour-grid';
        the weekday and date take the first line and the forecast sits under them. */
     @container week (max-width: 1111px) {
       :host(.desktop) .heads {
-        height: 64px;
+        height: var(--space-13);
       }
 
       :host(.desktop) .head {
