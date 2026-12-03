@@ -53,11 +53,17 @@ services:
       Wheelhouse__ParentEmails: ${WHEELHOUSE_PARENT_EMAILS:-}
       Google__ClientId: ${WHEELHOUSE_GOOGLE_CLIENT_ID:-}
       Google__ClientSecret: ${WHEELHOUSE_GOOGLE_CLIENT_SECRET:-}
-      # Optional: the AI features (Describe it, Ask the calendar; ADR 0014). Off unless both are set: the key
-      # is the instance's own, on an Anthropic account with prepaid credit and auto-reload off. The demo
-      # turns them on; a family instance leaves them off unless the family chooses otherwise.
+      # Optional: the AI features (Describe it, Ask the calendar; ADR 0014). Off unless switched on and the
+      # API can sign in to Anthropic: by federation as the VM's Google service account, with no secret
+      # (ADR 0015, deploy/README.md#ai-features), or with the instance's own key, on an account with
+      # prepaid credit and auto-reload off. A key wins when both are set. The demo turns them on; a family
+      # instance leaves them off unless the family chooses otherwise.
       Ai__Enabled: ${WHEELHOUSE_AI_ENABLED:-false}
       Ai__AnthropicApiKey: ${WHEELHOUSE_ANTHROPIC_API_KEY:-}
+      Ai__Federation__RuleId: ${WHEELHOUSE_ANTHROPIC_FEDERATION_RULE_ID:-}
+      Ai__Federation__OrganizationId: ${WHEELHOUSE_ANTHROPIC_ORGANIZATION_ID:-}
+      Ai__Federation__ServiceAccountId: ${WHEELHOUSE_ANTHROPIC_SERVICE_ACCOUNT_ID:-}
+      Ai__Federation__WorkspaceId: ${WHEELHOUSE_ANTHROPIC_WORKSPACE_ID:-}
       # Optional: send traces, metrics and logs to Grafana Cloud (docs/observability.md). Empty sends nothing.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}

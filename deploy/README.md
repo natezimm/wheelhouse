@@ -73,11 +73,30 @@ Then, signed in as a parent, open **Settings → Calendars → Connect Google Ca
 
 ## AI features
 
-Describe it and Ask the calendar call Anthropic with the instance's own key ([ADR 0014](../docs/adr/0014-ai-features-with-a-budget.md)). They stay off until both lines in the instance's `.env` are set; `new-instance.sh` writes `WHEELHOUSE_AI_ENABLED=true` for a demo and `false` for a family instance.
+Describe it and Ask the calendar call Anthropic ([ADR 0014](../docs/adr/0014-ai-features-with-a-budget.md)). They stay off until `WHEELHOUSE_AI_ENABLED=true` and the API can sign in to Anthropic; `new-instance.sh` writes `WHEELHOUSE_AI_ENABLED=true` for a demo and `false` for a family instance.
 
-1. In the [Anthropic Console](https://console.anthropic.com), make an organization for the instance (or a workspace in yours), buy prepaid credit (about $10 is months of demo use) and leave **auto-reload off**, so the balance is the most a leaked key can spend.
-2. Make an API key for it and put it in the instance's `.env` as `WHEELHOUSE_ANTHROPIC_API_KEY=...`, with `WHEELHOUSE_AI_ENABLED=true`.
-3. Restart that instance's API with `wh up -d api` (the helper in [the runbook](../docs/runbook.md#first-look)), or wait for the next release. `/health`'s `ai` check says `enabled: true`.
+First, in the [Claude Console](https://platform.claude.com), use a workspace for the instance (one for all your projects is fine), buy prepaid credit (about $10 is months of demo use) and leave **auto-reload off**. The balance is then the most the instance can ever spend.
+
+### Sign in with no key (recommended)
+
+The API signs in as the VM's Google service account by workload identity federation ([ADR 0015](../docs/adr/0015-sign-in-to-anthropic-without-a-key.md)): it asks the VM's metadata server for a short-lived Google identity token and Anthropic swaps it for an access token, so there is no Anthropic secret on the server or in the backups.
+
+1. Find the VM's service account and its numeric id, in Cloud Shell:
+
+   ```bash
+   gcloud compute instances describe <vm> --zone <zone> --format='value(serviceAccounts[0].email)'
+   gcloud iam service-accounts describe <that email> --format='value(uniqueId)'
+   ```
+
+2. In the Claude Console, open **Settings → Workload identity → Connect workload** and choose **Google Cloud**. Keep the issuer `https://accounts.google.com`. Make the rule match the audience `https://api.anthropic.com` and the claims `sub` (the numeric id) and `email` (the account's address); never a `subject_prefix`, which would match accounts in other projects. Choose the workspace from the first step and name the service account (for example `wheelhouse-demo`). Note the rule id (`fdrl_…`), the service account id (`svac_…`) and the organization id (under **Settings → Organization**).
+3. In the instance's `.env`, fill in `WHEELHOUSE_ANTHROPIC_FEDERATION_RULE_ID`, `WHEELHOUSE_ANTHROPIC_ORGANIZATION_ID` and `WHEELHOUSE_ANTHROPIC_SERVICE_ACCOUNT_ID`, and leave `WHEELHOUSE_ANTHROPIC_API_KEY` empty, since a key wins. Add `WHEELHOUSE_ANTHROPIC_WORKSPACE_ID` only if the rule covers more than one workspace. None of these is a secret.
+4. Restart that instance's API with `wh up -d api` (the helper in [the runbook](../docs/runbook.md#first-look)), or wait for the next release. `/health`'s `ai` check says `enabled: true`, and the Console's wizard sees the first exchange once someone uses Describe it.
+
+Any process on the VM can ask for the same Google token, so the rule trusts the VM as a whole, as a key in `.env` would. The demo and a family instance on the same VM share the rule, and so the workspace's credit; a family instance still sends nothing until its own `WHEELHOUSE_AI_ENABLED` is true.
+
+### Sign in with a key
+
+Make an API key in the workspace and put it in the instance's `.env` as `WHEELHOUSE_ANTHROPIC_API_KEY=...`, then restart the API as above. The prepaid balance with auto-reload off is what a leaked key can spend. To move to federation later, fill in the federation lines, empty the key line, restart, then delete the key in the Console.
 
 On a family instance, turning them on sends the family's event titles, places and times for the days a parent asks about to Anthropic (never notes, and private events only as "Busy"). Google's Limited Use rules allow that only for a feature the user asked for and disclosed in the privacy policy; `/privacy` describes it on every instance, so tell the family before you set the line.
 

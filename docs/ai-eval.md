@@ -23,7 +23,13 @@ Each case runs **three times** and counts its worst run, since the model's answe
 
 ## Running it
 
-In GitHub: add the repository secret `AI_EVAL_ANTHROPIC_KEY` (a key on a prepaid account, separate from the instances' keys so their budgets are not touched), then run **AI evaluation** from the Actions tab. The job summary has the score table, the model calls and the units spent. A full run costs about twenty cents.
+In GitHub, the workflow signs in to Anthropic with the job's own identity token (workload identity federation, [ADR 0015](adr/0015-sign-in-to-anthropic-without-a-key.md)), so the repository keeps no Anthropic secret. Set it up once:
+
+1. In the Claude Console, open **Settings → Workload identity → Connect workload** and choose **GitHub Actions** (issuer `https://token.actions.githubusercontent.com`). Use a workspace with prepaid credit and auto-reload off, separate from the instances' budget if you like.
+2. Make the rule match the audience `https://api.anthropic.com`, the subject prefix `repo:<owner>/wheelhouse:ref:refs/heads/*` and the claims `repository_owner` (`<owner>`), `workflow` (`AI evaluation`) and `event_name` (`workflow_dispatch`). Only this workflow, started by hand by someone with write access, matches; a fork's pull request never gets a token.
+3. In the repository's **Settings → Secrets and variables → Actions → Variables**, add `AI_EVAL_FEDERATION_RULE_ID` (`fdrl_…`), `AI_EVAL_ORGANIZATION_ID` and `AI_EVAL_SERVICE_ACCOUNT_ID` (`svac_…`), and `AI_EVAL_WORKSPACE_ID` only if the rule covers more than one workspace. They are not secrets.
+
+Then run **AI evaluation** from the Actions tab, on the branch to score. The job summary has the score table, the model calls and the units spent. A full run costs about twenty cents. A repository secret `AI_EVAL_ANTHROPIC_KEY` still works in place of the variables, and wins when both are set.
 
 Locally, with Docker running:
 
@@ -31,7 +37,7 @@ Locally, with Docker running:
 AI_EVAL_ANTHROPIC_KEY=sk-ant-... dotnet test --filter "Category=AiEval" --logger "console;verbosity=normal"
 ```
 
-Without the key the tests are skipped, so pull requests and `dotnet test` never spend anything.
+Without a key, or outside GitHub Actions without the variables, the tests are skipped, so pull requests and `dotnet test` never spend anything.
 
 ## When to run it
 

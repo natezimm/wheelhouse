@@ -51,10 +51,10 @@ public sealed class ArchitectureTests(ApiFactory factory)
     [Fact]
     public void Outside_services_are_called_only_from_their_clients() =>
         Holds(Ours()
-            // Google Calendar through IGoogleCalendar, Open-Meteo, and the browsers' push services.
-            .And().DoNotHaveName("GoogleCalendarApi", "OpenMeteo", "WebPush")
+            // Google Calendar through IGoogleCalendar, Open-Meteo, the browsers' push services, and the VM's metadata server.
+            .And().DoNotHaveName("GoogleCalendarApi", "OpenMeteo", "WebPush", "GoogleIdentityToken")
             // These register those clients with AddHttpClient and set their timeouts; they send nothing.
-            .And().DoNotHaveName("GoogleConnectionEndpoints", "WeatherEndpoints", "ReminderEndpoints")
+            .And().DoNotHaveName("GoogleConnectionEndpoints", "WeatherEndpoints", "ReminderEndpoints", "AiSetup")
             .ShouldNot().HaveDependencyOn("System.Net.Http.HttpClient")
             .GetResult(), "A type other than an outside service's client uses HttpClient");
 }

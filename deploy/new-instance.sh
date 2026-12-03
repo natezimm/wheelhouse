@@ -65,9 +65,13 @@ mkdir -p "$dir"
       echo "# AI features (docs/adr/0014-ai-features-with-a-budget.md): off on a family instance unless chosen."
       echo "WHEELHOUSE_AI_ENABLED=false"
     else
-      echo "# AI features (docs/adr/0014-ai-features-with-a-budget.md): on for the demo once a key is set."
+      echo "# AI features (docs/adr/0014-ai-features-with-a-budget.md): on for the demo once it can sign in."
       echo "WHEELHOUSE_AI_ENABLED=true"
     fi
+    echo "# Sign-in to Anthropic: the federation lines (no secret, deploy/README.md#ai-features) or a key."
+    echo "WHEELHOUSE_ANTHROPIC_FEDERATION_RULE_ID="
+    echo "WHEELHOUSE_ANTHROPIC_ORGANIZATION_ID="
+    echo "WHEELHOUSE_ANTHROPIC_SERVICE_ACCOUNT_ID="
     echo "WHEELHOUSE_ANTHROPIC_API_KEY="
   } > "$dir/.env"
 )
