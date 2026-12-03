@@ -14,23 +14,6 @@ using Xunit.Abstractions;
 namespace Wheelhouse.Api.Tests.AiEval;
 
 /// <summary>
-/// A test that runs only against the real model, with <c>AI_EVAL_ANTHROPIC_KEY</c> set (docs/ai-eval.md).
-/// Without it it is skipped, so pull requests and local runs never call Anthropic or spend anything.
-/// </summary>
-public sealed class AiEvalFactAttribute : FactAttribute
-{
-    public static readonly string? Key = Environment.GetEnvironmentVariable("AI_EVAL_ANTHROPIC_KEY");
-
-    public AiEvalFactAttribute()
-    {
-        if (string.IsNullOrWhiteSpace(Key))
-        {
-            Skip = "Set AI_EVAL_ANTHROPIC_KEY to run the AI evaluation.";
-        }
-    }
-}
-
-/// <summary>
 /// Describe it against Claude, on a demo copy made with the clock frozen at Wednesday, November 4, 2026,
 /// 9 AM in New York, so every expected date is fixed. Each case runs three times and counts its worst
 /// run, since answers vary. Scoring is exact against the expected fields; no model judges another.
@@ -54,7 +37,7 @@ public sealed class DescribeEval(ApiFactory factory, ITestOutputHelper output)
         var frozenAt = cases.RootElement.GetProperty("frozenAt").GetDateTimeOffset();
         await using var host = factory.Demo.WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Ai:Enabled", true).UseSetting("Ai:AnthropicApiKey", AiEvalFactAttribute.Key!);
+            AiEvalSignIn.Configure(builder);
             builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FrozenTime(frozenAt)));
         });
 

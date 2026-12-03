@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using Anthropic;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.AI;
@@ -40,12 +39,12 @@ public sealed class AskEval(ApiFactory factory, ITestOutputHelper output)
         var usage = new ConcurrentQueue<UsageDetails>();
         await using var host = factory.Demo.WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Ai:Enabled", true).UseSetting("Ai:AnthropicApiKey", AiEvalFactAttribute.Key!);
+            AiEvalSignIn.Configure(builder);
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(new FrozenTime(frozenAt));
                 services.AddKeyedSingleton<IChatClient>(AiSetup.ModelKey, (_, _) => new Recorder(
-                    new AnthropicClient { ApiKey = AiEvalFactAttribute.Key!, MaxRetries = 1, Timeout = new AiOptions().Timeout }.AsIChatClient(new AiOptions().Model),
+                    AiEvalSignIn.Model(),
                     calls,
                     usage));
             });

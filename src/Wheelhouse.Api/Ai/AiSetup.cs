@@ -1,5 +1,8 @@
 using Anthropic;
+using Anthropic.Core;
+using Anthropic.Credentials;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Wheelhouse.Api.Ai;
@@ -27,6 +30,9 @@ public static class AiSetup
         services.AddScoped<AiBudget>();
         services.AddScoped<DescribeEvent>();
         services.AddScoped<AskCalendar>();
+        // Used only when the instance signs in by federation; the tests put their own in its place.
+        services.AddHttpClient<GoogleIdentityToken>(http => http.Timeout = GoogleIdentityToken.Timeout);
+        services.TryAddSingleton<IIdentityTokenProvider>(provider => provider.GetRequiredService<GoogleIdentityToken>());
 
         services.AddKeyedSingleton<IChatClient>(ModelKey, (provider, _) =>
         {
@@ -36,15 +42,7 @@ public static class AiSetup
                 return new NoModel();
             }
 
-            // The SDK's own HttpClient: one retry for a dropped connection, a 429 or a 5xx, and a short
-            // timeout, since a parent is waiting on a screen.
-            var client = new AnthropicClient
-            {
-                ApiKey = options.AnthropicApiKey,
-                MaxRetries = 1,
-                Timeout = options.Timeout,
-            };
-            return client.AsIChatClient(options.Model);
+            return CreateModel(options, () => provider.GetRequiredService<IIdentityTokenProvider>());
         });
 
         services.AddSingleton(provider => new ChatClientBuilder(provider.GetRequiredKeyedService<IChatClient>(ModelKey))
@@ -65,6 +63,35 @@ public static class AiSetup
 
         return services;
     }
+
+    /// <summary>
+    /// The model: with the instance's key when it has one, otherwise by workload identity federation, the
+    /// SDK swapping <paramref name="identityTokens"/>' token for a short-lived access token and doing so
+    /// again before that one expires. The SDK's own HttpClient: one retry for a dropped connection, a 429
+    /// or a 5xx, and a short timeout, since a parent is waiting on a screen.
+    /// </summary>
+    public static IChatClient CreateModel(AiOptions options, Func<IIdentityTokenProvider> identityTokens)
+    {
+        var client = options.HasKey
+            ? new AnthropicClient { ApiKey = options.AnthropicApiKey, MaxRetries = 1, Timeout = options.Timeout }
+            // Credentials given in code come before anything in the environment, so a stray key cannot win.
+            : new AnthropicClient(new ClientOptions
+            {
+                Credentials = new WorkloadIdentityCredentials(new WorkloadIdentityOptions
+                {
+                    FederationRuleId = options.Federation.RuleId!,
+                    OrganizationId = options.Federation.OrganizationId!,
+                    ServiceAccountId = Blank(options.Federation.ServiceAccountId),
+                    WorkspaceId = Blank(options.Federation.WorkspaceId),
+                    IdentityTokenProvider = identityTokens(),
+                }),
+                MaxRetries = 1,
+                Timeout = options.Timeout,
+            });
+        return client.AsIChatClient(options.Model);
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     /// <summary>The model on an instance with the features off: never asked, since the endpoints answer 404 first.</summary>
     private sealed class NoModel : IChatClient

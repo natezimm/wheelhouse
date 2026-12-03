@@ -1,4 +1,5 @@
 using System.Net;
+using Anthropic.Credentials;
 using Anthropic.Exceptions;
 using Microsoft.Extensions.AI;
 using Wheelhouse.Api.Diagnostics;
@@ -57,15 +58,15 @@ public sealed class BudgetedChatClient(
             {
                 breaker.Trip();
                 Count("refused");
-                logger.LogError("Anthropic refused the key or its credit ({Status}); AI calls stop for {Minutes} minutes",
-                    (exception as AnthropicApiException)?.StatusCode, AiBreaker.OpenFor.TotalMinutes);
+                logger.LogError("Anthropic refused the key, the sign-in or the credit ({Status}); AI calls stop for {Minutes} minutes",
+                    StatusOf(exception), AiBreaker.OpenFor.TotalMinutes);
                 throw new AiUnavailableException(AiUnavailableReason.Refused, AiBreaker.OpenFor, exception);
             }
 
             Count("failed");
             // The type and status only: an error's message can quote the request.
             logger.LogWarning("The model call failed with {Error} ({Status})",
-                exception.GetType().Name, (exception as AnthropicApiException)?.StatusCode);
+                exception.GetType().Name, StatusOf(exception));
             throw new AiUnavailableException(AiUnavailableReason.Failed, RetryFailedAfter, exception);
         }
 
@@ -84,11 +85,30 @@ public sealed class BudgetedChatClient(
         CancellationToken cancellationToken = default) =>
         throw new NotSupportedException("The AI features answer whole responses; streaming is not used (ADR 0014).");
 
-    /// <summary>A refused key or credit: 401, 403, 402, or a 400 that says the credit balance is too low.</summary>
-    public static bool IsRefusal(Exception exception) => exception is AnthropicApiException api && (
-        api.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.PaymentRequired
-        || (api.StatusCode == HttpStatusCode.BadRequest
-            && api.ResponseBody.Contains("credit balance", StringComparison.OrdinalIgnoreCase)));
+    /// <summary>
+    /// A refused key or credit: 401, 403, 402, or a 400 that says the credit balance is too low; or, signing
+    /// in by federation, an exchange Anthropic refused (401 or 403), as when the rule no longer matches.
+    /// </summary>
+    public static bool IsRefusal(Exception exception) => exception switch
+    {
+        AnthropicApiException api =>
+            api.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.PaymentRequired
+            || (api.StatusCode == HttpStatusCode.BadRequest
+                && api.ResponseBody.Contains("credit balance", StringComparison.OrdinalIgnoreCase)),
+        WorkloadIdentityException federation =>
+            federation.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden,
+        { InnerException: { } inner } => IsRefusal(inner),
+        _ => false,
+    };
+
+    /// <summary>The HTTP status a failure carries, if any; never its message, which can quote the request.</summary>
+    private static HttpStatusCode? StatusOf(Exception exception) => exception switch
+    {
+        AnthropicApiException api => api.StatusCode,
+        WorkloadIdentityException federation => federation.StatusCode,
+        HttpRequestException http => http.StatusCode,
+        _ => null,
+    };
 
     private static void Count(string outcome) =>
         WheelhouseTelemetry.AiCalls.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
