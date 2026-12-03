@@ -107,22 +107,22 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
       width: 380px;
       max-width: calc(100% - 32px);
       box-sizing: border-box;
-      padding: 22px 24px 24px;
+      padding: var(--space-9) var(--space-9) var(--space-9);
       border-radius: var(--card-radius);
       background: var(--surface);
       box-shadow: var(--drawer-shadow);
       color: var(--ink);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: var(--space-7);
     }
 
     .top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin: -8px -10px 0 0;
+      gap: var(--space-6);
+      margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-5)) 0 0;
     }
 
     h2 {
@@ -134,13 +134,13 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
       margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     dl div {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     dt {
@@ -148,21 +148,21 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
       flex-shrink: 0;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     dd {
       margin: 0;
-      font-size: 15px;
+      font-size: var(--text-base);
     }
 
     kbd {
       min-width: 26px;
       height: 26px;
-      padding: 0 7px;
+      padding: 0 var(--space-4);
       box-sizing: border-box;
       border: var(--control-border);
-      border-radius: 7px;
+      border-radius: var(--radius-sm);
       background: var(--ground);
       font: 700 13px var(--font-body);
       display: inline-flex;
@@ -172,7 +172,7 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
 
     .or {
       color: var(--muted);
-      font-size: 13px;
+      font-size: var(--text-sm);
     }
 
     .close {
@@ -180,7 +180,7 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
       width: 44px;
       height: 44px;
       border: 0;
-      border-radius: 22px;
+      border-radius: 50%;
       background: var(--soft);
       color: var(--ink);
       display: flex;

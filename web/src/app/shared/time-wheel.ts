@@ -97,7 +97,7 @@ interface Column {
       margin: 0;
       padding: 0;
       border: 0;
-      border-radius: 10px;
+      border-radius: var(--radius-sm);
       background: none;
       color: var(--ink);
       font: 600 19px/1.1 var(--font-body);
@@ -115,7 +115,7 @@ interface Column {
     }
 
     .face small {
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 600;
       color: var(--muted);
     }
@@ -123,7 +123,7 @@ interface Column {
     .pop {
       inset: auto;
       margin: 0;
-      padding: 16px;
+      padding: var(--space-7);
       box-sizing: border-box;
       width: 332px;
       max-width: calc(100vw - 16px);
@@ -138,7 +138,7 @@ interface Column {
       position: relative;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
+      gap: var(--space-2);
     }
 
     /* The band the chosen time sits in, behind the wheels. */
@@ -146,7 +146,7 @@ interface Column {
       position: absolute;
       inset: ${ROW * 2}px 0 auto;
       height: ${ROW}px;
-      border-radius: 14px;
+      border-radius: var(--radius-md);
       background: var(--soft);
       pointer-events: none;
     }
@@ -160,7 +160,7 @@ interface Column {
       overscroll-behavior: contain;
       scroll-snap-type: y mandatory;
       scrollbar-width: none;
-      border-radius: 14px;
+      border-radius: var(--radius-md);
       mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent);
     }
 
@@ -189,7 +189,7 @@ interface Column {
     .done {
       width: 100%;
       height: 56px;
-      margin-top: 12px;
+      margin-top: var(--space-6);
       border: var(--primary-border);
       border-radius: var(--pill);
       background: var(--primary);

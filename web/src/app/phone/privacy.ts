@@ -93,10 +93,10 @@ import { RouterLink } from '@angular/router';
     :host {
       box-sizing: border-box;
       min-height: 100vh;
-      padding: 20px 18px 24px;
+      padding: var(--space-8) var(--space-8) var(--space-9);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: var(--space-7);
       max-width: 720px;
       margin: 0 auto;
     }
@@ -104,13 +104,13 @@ import { RouterLink } from '@angular/router';
     header {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 30px;
+      font-size: var(--text-5xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       letter-spacing: -0.02em;
@@ -119,7 +119,7 @@ import { RouterLink } from '@angular/router';
     .back {
       width: 44px;
       height: 44px;
-      border-radius: 22px;
+      border-radius: 50%;
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink);
@@ -129,15 +129,15 @@ import { RouterLink } from '@angular/router';
     }
 
     article {
-      gap: 10px;
-      font-size: 15px;
+      gap: var(--space-5);
+      font-size: var(--text-base);
       line-height: 1.5;
     }
 
     h2 {
-      margin: 8px 0 0;
+      margin: var(--space-4) 0 0;
       font-family: var(--font-display);
-      font-size: 18px;
+      font-size: var(--text-xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
     }

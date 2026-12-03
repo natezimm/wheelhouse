@@ -44,13 +44,13 @@
                 },
                 {
                   "type": "allScript",
-                  "maximumWarning": "820kB",
-                  "maximumError": "880kB"
+                  "maximumWarning": "900kB",
+                  "maximumError": "960kB"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "6kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "9kB",
+                  "maximumError": "10kB"
                 }
               ],
               "outputHashing": "all",

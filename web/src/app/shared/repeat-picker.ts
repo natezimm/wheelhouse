@@ -160,13 +160,13 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
     :host {
       display: flex;
       flex-direction: column;
-      gap: var(--gap, 12px);
+      gap: var(--gap, var(--space-6));
       --control: 44px;
-      --gap: 12px;
+      --gap: var(--space-6);
     }
     :host(.wall) {
       --control: 56px;
-      --gap: 14px;
+      --gap: var(--space-7);
     }
     .segments {
       flex: 1;
@@ -174,17 +174,17 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
       display: grid;
       grid-auto-columns: minmax(0, 1fr);
       grid-auto-flow: column;
-      padding: 4px;
+      padding: var(--space-2);
       border: var(--track-border);
-      border-radius: min(16px, var(--pill));
+      border-radius: var(--radius-md);
       background: var(--track);
     }
     .segments button {
       min-width: 0;
       height: var(--control);
-      padding: 0 6px;
+      padding: 0 var(--space-3);
       border: 0;
-      border-radius: min(12px, var(--pill));
+      border-radius: var(--radius-sm);
       background: transparent;
       color: var(--quiet);
       font: 600 15px var(--font-body);
@@ -194,7 +194,7 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
       cursor: pointer;
     }
     :host(.wall) .segments button {
-      font-size: 17px;
+      font-size: var(--text-xl);
     }
 
     /* The ready-made repeats share the row by their words, so "Weekdays" is never cut short. */
@@ -227,23 +227,23 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
     }
     .said {
       margin: 0;
-      font-size: 17px;
+      font-size: var(--text-xl);
       font-weight: 600;
       color: var(--muted);
     }
     .custom {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding: 14px;
+      gap: var(--space-5);
+      padding: var(--space-7);
       border: 1px solid var(--line);
-      border-radius: min(16px, var(--pill));
+      border-radius: var(--radius-md);
       background: var(--field);
     }
     .row {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-6);
       min-width: 0;
     }
     .line {
@@ -251,21 +251,21 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
       min-width: 0;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-6);
     }
     .line.segments {
       display: grid;
     }
     /* The phone has no room beside the controls, so each row's name goes above them and the custom part loses its box. */
     :host(:not(.wall)) .custom {
-      padding: 4px 0 0;
+      padding: var(--space-2) 0 0;
       border: 0;
       background: none;
     }
     :host(:not(.wall)) .row {
       flex-direction: column;
       align-items: stretch;
-      gap: 6px;
+      gap: var(--space-3);
     }
     :host(:not(.wall)) .label:empty {
       display: none;
@@ -278,38 +278,38 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
       min-width: 0;
       height: calc(var(--control) + 4px);
       box-sizing: border-box;
-      padding: 0 42px 0 12px;
+      padding: 0 var(--space-11) 0 var(--space-6);
       border: 1px solid var(--line);
-      border-radius: min(12px, var(--pill));
+      border-radius: var(--radius-sm);
       background-color: var(--surface);
       color: var(--ink);
       font: 400 16px var(--font-body);
     }
     .label {
       flex: 0 0 48px;
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 700;
       color: var(--muted);
     }
     :host(.wall) .label {
       flex-basis: 64px;
-      font-size: 17px;
+      font-size: var(--text-xl);
     }
     .stepper {
       flex-shrink: 0;
       height: calc(var(--control) + 4px);
       box-sizing: border-box;
       border: 1px solid var(--line);
-      border-radius: min(14px, var(--pill));
+      border-radius: var(--radius-md);
       background: var(--surface);
       display: flex;
       align-items: center;
     }
     .stepper span {
       min-width: 72px;
-      padding: 0 4px;
+      padding: 0 var(--space-2);
       text-align: center;
-      font-size: 17px;
+      font-size: var(--text-xl);
       font-weight: 600;
       white-space: nowrap;
     }
@@ -332,12 +332,12 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
     .weekdays {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: var(--space-4);
     }
     :host(:not(.wall)) .weekdays {
       display: grid;
       grid-template-columns: repeat(7, minmax(var(--control), 1fr));
-      gap: 2px;
+      gap: var(--space-1);
     }
     .weekdays button {
       min-width: var(--control);
@@ -359,9 +359,9 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
       min-width: 0;
       height: var(--control);
       box-sizing: border-box;
-      padding: 0 12px;
+      padding: 0 var(--space-6);
       border: 1px solid var(--line);
-      border-radius: min(12px, var(--pill));
+      border-radius: var(--radius-sm);
       background: var(--surface);
       color: var(--ink);
       font: 400 16px var(--font-body);

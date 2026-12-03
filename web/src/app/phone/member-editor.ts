@@ -99,10 +99,10 @@ import { AvatarFace } from '../shared/avatar-face';
     :host {
       box-sizing: border-box;
       min-height: 100vh;
-      padding: 20px 18px 24px;
+      padding: var(--space-8) var(--space-8) var(--space-9);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: var(--space-7);
       max-width: 720px;
       margin: 0 auto;
     }
@@ -110,13 +110,13 @@ import { AvatarFace } from '../shared/avatar-face';
     header {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 30px;
+      font-size: var(--text-5xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       letter-spacing: -0.02em;
@@ -125,7 +125,7 @@ import { AvatarFace } from '../shared/avatar-face';
     .back {
       width: 44px;
       height: 44px;
-      border-radius: 22px;
+      border-radius: 50%;
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink);
@@ -140,12 +140,12 @@ import { AvatarFace } from '../shared/avatar-face';
       border: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     legend {
       padding: 0;
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 600;
       color: var(--muted);
     }
@@ -153,9 +153,9 @@ import { AvatarFace } from '../shared/avatar-face';
     .swatches {
       display: grid;
       grid-template-columns: repeat(4, 48px);
-      gap: 12px;
+      gap: var(--space-6);
       /* Room above and below for the chosen swatch's ring, drawn 6 px outside the circle. */
-      padding-block: 6px;
+      padding-block: var(--space-3);
     }
 
     /* The whole circle is the radio's label; a ring marks the chosen one. */
@@ -197,7 +197,7 @@ import { AvatarFace } from '../shared/avatar-face';
       border-radius: 50%;
       background: var(--member-strong, var(--muted));
       color: var(--on-avatar);
-      font-size: 22px;
+      font-size: var(--text-3xl);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -206,14 +206,14 @@ import { AvatarFace } from '../shared/avatar-face';
 
     .face.big {
       width: 88px;
-      font-size: 40px;
+      font-size: var(--text-6xl);
     }
 
     .pictures {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
-      gap: 12px;
-      padding: 6px;
+      gap: var(--space-6);
+      padding: var(--space-3);
     }
 
     .picture {
@@ -242,15 +242,15 @@ import { AvatarFace } from '../shared/avatar-face';
 
     .roles {
       display: flex;
-      gap: 24px;
+      gap: var(--space-9);
     }
 
     .roles label {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
       min-height: 44px;
-      font-size: 16px;
+      font-size: var(--text-lg);
     }
 
     .roles input {
@@ -262,15 +262,15 @@ import { AvatarFace } from '../shared/avatar-face';
 
     .hint {
       margin: 0;
-      font-size: 13px;
+      font-size: var(--text-sm);
       color: var(--muted);
     }
 
     .confirm {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      font-size: 15px;
+      gap: var(--space-5);
+      font-size: var(--text-base);
     }
 
     .confirm span {
@@ -280,7 +280,7 @@ import { AvatarFace } from '../shared/avatar-face';
     .message {
       margin: 0;
       min-height: 20px;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--warn);
     }
 
@@ -288,7 +288,7 @@ import { AvatarFace } from '../shared/avatar-face';
       margin: auto 0;
       text-align: center;
       font-family: var(--font-display);
-      font-size: 22px;
+      font-size: var(--text-3xl);
       color: var(--muted);
     }
   `,

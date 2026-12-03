@@ -45,7 +45,7 @@ export function rememberWelcomeSeen(): void {
   styles: `
     :host {
       display: block;
-      margin: 0 0 16px;
+      margin: 0 0 var(--space-7);
     }
 
     /* A desktop window: a card floating in the bottom corner, over the calendar but beside its toolbar. */
@@ -61,7 +61,7 @@ export function rememberWelcomeSeen(): void {
 
     .panel {
       position: relative;
-      padding: 20px 20px 18px;
+      padding: var(--space-8) var(--space-8) var(--space-8);
       border-radius: var(--card-radius);
       border: var(--card-border);
       background: var(--surface);
@@ -108,8 +108,8 @@ export function rememberWelcomeSeen(): void {
     }
 
     .eyebrow {
-      margin: 0 0 4px;
-      font-size: 12px;
+      margin: 0 0 var(--space-2);
+      font-size: var(--text-xs);
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -117,17 +117,17 @@ export function rememberWelcomeSeen(): void {
     }
 
     h2 {
-      margin: 0 48px 6px 0;
+      margin: 0 var(--space-12) var(--space-3) 0;
       font-family: var(--font-display);
-      font-size: 24px;
+      font-size: var(--text-4xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       line-height: 1.15;
     }
 
     .lead {
-      margin: 0 0 14px;
-      font-size: 15px;
+      margin: 0 0 var(--space-7);
+      font-size: var(--text-base);
       line-height: 1.4;
       color: var(--muted);
     }
@@ -138,7 +138,7 @@ export function rememberWelcomeSeen(): void {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: var(--space-4);
       border: var(--primary-border);
       border-radius: var(--pill);
       background: var(--primary);
@@ -149,14 +149,14 @@ export function rememberWelcomeSeen(): void {
     }
 
     .start .sub {
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 500;
     }
 
     .own {
       width: 100%;
       min-height: 44px;
-      margin-top: 6px;
+      margin-top: var(--space-3);
       border: 0;
       border-radius: var(--pill);
       background: transparent;

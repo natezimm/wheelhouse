@@ -114,16 +114,16 @@ const LAYOUTS = {
     .dows span {
       display: flex;
       align-items: center;
-      padding: 0 16px;
-      font-size: 14px;
+      padding: 0 var(--space-7);
+      font-size: var(--text-md);
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--faint);
     }
 
     :host(.desktop) .dows span {
-      padding: 0 12px;
-      font-size: 12px;
+      padding: 0 var(--space-6);
+      font-size: var(--text-xs);
     }
 
     /* While the month loads, or when it could not, empty days would read as an empty month. */
@@ -133,12 +133,12 @@ const LAYOUTS = {
       left: 50%;
       transform: translate(-50%, -50%);
       margin: 0;
-      padding: 14px 26px;
-      border-radius: 18px;
+      padding: var(--space-7) var(--space-9);
+      border-radius: var(--radius-md);
       background: var(--surface);
       box-shadow: var(--card-shadow);
       font-family: var(--font-display);
-      font-size: 24px;
+      font-size: var(--text-4xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       color: var(--muted);
@@ -148,21 +148,21 @@ const LAYOUTS = {
     }
 
     :host(.desktop) .note {
-      font-size: 19px;
+      font-size: var(--text-2xl);
     }
 
     .note .detail {
       display: block;
-      margin-top: 4px;
+      margin-top: var(--space-2);
       font-family: var(--font-body);
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 500;
       font-variation-settings: normal;
       color: var(--faint);
     }
 
     :host(.desktop) .note .detail {
-      font-size: 14px;
+      font-size: var(--text-md);
     }
 
     .note.waiting {
@@ -230,20 +230,21 @@ const LAYOUTS = {
     }
 
     .num {
+      font-variant-numeric: tabular-nums;
       grid-row: 1;
       align-self: center;
       justify-self: start;
-      margin-left: 10px;
-      padding-left: 6px;
+      margin-left: var(--space-5);
+      padding-left: var(--space-3);
       font-family: var(--font-display);
-      font-size: 20px;
+      font-size: var(--text-2xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
     }
 
     :host(.desktop) .num {
-      margin-left: 6px;
-      font-size: 16px;
+      margin-left: var(--space-3);
+      font-size: var(--text-lg);
     }
 
     .num.outside {
@@ -272,15 +273,15 @@ const LAYOUTS = {
     .lines {
       min-width: 0;
       min-height: 0;
-      padding: 4px 10px 0 12px;
+      padding: var(--space-2) var(--space-5) 0 var(--space-6);
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: var(--space-1);
       overflow: hidden;
     }
 
     :host(.desktop) .lines {
-      padding: 2px 8px 0 9px;
+      padding: var(--space-1) var(--space-4) 0 var(--space-5);
     }
 
     .line {
@@ -289,21 +290,21 @@ const LAYOUTS = {
       height: calc(var(--line) - 2px);
       display: flex;
       align-items: center;
-      gap: 7px;
-      font-size: 15px;
+      gap: var(--space-4);
+      font-size: var(--text-base);
       white-space: nowrap;
     }
 
     :host(.desktop) .line {
-      gap: 5px;
-      font-size: 13px;
+      gap: var(--space-3);
+      font-size: var(--text-sm);
     }
 
     .dot {
       flex-shrink: 0;
       width: 8px;
       height: 8px;
-      border-radius: 4px;
+      border-radius: 50%;
       background: var(--member-text);
     }
 
@@ -313,6 +314,7 @@ const LAYOUTS = {
     }
 
     .time {
+      font-variant-numeric: tabular-nums;
       flex-shrink: 0;
       font-weight: 700;
       color: var(--quiet);
@@ -335,23 +337,23 @@ const LAYOUTS = {
       height: calc(var(--more) - 2px);
       display: flex;
       align-items: center;
-      padding-left: 15px;
-      font-size: 14px;
+      padding-left: var(--space-7);
+      font-size: var(--text-md);
       font-weight: 700;
       color: var(--notice-ink);
     }
 
     :host(.desktop) .more {
-      padding-left: 12px;
-      font-size: 12px;
+      padding-left: var(--space-6);
+      font-size: var(--text-xs);
     }
 
     .bar {
       min-width: 0;
       height: calc(var(--bar) - 4px);
-      margin: 0 6px;
+      margin: 0 var(--space-3);
       box-sizing: border-box;
-      padding: 0 10px 0 4px;
+      padding: 0 var(--space-5) 0 var(--space-2);
       border-radius: var(--event-radius-small);
       background: var(--member-bg);
       box-shadow: var(--bar-outline);
@@ -359,16 +361,16 @@ const LAYOUTS = {
       color: var(--event-ink);
       display: flex;
       align-items: center;
-      gap: 7px;
-      font-size: 15px;
+      gap: var(--space-4);
+      font-size: var(--text-base);
       font-weight: 600;
     }
 
     :host(.desktop) .bar {
-      margin: 0 4px;
-      padding: 0 8px 0 3px;
-      gap: 5px;
-      font-size: 13px;
+      margin: 0 var(--space-2);
+      padding: 0 var(--space-4) 0 var(--space-2);
+      gap: var(--space-3);
+      font-size: var(--text-sm);
     }
 
     /* A bar that runs on into the week before or after is squared off on that side. */
@@ -387,12 +389,12 @@ const LAYOUTS = {
       flex-shrink: 0;
       width: 20px;
       height: 20px;
-      border-radius: 10px;
+      border-radius: 50%;
       background: var(--member-strong);
       border: var(--avatar-border);
       box-sizing: border-box;
       color: var(--on-avatar);
-      font-size: 10px;
+      font-size: var(--text-2xs);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -402,8 +404,8 @@ const LAYOUTS = {
     :host(.desktop) .mark {
       width: 18px;
       height: 18px;
-      border-radius: 9px;
-      font-size: 9px;
+      border-radius: 50%;
+      font-size: var(--text-2xs);
     }
   `,
 })

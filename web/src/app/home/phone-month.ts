@@ -54,18 +54,18 @@ import { slideOnChange } from '../shared/slide-on';
     :host {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     .month {
-      padding: 12px 10px;
+      padding: var(--space-6) var(--space-5);
       border: var(--card-border);
-      border-radius: min(20px, var(--card-radius));
+      border-radius: var(--radius-lg);
       background: var(--surface);
       box-shadow: var(--card-shadow-small);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     .dows,
@@ -76,7 +76,7 @@ import { slideOnChange } from '../shared/slide-on';
 
     .dows span {
       text-align: center;
-      font-size: 12px;
+      font-size: var(--text-xs);
       font-weight: 700;
       letter-spacing: 0.06em;
       line-height: 18px;
@@ -84,7 +84,7 @@ import { slideOnChange } from '../shared/slide-on';
     }
 
     .grid {
-      row-gap: 2px;
+      row-gap: var(--space-1);
     }
 
     .grid button {
@@ -97,11 +97,12 @@ import { slideOnChange } from '../shared/slide-on';
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: var(--space-2);
       cursor: pointer;
     }
 
     .num {
+      font-variant-numeric: tabular-nums;
       box-sizing: border-box;
       width: 32px;
       height: 32px;
@@ -128,40 +129,40 @@ import { slideOnChange } from '../shared/slide-on';
 
     .dots {
       display: flex;
-      gap: 3px;
+      gap: var(--space-2);
       height: 5px;
     }
 
     .dots span {
       width: 5px;
       height: 5px;
-      border-radius: 3px;
+      border-radius: var(--radius-xs);
       background: var(--member-text);
     }
 
     .agenda {
-      padding-bottom: 16px;
+      padding-bottom: var(--space-7);
     }
 
     .agenda {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: var(--space-1);
     }
 
     .heading {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 0 2px;
+      gap: var(--space-4);
+      padding: 0 var(--space-1);
     }
 
     /* Wraps rather than cutting the date off on a narrow phone. */
     h2 {
       min-width: 0;
       margin: 0;
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 700;
       line-height: 1.3;
     }
@@ -169,7 +170,7 @@ import { slideOnChange } from '../shared/slide-on';
     .open {
       flex-shrink: 0;
       min-height: 44px;
-      padding: 0 2px 0 12px;
+      padding: 0 var(--space-1) 0 var(--space-6);
       border: 0;
       background: none;
       color: var(--accent);

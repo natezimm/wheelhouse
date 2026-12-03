@@ -38,12 +38,12 @@ import { AvatarFace } from '../shared/avatar-face';
     :host {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     button {
       min-height: 44px;
-      padding: 0 12px;
+      padding: 0 var(--space-6);
       border: 0;
       border-radius: min(12px, calc(var(--event-radius) + 2px));
       background: var(--member-chip-bg);
@@ -52,14 +52,15 @@ import { AvatarFace } from '../shared/avatar-face';
       text-align: left;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
       cursor: pointer;
     }
 
     .time {
+      font-variant-numeric: tabular-nums;
       flex-shrink: 0;
       width: 58px;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
       color: var(--chip-quiet);
     }
@@ -72,12 +73,12 @@ import { AvatarFace } from '../shared/avatar-face';
       flex-shrink: 0;
       width: 22px;
       height: 22px;
-      border-radius: 11px;
+      border-radius: 50%;
       background: var(--member-strong);
       border: var(--avatar-border);
       box-sizing: border-box;
       color: var(--on-avatar);
-      font-size: 11px;
+      font-size: var(--text-xs);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -87,7 +88,7 @@ import { AvatarFace } from '../shared/avatar-face';
     .title {
       flex: 1;
       min-width: 0;
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
@@ -96,8 +97,8 @@ import { AvatarFace } from '../shared/avatar-face';
 
     .empty {
       margin: 0;
-      padding: 4px 4px 2px;
-      font-size: 15px;
+      padding: var(--space-2) var(--space-2) var(--space-1);
+      font-size: var(--text-base);
       color: var(--muted);
     }
   `,

@@ -92,12 +92,12 @@ export function leadText(minutes: number): string {
     :host {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     h2 {
       margin: 0;
-      font-size: 12px;
+      font-size: var(--text-xs);
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -106,12 +106,12 @@ export function leadText(minutes: number): string {
 
     .place {
       margin: 0;
-      font-size: 15px;
+      font-size: var(--text-base);
     }
 
     .hint {
       margin: 0;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 500;
       color: var(--muted);
     }
@@ -119,12 +119,12 @@ export function leadText(minutes: number): string {
     .people {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .person {
       min-height: 44px;
-      padding: 0 14px 0 6px;
+      padding: 0 var(--space-7) 0 var(--space-3);
       border: 1px solid var(--line);
       border-radius: var(--pill);
       background: var(--surface);
@@ -132,7 +132,7 @@ export function leadText(minutes: number): string {
       font: 600 15px var(--font-body);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
       cursor: pointer;
     }
 
@@ -150,7 +150,7 @@ export function leadText(minutes: number): string {
       background: var(--member-strong);
       border: var(--avatar-border);
       color: var(--on-avatar);
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -160,13 +160,13 @@ export function leadText(minutes: number): string {
     .pair {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     .message {
       margin: 0;
       min-height: 20px;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--muted);
     }
 

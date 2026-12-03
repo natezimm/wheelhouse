@@ -41,7 +41,7 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
       min-width: 0;
     }
 
@@ -52,13 +52,13 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
 
     .today {
       height: 44px;
-      padding: 0 18px;
+      padding: 0 var(--space-8);
       border: var(--control-border);
       border-radius: var(--pill);
       background: var(--surface);
       box-shadow: var(--control-shadow);
       color: var(--ink);
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 700;
     }
 
@@ -92,9 +92,9 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
     }
 
     h1 {
-      margin: 0 0 0 4px;
+      margin: 0 0 0 var(--space-2);
       font-family: var(--font-display);
-      font-size: 26px;
+      font-size: var(--text-4xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       letter-spacing: -0.01em;
@@ -114,7 +114,7 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
 
     .status {
       flex: 1 0 auto;
-      margin-left: 12px;
+      margin-left: var(--space-6);
       display: flex;
       align-items: center;
     }
@@ -123,23 +123,23 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
     .actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .add {
       height: 44px;
-      margin-left: 6px;
-      padding: 0 20px 0 16px;
+      margin-left: var(--space-3);
+      padding: 0 var(--space-8) 0 var(--space-7);
       border: var(--primary-border);
       border-radius: var(--pill);
       background: var(--primary);
       box-shadow: var(--primary-shadow);
       color: var(--on-primary);
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 700;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
       white-space: nowrap;
     }
 
@@ -182,7 +182,7 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
        long day and month names, and Add event's label. A connection problem takes a line of its own. */
     @media (max-width: 1240px) {
       :host(.desktop) h1 {
-        font-size: 22px;
+        font-size: var(--text-3xl);
       }
 
       :host(.desktop) .full {
@@ -194,7 +194,7 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
       }
 
       :host(.desktop) .status {
-        margin-left: 4px;
+        margin-left: var(--space-2);
       }
 
       :host(.desktop) .status:has(.pill) {
@@ -214,7 +214,7 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
       }
 
       :host(.desktop) .view-switch button {
-        padding: 0 12px;
+        padding: 0 var(--space-6);
       }
 
       :host(.desktop) .add {
@@ -227,13 +227,13 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
     /* The wall, from across the room: 56 px controls and the connection in the middle. */
     :host(.wall) {
       flex-wrap: nowrap;
-      gap: 10px;
+      gap: var(--space-5);
     }
 
     :host(.wall) .today {
       height: 56px;
-      padding: 0 26px;
-      font-size: 18px;
+      padding: 0 var(--space-9);
+      font-size: var(--text-xl);
     }
 
     :host(.wall) .arrow {
@@ -247,8 +247,8 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
     }
 
     :host(.wall) h1 {
-      margin-left: 6px;
-      font-size: 32px;
+      margin-left: var(--space-3);
+      font-size: var(--text-5xl);
     }
 
     /* The connection gives way, ending its notice early, before any control does. The Live dot
@@ -265,24 +265,24 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
     }
 
     :host(.wall) .view-switch {
-      padding: 4px;
+      padding: var(--space-2);
     }
 
     :host(.wall) .view-switch button {
       height: 56px;
-      padding: 0 28px;
-      font-size: 18px;
+      padding: 0 var(--space-10);
+      font-size: var(--text-xl);
     }
 
     :host(.wall) .actions {
-      gap: 10px;
+      gap: var(--space-5);
     }
 
     :host(.wall) .add {
       height: 60px;
-      padding: 0 28px 0 22px;
-      font-size: 18px;
-      gap: 10px;
+      padding: 0 var(--space-10) 0 var(--space-9);
+      font-size: var(--text-xl);
+      gap: var(--space-5);
     }
 
     :host(.wall) .add svg {

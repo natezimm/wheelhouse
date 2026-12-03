@@ -295,10 +295,10 @@ import { SignIn } from './sign-in';
     :host {
       box-sizing: border-box;
       min-height: 100vh;
-      padding: 20px 18px 24px;
+      padding: var(--space-8) var(--space-8) var(--space-9);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: var(--space-7);
       max-width: 720px;
       margin: 0 auto;
     }
@@ -307,13 +307,13 @@ import { SignIn } from './sign-in';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     h1 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 30px;
+      font-size: var(--text-5xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       letter-spacing: -0.02em;
@@ -326,7 +326,7 @@ import { SignIn } from './sign-in';
       box-sizing: border-box;
       width: 44px;
       height: 44px;
-      border-radius: 22px;
+      border-radius: 50%;
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink);
@@ -338,12 +338,12 @@ import { SignIn } from './sign-in';
     section {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     h2 {
       margin: 0;
-      font-size: 12px;
+      font-size: var(--text-xs);
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -352,7 +352,7 @@ import { SignIn } from './sign-in';
 
     .rows {
       margin: 0;
-      padding: 2px 14px;
+      padding: var(--space-1) var(--space-7);
       list-style: none;
       gap: 0;
     }
@@ -365,7 +365,7 @@ import { SignIn } from './sign-in';
       --avatar-size: 28px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-6);
       min-height: 48px;
       color: var(--ink);
       text-decoration: none;
@@ -373,30 +373,30 @@ import { SignIn } from './sign-in';
 
     .name {
       flex: 1;
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 600;
     }
 
     .role {
-      font-size: 13px;
+      font-size: var(--text-sm);
       color: var(--muted);
     }
 
     .rows .add {
       color: var(--accent);
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 600;
     }
 
     .displays {
-      padding: 2px 14px 12px;
+      padding: var(--space-1) var(--space-7) var(--space-6);
       gap: 0;
     }
 
     .display {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-5);
       min-height: 56px;
       border-bottom: 1px solid var(--hairline);
     }
@@ -405,7 +405,7 @@ import { SignIn } from './sign-in';
       flex-shrink: 0;
       width: 10px;
       height: 10px;
-      border-radius: 5px;
+      border-radius: 50%;
       background: var(--line);
     }
 
@@ -421,29 +421,29 @@ import { SignIn } from './sign-in';
     }
 
     .about .name {
-      font-size: 15px;
+      font-size: var(--text-base);
     }
 
     .seen {
-      font-size: 13px;
+      font-size: var(--text-sm);
       color: var(--muted);
     }
 
     .button.small {
       min-height: 44px;
-      padding: 0 14px;
-      font-size: 13px;
+      padding: 0 var(--space-7);
+      font-size: var(--text-sm);
     }
 
     .none {
       margin: 0;
-      padding: 14px 0;
-      font-size: 14px;
+      padding: var(--space-7) 0;
+      font-size: var(--text-md);
       color: var(--muted);
     }
 
     .displays .pair {
-      margin-top: 12px;
+      margin-top: var(--space-6);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -453,24 +453,24 @@ import { SignIn } from './sign-in';
     .pair {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     .message {
       margin: 0;
       min-height: 20px;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--muted);
     }
 
     .place {
       margin: 0;
-      font-size: 15px;
+      font-size: var(--text-base);
     }
 
     .warning {
       margin: 0;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--danger);
     }
 
@@ -486,7 +486,7 @@ import { SignIn } from './sign-in';
       display: inline-flex;
       align-items: center;
       min-height: 44px;
-      font-size: 14px;
+      font-size: var(--text-md);
       color: var(--muted);
     }
 
@@ -497,21 +497,21 @@ import { SignIn } from './sign-in';
     .themes {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      gap: var(--space-5);
     }
 
     .theme {
       min-width: 0;
-      padding: 8px 8px 12px;
+      padding: var(--space-4) var(--space-4) var(--space-6);
       border: 2px solid var(--hairline);
-      border-radius: 18px;
+      border-radius: var(--radius-md);
       background: var(--surface);
       color: var(--ink);
       font: inherit;
       text-align: left;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: var(--space-1);
       cursor: pointer;
     }
 
@@ -524,20 +524,20 @@ import { SignIn } from './sign-in';
     }
 
     .theme .preview {
-      margin-bottom: 8px;
+      margin-bottom: var(--space-4);
     }
 
     .theme-name {
       display: block;
-      padding: 0 4px;
-      font-size: 15px;
+      padding: 0 var(--space-2);
+      font-size: var(--text-base);
       font-weight: 700;
     }
 
     .theme-about {
       display: block;
-      padding: 0 4px;
-      font-size: 13px;
+      padding: 0 var(--space-2);
+      font-size: var(--text-sm);
       line-height: 1.3;
       color: var(--muted);
     }
@@ -545,7 +545,7 @@ import { SignIn } from './sign-in';
     .night {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     .night .preview {
@@ -560,7 +560,7 @@ import { SignIn } from './sign-in';
     .night-modes button {
       flex: 1;
       min-width: 0;
-      padding: 0 8px;
+      padding: 0 var(--space-4);
     }
 
     .night-modes button:disabled {
@@ -571,36 +571,36 @@ import { SignIn } from './sign-in';
     .preview {
       box-sizing: border-box;
       height: 124px;
-      padding: 8px;
-      border-radius: 12px;
+      padding: var(--space-4);
+      border-radius: var(--radius-sm);
       background: var(--ground);
       color: var(--ink);
       font-family: var(--font-body);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-3);
       overflow: hidden;
     }
 
     .mini {
       flex: 1;
       min-height: 0;
-      padding: 5px 6px;
+      padding: var(--space-3) var(--space-3);
       border: var(--card-border);
-      border-radius: min(12px, var(--card-radius));
+      border-radius: var(--radius-sm);
       background: var(--surface);
       /* The card's own shadow, at this size: only the bolder themes' offset survives. */
       box-shadow: var(--bar-lift);
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: var(--space-2);
     }
 
     .mini-head {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 10px;
+      gap: var(--space-3);
+      font-size: var(--text-2xs);
       font-weight: 700;
       color: var(--today-dow);
       text-transform: uppercase;
@@ -627,16 +627,16 @@ import { SignIn } from './sign-in';
       flex-shrink: 0;
       box-sizing: border-box;
       height: 20px;
-      padding: 0 6px;
+      padding: 0 var(--space-3);
       border: var(--event-border);
-      border-radius: min(6px, var(--event-radius));
+      border-radius: var(--radius-xs);
       background: var(--member-bg);
       box-shadow: var(--bar-outline);
       color: var(--event-ink);
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 11px;
+      gap: var(--space-3);
+      font-size: var(--text-xs);
       white-space: nowrap;
       overflow: hidden;
     }
@@ -657,13 +657,13 @@ import { SignIn } from './sign-in';
       align-self: flex-end;
       box-sizing: border-box;
       height: 20px;
-      padding: 0 9px;
+      padding: 0 var(--space-5);
       border: var(--primary-border);
       border-radius: var(--pill);
       background: var(--primary);
       box-shadow: var(--primary-shadow);
       color: var(--on-primary);
-      font-size: 10px;
+      font-size: var(--text-2xs);
       font-weight: 700;
       line-height: 18px;
     }
@@ -672,7 +672,7 @@ import { SignIn } from './sign-in';
       margin: auto 0;
       text-align: center;
       font-family: var(--font-display);
-      font-size: 22px;
+      font-size: var(--text-3xl);
       color: var(--muted);
     }
   `,

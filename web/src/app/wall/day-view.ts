@@ -103,28 +103,28 @@ import { AvatarFace } from '../shared/avatar-face';
 
     .head {
       min-width: 0;
-      padding: 0 18px;
+      padding: 0 var(--space-8);
       border-left: 1px solid var(--rule);
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     :host(.desktop) .head {
-      padding: 0 12px;
-      gap: 10px;
+      padding: 0 var(--space-6);
+      gap: var(--space-5);
     }
 
     .avatar {
       flex-shrink: 0;
       width: 40px;
       height: 40px;
-      border-radius: 20px;
+      border-radius: 50%;
       background: var(--member-strong);
       border: var(--avatar-border);
       box-sizing: border-box;
       color: var(--on-avatar);
-      font-size: 19px;
+      font-size: var(--text-2xl);
       font-weight: 700;
       line-height: 1;
       display: flex;
@@ -135,8 +135,8 @@ import { AvatarFace } from '../shared/avatar-face';
     :host(.desktop) .avatar {
       width: 32px;
       height: 32px;
-      border-radius: 16px;
-      font-size: 15px;
+      border-radius: 50%;
+      font-size: var(--text-base);
     }
 
     .who {
@@ -147,7 +147,7 @@ import { AvatarFace } from '../shared/avatar-face';
 
     .name {
       font-family: var(--font-display);
-      font-size: 22px;
+      font-size: var(--text-3xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       line-height: 1.1;
@@ -157,60 +157,61 @@ import { AvatarFace } from '../shared/avatar-face';
     }
 
     :host(.desktop) .name {
-      font-size: 17px;
+      font-size: var(--text-xl);
     }
 
     .count {
-      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      font-size: var(--text-md);
       font-weight: 600;
       color: var(--faint);
       white-space: nowrap;
     }
 
     :host(.desktop) .count {
-      font-size: 12px;
+      font-size: var(--text-xs);
     }
 
     .all-day {
-      padding: 10px 0;
+      padding: var(--space-5) 0;
     }
 
     :host(.desktop) .all-day {
-      padding: 8px 0;
+      padding: var(--space-4) 0;
     }
 
     .label {
-      padding: 15px 12px 0 0;
+      padding: var(--space-7) var(--space-6) 0 0;
       text-align: right;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
       color: var(--faint);
     }
 
     :host(.desktop) .label {
-      padding: 7px 10px 0 0;
-      font-size: 12px;
+      padding: var(--space-4) var(--space-5) 0 0;
+      font-size: var(--text-xs);
     }
 
     .bars {
       min-width: 0;
-      padding: 0 8px;
+      padding: 0 var(--space-4);
       border-left: 1px solid var(--rule);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     :host(.desktop) .bars {
-      padding: 0 6px;
-      gap: 4px;
+      padding: 0 var(--space-3);
+      gap: var(--space-2);
     }
 
     .bar {
       position: relative;
       height: 48px;
       box-sizing: border-box;
-      padding: 0 14px;
+      padding: 0 var(--space-7);
       border: 0;
       border-radius: var(--event-radius);
       background: var(--member-bg);
@@ -218,7 +219,7 @@ import { AvatarFace } from '../shared/avatar-face';
       border: var(--event-border);
       color: var(--event-ink);
       font: inherit;
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 600;
       text-align: left;
       display: flex;
@@ -235,9 +236,9 @@ import { AvatarFace } from '../shared/avatar-face';
 
     :host(.desktop) .bar {
       height: 30px;
-      padding: 0 10px;
+      padding: 0 var(--space-5);
       border-radius: var(--event-radius-small);
-      font-size: 13px;
+      font-size: var(--text-sm);
     }
 
     :host(.desktop) .bar::after {

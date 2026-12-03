@@ -108,7 +108,7 @@ export type { GridSlot } from './hour-grid';
 
     .head {
       min-width: 0;
-      padding: 0 14px;
+      padding: 0 var(--space-7);
       border: 0;
       border-left: 1px solid var(--rule);
       background: transparent;
@@ -116,13 +116,13 @@ export type { GridSlot } from './hour-grid';
       font: inherit;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-5);
       cursor: pointer;
     }
 
     :host(.desktop) .head {
-      padding: 0 10px;
-      gap: 8px;
+      padding: 0 var(--space-5);
+      gap: var(--space-4);
     }
 
     .head.today {
@@ -139,12 +139,12 @@ export type { GridSlot } from './hour-grid';
     }
 
     :host(.desktop) .head app-day-forecast {
-      font-size: 12px;
+      font-size: var(--text-xs);
       --forecast-icon: 18px;
     }
 
     .dow {
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--faint);
@@ -155,8 +155,9 @@ export type { GridSlot } from './hour-grid';
     }
 
     .num {
+      font-variant-numeric: tabular-nums;
       font-family: var(--font-display);
-      font-size: 24px;
+      font-size: var(--text-4xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       line-height: 1;
@@ -176,11 +177,11 @@ export type { GridSlot } from './hour-grid';
     }
 
     :host(.desktop) .dow {
-      font-size: 12px;
+      font-size: var(--text-xs);
     }
 
     :host(.desktop) .num {
-      font-size: 20px;
+      font-size: var(--text-2xl);
     }
 
     :host(.desktop) .today .num {
@@ -189,24 +190,24 @@ export type { GridSlot } from './hour-grid';
     }
 
     .all-day {
-      padding: 10px 0;
+      padding: var(--space-5) 0;
     }
 
     :host(.desktop) .all-day {
-      padding: 8px 0;
+      padding: var(--space-4) 0;
     }
 
     .label {
-      padding: 9px 12px 0 0;
+      padding: var(--space-5) var(--space-6) 0 0;
       text-align: right;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
       color: var(--faint);
     }
 
     :host(.desktop) .label {
-      padding: 7px 10px 0 0;
-      font-size: 12px;
+      padding: var(--space-4) var(--space-5) 0 0;
+      font-size: var(--text-xs);
     }
 
     .bars {
@@ -214,18 +215,18 @@ export type { GridSlot } from './hour-grid';
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
       grid-template-rows: repeat(var(--rows), var(--bar));
-      row-gap: 8px;
+      row-gap: var(--space-4);
     }
 
     :host(.desktop) .bars {
       --bar: 30px;
-      row-gap: 4px;
+      row-gap: var(--space-2);
     }
 
     .bar,
     .bar-more {
       min-width: 0;
-      margin: 0 4px;
+      margin: 0 var(--space-2);
       border: 0;
       border-radius: var(--event-radius);
       font: inherit;
@@ -250,13 +251,13 @@ export type { GridSlot } from './hour-grid';
 
     .bar {
       box-sizing: border-box;
-      padding: 0 12px 0 7px;
-      gap: 8px;
+      padding: 0 var(--space-6) 0 var(--space-4);
+      gap: var(--space-4);
       background: var(--member-bg);
       box-shadow: var(--bar-outline);
       border: var(--event-border);
       color: var(--event-ink);
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 600;
       text-align: left;
     }
@@ -275,19 +276,19 @@ export type { GridSlot } from './hour-grid';
     }
 
     .bar-more {
-      padding: 0 10px;
+      padding: 0 var(--space-5);
       background: transparent;
       color: var(--quiet);
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 700;
     }
 
     :host(.desktop) .bar {
-      margin: 0 3px;
-      padding: 0 10px 0 5px;
-      gap: 6px;
+      margin: 0 var(--space-2);
+      padding: 0 var(--space-5) 0 var(--space-3);
+      gap: var(--space-3);
       border-radius: var(--event-radius-small);
-      font-size: 13px;
+      font-size: var(--text-sm);
     }
 
     .title {
@@ -301,12 +302,12 @@ export type { GridSlot } from './hour-grid';
       flex-shrink: 0;
       width: 22px;
       height: 22px;
-      border-radius: 11px;
+      border-radius: 50%;
       background: var(--member-strong);
       border: var(--avatar-border);
       box-sizing: border-box;
       color: var(--on-avatar);
-      font-size: 11px;
+      font-size: var(--text-xs);
       font-weight: 700;
       line-height: 1;
       display: flex;
@@ -317,8 +318,8 @@ export type { GridSlot } from './hour-grid';
     :host(.desktop) .mark {
       width: 18px;
       height: 18px;
-      border-radius: 9px;
-      font-size: 10px;
+      border-radius: 50%;
+      font-size: var(--text-2xs);
     }
 
     .bar.selected {

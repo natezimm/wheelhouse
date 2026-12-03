@@ -152,19 +152,19 @@ import { AvatarFace } from './avatar-face';
       width: 560px;
       max-width: 100%;
       box-sizing: border-box;
-      padding: 26px 30px 30px;
+      padding: var(--space-9) var(--space-10) var(--space-10);
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: var(--space-9);
       background: var(--surface);
       box-shadow: var(--drawer-shadow);
     }
 
     :host(.desktop) .panel {
       width: 420px;
-      padding: 20px 22px 24px;
-      gap: 18px;
+      padding: var(--space-8) var(--space-9) var(--space-9);
+      gap: var(--space-8);
     }
 
     :host(.phone) .panel {
@@ -172,9 +172,9 @@ import { AvatarFace } from './avatar-face';
       left: 0;
       width: auto;
       max-height: calc(100% - 48px);
-      padding: 10px 18px calc(28px + env(safe-area-inset-bottom));
-      gap: 16px;
-      border-radius: 26px 26px 0 0;
+      padding: var(--space-5) var(--space-8) calc(var(--space-10) + env(safe-area-inset-bottom));
+      gap: var(--space-7);
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
       box-shadow: var(--sheet-shadow);
     }
 
@@ -182,7 +182,7 @@ import { AvatarFace } from './avatar-face';
       align-self: center;
       width: 40px;
       height: 5px;
-      border-radius: 3px;
+      border-radius: var(--radius-xs);
       background: var(--line);
     }
 
@@ -190,14 +190,14 @@ import { AvatarFace } from './avatar-face';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     .who {
       display: flex;
       align-items: center;
-      gap: 12px;
-      font-size: 18px;
+      gap: var(--space-6);
+      font-size: var(--text-xl);
       font-weight: 700;
     }
 
@@ -207,18 +207,18 @@ import { AvatarFace } from './avatar-face';
 
     /* Each face overlaps the one before it a little, so several people read as one group. */
     .faces .mark + .mark {
-      margin-left: -8px;
+      margin-left: calc(-1 * var(--space-4));
     }
 
     .mark {
       width: 36px;
       height: 36px;
-      border-radius: 18px;
+      border-radius: 50%;
       background: var(--member-strong);
       border: var(--avatar-border);
       box-sizing: border-box;
       color: var(--on-avatar);
-      font-size: 17px;
+      font-size: var(--text-xl);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -230,7 +230,7 @@ import { AvatarFace } from './avatar-face';
       width: 56px;
       height: 56px;
       border: 0;
-      border-radius: 28px;
+      border-radius: 50%;
       background: var(--soft);
       color: var(--ink);
       display: flex;
@@ -242,15 +242,15 @@ import { AvatarFace } from './avatar-face';
     .hero {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 22px 24px 24px;
+      gap: var(--space-4);
+      padding: var(--space-9) var(--space-9) var(--space-9);
       border: var(--chip-border);
-      border-radius: 22px;
+      border-radius: var(--radius-lg);
       background: var(--member-chip-bg);
     }
 
     .day {
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 700;
       color: var(--member-chip-text);
     }
@@ -258,7 +258,7 @@ import { AvatarFace } from './avatar-face';
     h2 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 38px;
+      font-size: var(--text-6xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       line-height: 1.1;
@@ -267,7 +267,8 @@ import { AvatarFace } from './avatar-face';
     }
 
     .when {
-      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+      font-size: var(--text-2xl);
       font-weight: 600;
     }
 
@@ -277,14 +278,14 @@ import { AvatarFace } from './avatar-face';
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 18px;
-      font-size: 18px;
+      gap: var(--space-8);
+      font-size: var(--text-xl);
     }
 
     .facts li {
       display: flex;
       align-items: flex-start;
-      gap: 14px;
+      gap: var(--space-7);
       overflow-wrap: anywhere;
     }
 
@@ -304,12 +305,12 @@ import { AvatarFace } from './avatar-face';
       margin-top: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     .buttons {
       display: flex;
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     .buttons button {
@@ -333,7 +334,7 @@ import { AvatarFace } from './avatar-face';
     }
 
     .duplicate {
-      padding: 0 24px;
+      padding: 0 var(--space-9);
       border: var(--control-border);
       background: var(--surface);
       box-shadow: var(--control-shadow);
@@ -345,7 +346,7 @@ import { AvatarFace } from './avatar-face';
     }
 
     .delete {
-      padding: 0 28px;
+      padding: 0 var(--space-10);
       border: 1px solid var(--danger-line);
       background: var(--surface);
       color: var(--danger-text);
@@ -353,11 +354,11 @@ import { AvatarFace } from './avatar-face';
 
     .note {
       margin: 0;
-      padding: 18px 20px;
-      border-radius: 18px;
+      padding: var(--space-8) var(--space-8);
+      border-radius: var(--radius-md);
       background: var(--ground);
       color: var(--notice-ink);
-      font-size: 17px;
+      font-size: var(--text-xl);
       line-height: 1.4;
     }
 
@@ -366,74 +367,74 @@ import { AvatarFace } from './avatar-face';
     :host(.phone) .close {
       width: 44px;
       height: 44px;
-      border-radius: 22px;
+      border-radius: 50%;
     }
 
     :host(.desktop) .who,
     :host(.phone) .who {
-      gap: 10px;
-      font-size: 16px;
+      gap: var(--space-5);
+      font-size: var(--text-lg);
     }
 
     :host(.desktop) .mark,
     :host(.phone) .mark {
       width: 30px;
       height: 30px;
-      border-radius: 15px;
-      font-size: 15px;
+      border-radius: 50%;
+      font-size: var(--text-base);
     }
 
     :host(.desktop) .hero,
     :host(.phone) .hero {
-      gap: 6px;
-      padding: 16px 18px 18px;
-      border-radius: 18px;
+      gap: var(--space-3);
+      padding: var(--space-7) var(--space-8) var(--space-8);
+      border-radius: var(--radius-md);
     }
 
     :host(.desktop) .day,
     :host(.phone) .day {
-      font-size: 14px;
+      font-size: var(--text-md);
     }
 
     :host(.desktop) h2,
     :host(.phone) h2 {
-      font-size: 28px;
+      font-size: var(--text-5xl);
     }
 
     :host(.desktop) .when,
     :host(.phone) .when {
-      font-size: 17px;
+      font-size: var(--text-xl);
     }
 
     :host(.desktop) .facts,
     :host(.phone) .facts {
-      gap: 14px;
-      font-size: 16px;
+      gap: var(--space-7);
+      font-size: var(--text-lg);
     }
 
     :host(.desktop) .facts li,
     :host(.phone) .facts li {
-      gap: 12px;
+      gap: var(--space-6);
     }
 
     :host(.desktop) .buttons button,
     :host(.phone) .buttons button {
       height: 52px;
-      font-size: 17px;
+      font-size: var(--text-xl);
     }
 
     :host(.desktop) .duplicate,
     :host(.phone) .duplicate,
     :host(.desktop) .delete,
     :host(.phone) .delete {
-      padding: 0 22px;
+      padding: 0 var(--space-9);
     }
 
     :host(.desktop) .note,
     :host(.phone) .note {
-      padding: 14px 16px;
-      border-radius: 14px;
-      font-size: 15px;
+      padding: var(--space-7) var(--space-7);
+      border-radius: var(--radius-md);
+      font-size: var(--text-base);
     }
   `,
 })

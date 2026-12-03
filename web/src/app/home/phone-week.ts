@@ -35,19 +35,19 @@ import { slideOnChange } from '../shared/slide-on';
     :host {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding-bottom: 16px;
+      gap: var(--space-5);
+      padding-bottom: var(--space-7);
     }
 
     .day {
-      padding: 12px;
+      padding: var(--space-6);
       border: var(--card-border);
-      border-radius: min(20px, var(--card-radius));
+      border-radius: var(--radius-lg);
       background: var(--surface);
       box-shadow: var(--card-shadow-small);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-3);
       /* Clear of the sticky view switch above. */
       scroll-margin-top: 76px;
     }
@@ -59,11 +59,12 @@ import { slideOnChange } from '../shared/slide-on';
     .heading {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 2px 4px 4px;
+      gap: var(--space-5);
+      padding: var(--space-1) var(--space-2) var(--space-2);
     }
 
     .num {
+      font-variant-numeric: tabular-nums;
       flex-shrink: 0;
       width: 38px;
       height: 38px;
@@ -74,7 +75,7 @@ import { slideOnChange } from '../shared/slide-on';
       align-items: center;
       justify-content: center;
       font-family: var(--font-display);
-      font-size: 19px;
+      font-size: var(--text-2xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
     }
@@ -96,12 +97,12 @@ import { slideOnChange } from '../shared/slide-on';
     }
 
     .name {
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 700;
     }
 
     .sub {
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 500;
       color: var(--muted);
     }

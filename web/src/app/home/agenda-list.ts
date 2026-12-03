@@ -88,18 +88,18 @@ const EARLIER_THAN_MS = 60 * 60_000;
     :host {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .all-day {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      padding-bottom: 4px;
+      gap: var(--space-3);
+      padding-bottom: var(--space-2);
     }
 
     .label {
-      font-size: 12px;
+      font-size: var(--text-xs);
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -115,7 +115,7 @@ const EARLIER_THAN_MS = 60 * 60_000;
 
     .bar {
       min-height: 44px;
-      padding: 0 14px 0 8px;
+      padding: 0 var(--space-7) 0 var(--space-4);
       border: 0;
       border-radius: min(12px, calc(var(--event-radius) + 2px));
       background: var(--member-bg);
@@ -124,8 +124,8 @@ const EARLIER_THAN_MS = 60 * 60_000;
       color: var(--event-ink);
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 16px;
+      gap: var(--space-5);
+      font-size: var(--text-lg);
       font-weight: 600;
     }
 
@@ -133,12 +133,12 @@ const EARLIER_THAN_MS = 60 * 60_000;
       flex-shrink: 0;
       width: 26px;
       height: 26px;
-      border-radius: 13px;
+      border-radius: 50%;
       background: var(--member-strong);
       border: var(--avatar-border);
       box-sizing: border-box;
       color: var(--on-avatar);
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -148,21 +148,21 @@ const EARLIER_THAN_MS = 60 * 60_000;
     .event .mark {
       width: 22px;
       height: 22px;
-      font-size: 11px;
+      font-size: var(--text-xs);
     }
 
     .earlier {
       align-self: flex-start;
       min-height: 44px;
-      padding: 0 4px;
+      padding: 0 var(--space-2);
       border: 0;
       background: transparent;
       color: var(--notice-ink);
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 700;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     ul {
@@ -171,30 +171,31 @@ const EARLIER_THAN_MS = 60 * 60_000;
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .event {
       display: flex;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .when {
+      font-variant-numeric: tabular-nums;
       flex-shrink: 0;
       width: 62px;
-      padding-top: 12px;
+      padding-top: var(--space-6);
       display: flex;
       flex-direction: column;
       gap: 1px;
     }
 
     .start {
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 700;
     }
 
     .end {
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 500;
       color: var(--muted);
     }
@@ -203,7 +204,7 @@ const EARLIER_THAN_MS = 60 * 60_000;
       flex: 1;
       min-width: 0;
       min-height: 44px;
-      padding: 10px 14px;
+      padding: var(--space-5) var(--space-7);
       border: 0;
       border-radius: min(14px, calc(var(--event-radius) + 4px));
       background: var(--member-bg);
@@ -212,12 +213,12 @@ const EARLIER_THAN_MS = 60 * 60_000;
       color: var(--event-ink);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     .title {
       min-width: 0;
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 600;
       line-height: 1.25;
       overflow-wrap: anywhere;
@@ -226,9 +227,9 @@ const EARLIER_THAN_MS = 60 * 60_000;
     .meta {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: var(--space-4);
       min-width: 0;
-      font-size: 14px;
+      font-size: var(--text-md);
       font-weight: 500;
       color: var(--event-quiet);
     }
@@ -243,13 +244,13 @@ const EARLIER_THAN_MS = 60 * 60_000;
       height: 22px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .now .time {
       width: 62px;
       flex-shrink: 0;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 700;
       color: var(--now-text);
     }
@@ -270,24 +271,24 @@ const EARLIER_THAN_MS = 60 * 60_000;
       top: -4px;
       width: 10px;
       height: 10px;
-      border-radius: 5px;
+      border-radius: 50%;
       background: var(--now);
       box-shadow: 0 0 0 1px var(--now-edge);
     }
 
     .empty {
-      padding: 36px 12px 12px;
+      padding: var(--space-11) var(--space-6) var(--space-6);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-6);
       text-align: center;
     }
 
     .icon {
       width: 72px;
       height: 72px;
-      border-radius: 36px;
+      border-radius: 50%;
       background: var(--surface);
       color: var(--muted);
       display: flex;
@@ -298,7 +299,7 @@ const EARLIER_THAN_MS = 60 * 60_000;
     .empty h2 {
       margin: 0;
       font-family: var(--font-display);
-      font-size: 22px;
+      font-size: var(--text-3xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
     }
@@ -306,31 +307,31 @@ const EARLIER_THAN_MS = 60 * 60_000;
     .empty p {
       max-width: 300px;
       margin: 0;
-      font-size: 15px;
+      font-size: var(--text-base);
       line-height: 1.45;
       color: var(--muted);
     }
 
     .empty .add {
-      margin-top: 6px;
+      margin-top: var(--space-3);
       height: 48px;
-      padding: 0 22px 0 18px;
+      padding: 0 var(--space-9) 0 var(--space-8);
       border: var(--primary-border);
       border-radius: var(--pill);
       background: var(--primary);
       box-shadow: var(--primary-shadow);
       color: var(--on-primary);
-      font-size: 16px;
+      font-size: var(--text-lg);
       font-weight: 700;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .loading {
-      margin: 24px 0 0;
+      margin: var(--space-9) 0 0;
       text-align: center;
-      font-size: 15px;
+      font-size: var(--text-base);
       color: var(--muted);
     }
   `,

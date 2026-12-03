@@ -83,8 +83,8 @@ export function describeHints(unclear: readonly string[]): string[] {
 
     .describe {
       display: grid;
-      gap: 10px;
-      padding: 14px;
+      gap: var(--space-5);
+      padding: var(--space-7);
       border: var(--control-border);
       background: color-mix(in srgb, var(--accent) 8%, var(--surface));
     }
@@ -92,8 +92,8 @@ export function describeHints(unclear: readonly string[]): string[] {
     .label {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 14px;
+      gap: var(--space-3);
+      font-size: var(--text-md);
       font-weight: 700;
       color: var(--ink);
     }
@@ -102,7 +102,7 @@ export function describeHints(unclear: readonly string[]): string[] {
 
     .row {
       flex-direction: row;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     input {
@@ -112,17 +112,17 @@ export function describeHints(unclear: readonly string[]): string[] {
 
     input::placeholder { color: var(--muted); }
 
-    .row .button { flex-shrink: 0; padding: 0 16px; }
+    .row .button { flex-shrink: 0; padding: 0 var(--space-7); }
 
     .examples {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     .example {
       min-height: 44px;
-      padding: 6px 12px;
+      padding: var(--space-3) var(--space-6);
       border: var(--control-border);
       border-radius: var(--pill);
       background: var(--surface);
@@ -134,7 +134,7 @@ export function describeHints(unclear: readonly string[]): string[] {
 
     .note {
       margin: 0;
-      font-size: 12px;
+      font-size: var(--text-xs);
       color: var(--muted);
     }
 
@@ -142,11 +142,11 @@ export function describeHints(unclear: readonly string[]): string[] {
 
     .status p {
       margin: 0;
-      font-size: 13px;
+      font-size: var(--text-sm);
       color: var(--ink);
     }
 
-    .status p + p { margin-top: 4px; }
+    .status p + p { margin-top: var(--space-2); }
 
     .status .hint { color: var(--muted); }
 

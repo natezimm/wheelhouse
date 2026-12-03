@@ -190,7 +190,7 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
     /* The light: a rounded window in a dimmed screen, gliding from one stop to the next. */
     .hole {
       position: fixed;
-      border-radius: 14px;
+      border-radius: var(--radius-md);
       box-shadow: 0 0 0 200vmax var(--scrim-strong);
       pointer-events: none;
       transition: top var(--motion-slow) var(--ease-move), left var(--motion-slow) var(--ease-move), width var(--motion-slow) var(--ease-move), height var(--motion-slow) var(--ease-move), box-shadow var(--motion-base) ease;
@@ -224,7 +224,7 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
       /* A short screen, such as a phone on its side, scrolls the card rather than losing its buttons. */
       max-height: calc(100dvh - 32px);
       overflow-y: auto;
-      padding: 18px 20px 16px;
+      padding: var(--space-8) var(--space-8) var(--space-7);
       border-radius: var(--card-radius);
       border: var(--card-border);
       background: var(--surface);
@@ -283,8 +283,8 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
     }
 
     .count {
-      margin: 0 0 4px;
-      font-size: 12px;
+      margin: 0 0 var(--space-2);
+      font-size: var(--text-xs);
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -292,36 +292,36 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
     }
 
     h2 {
-      margin: 0 48px 6px 0;
+      margin: 0 var(--space-12) var(--space-3) 0;
       font-family: var(--font-display);
-      font-size: 22px;
+      font-size: var(--text-3xl);
       font-weight: var(--display-weight);
       font-variation-settings: var(--display-variation);
       line-height: 1.2;
     }
 
     .text {
-      margin: 0 0 14px;
-      font-size: 15px;
+      margin: 0 0 var(--space-7);
+      font-size: var(--text-base);
       line-height: 1.45;
       color: var(--muted);
     }
 
     .swatches {
-      margin: 0 0 14px;
+      margin: 0 0 var(--space-7);
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     /* A swatch carries its own data-theme, so it is drawn in that look's tokens. */
     .swatch {
       min-height: 64px;
-      padding: 6px 4px 5px;
+      padding: var(--space-3) var(--space-2) var(--space-3);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: var(--space-2);
       border: var(--card-border);
       border-radius: var(--card-radius);
       background: var(--ground);
@@ -339,17 +339,17 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
       width: 100%;
       height: 26px;
       box-sizing: border-box;
-      padding: 5px 6px;
+      padding: var(--space-3) var(--space-3);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: var(--space-2);
       border-radius: var(--event-radius-small);
       background: var(--surface);
     }
 
     .bar {
       height: 6px;
-      border-radius: 3px;
+      border-radius: var(--pill);
       background: var(--accent);
     }
 
@@ -362,7 +362,7 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
       display: block;
       width: 100%;
       height: auto;
-      margin: 0 0 14px;
+      margin: 0 0 var(--space-7);
       border-radius: var(--event-radius-small);
       box-shadow: var(--card-shadow);
     }
@@ -370,13 +370,13 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
     .footer {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-4);
     }
 
     .dots {
       flex: 1;
       display: flex;
-      gap: 6px;
+      gap: var(--space-3);
     }
 
     .dot {
@@ -389,14 +389,14 @@ export function placeCard(hole: Box | null, card: { width: number; height: numbe
 
     .dot.on {
       width: 20px;
-      border-radius: 4px;
+      border-radius: var(--radius-xs);
       background: var(--accent);
     }
 
     .back,
     .next {
       min-height: 44px;
-      padding: 0 18px;
+      padding: 0 var(--space-8);
       display: inline-flex;
       align-items: center;
       border-radius: var(--pill);
