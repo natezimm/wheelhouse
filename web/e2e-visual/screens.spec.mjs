@@ -92,7 +92,13 @@ const days = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-1
 }));
 const weather = { temperature: 61, description: 'Clear', icon: 'Sun', high: 64, low: 47, unit: 'F', days };
 
-const SIZES = { wall: { width: 1920, height: 1080 }, desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
+const SIZES = {
+  wall: { width: 1920, height: 1080 },
+  desktop: { width: 1440, height: 900 },
+  tablet: { width: 820, height: 1180 },
+  'tablet-wide': { width: 1180, height: 820 },
+  phone: { width: 390, height: 844 },
+};
 
 /**
  * Opens a screen at 2:30 PM on Monday October 12 in New York, the family in one look, its live
@@ -191,6 +197,16 @@ for (const look of looks) {
 // Panels and dialogs, in the default look by day and by night.
 for (const look of [looks[0], looks[1]]) {
   const name = lookName(look);
+
+  // A tablet upright and on its side: narrower days stack the forecast under the date.
+  test(`a tablet in ${name}`, async ({ page }) => {
+    await open(page, 'tablet', '/', look);
+    await view(page, 'Week');
+    await shot(page, `${name}/tablet-week`);
+    await page.setViewportSize(SIZES['tablet-wide']);
+    await settle(page);
+    await shot(page, `${name}/tablet-wide-week`);
+  });
 
   test(`the wall's panels in ${name}`, async ({ page }) => {
     await open(page, 'wall', '/wall', look);
