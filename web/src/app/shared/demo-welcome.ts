@@ -104,11 +104,6 @@ export function rememberWelcomeSeen(): void {
       cursor: pointer;
     }
 
-    .close:hover {
-      background: var(--track);
-      color: var(--ink);
-    }
-
     .eyebrow {
       margin: 0 0 var(--space-2);
       font-size: var(--text-xs);

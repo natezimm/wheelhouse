@@ -84,10 +84,6 @@ import { Icon } from './icon';
       justify-content: center;
     }
 
-    .arrow:hover {
-      background: var(--track);
-    }
-
     .arrow app-icon {
       width: var(--icon-lg);
       height: var(--icon-lg);

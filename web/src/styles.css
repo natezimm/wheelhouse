@@ -192,6 +192,11 @@
   --icon-lg: 24px;
   --icon-xl: 32px;
   --icon-stroke: 2;
+  /* Hover and press: a wash of the control's own text color over whatever it is drawn on, so a
+     light button darkens, a dark one lightens and a member's chip keeps its hue. */
+  --state-hover: color-mix(in srgb, currentColor 8%, transparent);
+  --state-press: color-mix(in srgb, currentColor 16%, transparent);
+  --press-scale: 0.97;
 }
 
 /* Groovy: warm 70s paper, ink outlines and hard offset shadows. */
@@ -1059,5 +1064,35 @@ select {
 
   [popover]:popover-open {
     transition: opacity var(--motion-quick) var(--ease-enter);
+  }
+}
+
+/* Interaction. Every button answers the pointer the same way: a wash over it while a mouse is over
+   it (never on touch, where a hover would stick), a stronger wash while it is pressed, and the
+   shared form buttons sink a little. The wash is a background image, so it sits over a component's
+   own background color without replacing it; !important keeps a component's background shorthand
+   from wiping it. A control can opt out with data-no-wash, as a wash over a whole surface would
+   read as noise. */
+@media (hover: hover) and (pointer: fine) {
+  :is(button, [role='button'], a.button, summary):not(:disabled, [aria-disabled='true'], [data-no-wash]):hover {
+    background-image: linear-gradient(var(--state-hover), var(--state-hover)) !important;
+  }
+}
+
+:is(button, [role='button'], a.button, summary):not(:disabled, [aria-disabled='true'], [data-no-wash]):active {
+  background-image: linear-gradient(var(--state-press), var(--state-press)) !important;
+}
+
+.button {
+  transition: scale var(--motion-quick) var(--ease-move);
+}
+
+.button:not(:disabled):active {
+  scale: var(--press-scale);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:not(:disabled):active {
+    scale: none;
   }
 }

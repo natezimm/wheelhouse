@@ -133,6 +133,8 @@ async function open(page, size, path, look = {}, { welcome = false } = {}) {
 /** Waits for the splash to go, the fonts to load and anything moving to stop. */
 async function settle(page) {
   await expect(page.locator('.splash')).toHaveCount(0);
+  // The mouse leaves whatever it last clicked, so no picture holds a hover wash.
+  await page.mouse.move(-10, -10);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
@@ -220,6 +222,8 @@ for (const look of [looks[0], looks[1]]) {
     await settle(page);
     await shot(page, `${name}/desktop-search`);
     await page.keyboard.press('Escape');
+    // Shortcuts wait while an overlay is open, and a leaving one stays for --motion-quick.
+    await expect(page.getByRole('dialog', { name: 'Search events' })).toHaveCount(0);
     await page.keyboard.press('Shift+Slash');
     await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
     await settle(page);
