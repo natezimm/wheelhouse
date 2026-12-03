@@ -177,6 +177,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Today's date, so the web image's Alpine upgrade runs again each day instead of coming from the cache.
+      - id: day
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -185,6 +188,7 @@ jobs:
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/wheelhouse-${{ matrix.name }}:${{ needs.prepare.outputs.version }}
           cache-from: type=gha,scope=${{ matrix.name }}
+          build-args: APK_REFRESH=${{ steps.day.outputs.date }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           # An SPDX SBOM and SLSA provenance travel with the image in the registry.
           sbom: true
