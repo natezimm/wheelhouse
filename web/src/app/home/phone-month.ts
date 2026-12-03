@@ -12,6 +12,9 @@ import { slideOnChange } from '../shared/slide-on';
   selector: 'app-phone-month',
   imports: [CompactAgenda, CalendarFilter],
   template: `
+    @if (calendar.state().status === 'loading') {
+      <p class="sr-only" role="status">Loading the month…</p>
+    }
     <app-calendar-filter class="compact" />
     @if (month(); as month) {
       <section #month class="month" [attr.aria-label]="month.title">
@@ -180,7 +183,7 @@ import { slideOnChange } from '../shared/slide-on';
   `,
 })
 export class PhoneMonth {
-  private readonly calendar = inject(CalendarStore);
+  protected readonly calendar = inject(CalendarStore);
   private readonly family = inject(FamilyStore);
   private readonly clock = inject(Clock);
 

@@ -98,6 +98,21 @@ export interface GridColumn {
   segments: readonly TimedSegment[];
 }
 
+/** A loading shape: where it sits in its column and how wide it is. */
+interface Placeholder {
+  top: number;
+  height: number;
+  width: string;
+}
+
+/** Start and length in minutes of each column's loading shapes, repeating every four columns. */
+const PLACEHOLDERS: readonly (readonly (readonly [number, number])[])[] = [
+  [[540, 60], [750, 45], [930, 90]],
+  [[480, 45], [660, 90], [1020, 60]],
+  [[600, 75], [840, 60]],
+  [[510, 90], [780, 45], [960, 60]],
+];
+
 /** A note over the grid: why it is empty. A waiting note is only for a read still going. */
 export interface GridNote {
   text: string;
@@ -247,6 +262,9 @@ export interface GridMore {
                 }
               }
             }
+            @for (shape of placeholders()[$index]; track $index) {
+              <span class="skeleton placeholder" aria-hidden="true" [style.top.px]="shape.top" [style.height.px]="shape.height" [style.width]="shape.width"></span>
+            }
             @if (column.isToday && grid().now; as now) {
               <span class="now-dot" [style.top.px]="now.top" aria-hidden="true"></span>
             }
@@ -255,7 +273,11 @@ export interface GridMore {
       </div>
     </div>
     @if (note(); as note) {
-      <p class="note" [class.waiting]="note.waiting" role="status">{{ note.text }}@if (note.detail) {<span class="detail">{{ note.detail }}</span>}</p>
+      @if (note.waiting) {
+        <p class="sr-only" role="status">{{ note.text }}</p>
+      } @else {
+        <p class="note" role="status">{{ note.text }}@if (note.detail) {<span class="detail">{{ note.detail }}</span>}</p>
+      }
     }
   `,
   styles: `
@@ -836,15 +858,11 @@ export interface GridMore {
       font-size: var(--text-md);
     }
 
-    /* Loading is only worth saying when it takes a moment, so a quick read never flashes it. */
-    .note.waiting {
-      animation: appear var(--motion-base) var(--ease-enter) 0.4s both;
-    }
-
-    @keyframes appear {
-      from {
-        opacity: 0;
-      }
+    /* While the days load, faint event shapes sit where events usually are (styles.css .skeleton). */
+    .placeholder {
+      position: absolute;
+      left: var(--gap);
+      border-radius: var(--event-radius);
     }
 
     /* An event about to start: a ring in its owner's color that breathes, and "In 8 min" for its time. */
@@ -865,7 +883,6 @@ export interface GridMore {
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .note.waiting,
       .event.soon {
         animation-duration: 0s;
       }
@@ -1000,6 +1017,26 @@ export class HourGrid {
   });
 
   private readonly scrolls = computed(() => this.scale().scrolls);
+
+  /**
+   * Faint event shapes per column while the days are still loading, at made-up but believable
+   * times through the working day, varied from column to column so the grid does not look striped.
+   */
+  protected readonly placeholders = computed(() => {
+    const count = this.columns().length;
+    if (!this.note()?.waiting) return Array.from({ length: count }, () => [] as Placeholder[]);
+    const { first, last, hour } = this.scale();
+    const y = (minutes: number) => PAD + (minutes - first * 60) * (hour / 60);
+    return Array.from({ length: count }, (_, column) =>
+      PLACEHOLDERS[column % PLACEHOLDERS.length]
+        .filter(([start, length]) => start >= first * 60 && start + length <= last * 60)
+        .map(([start, length], i) => ({
+          top: y(start) + 1,
+          height: length * (hour / 60) - 2,
+          width: `calc(${i % 2 ? 72 : 100}% - 2 * var(--gap))`,
+        })),
+    );
+  });
 
   protected readonly grid = computed(() => {
     const family = this.family.family();

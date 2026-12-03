@@ -5,6 +5,8 @@ import { Day, dayIn, timeText } from '../core/days';
 import { FamilyStore } from '../core/family';
 import { AvatarFace } from '../shared/avatar-face';
 
+const SHAPES: readonly (readonly number[])[] = [[100, 72], [86], [100], [64, 100], [92]];
+
 /**
  * A day's events as one tinted row each, for the phone's week and month: the start time (or
  * "All day" in the owner's color), the owner's initial, and the title. Compact enough to scan
@@ -32,6 +34,10 @@ import { AvatarFace } from '../shared/avatar-face';
       } @empty {
         <p class="empty">{{ calendar.isSynced(day()) ? 'Nothing planned' : 'Not synced this far' }}</p>
       }
+    } @else if (calendar.state().status === 'loading') {
+      @for (width of shapes(); track $index) {
+        <span class="skeleton shape" aria-hidden="true" [style.width.%]="width"></span>
+      }
     }
   `,
   styles: `
@@ -39,6 +45,12 @@ import { AvatarFace } from '../shared/avatar-face';
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
+    }
+
+    /* While the days load, faint rows where events usually are (styles.css .skeleton). */
+    .shape {
+      height: 44px;
+      border-radius: var(--radius-md);
     }
 
     button {
@@ -111,6 +123,9 @@ export class CompactAgenda {
 
   /** An event was tapped to see its details; carries its id. */
   readonly inspect = output<string>();
+
+  /** Widths of the day's loading rows, varied by its date so a week of them does not look striped. */
+  protected readonly shapes = computed(() => SHAPES[Number(this.day().slice(8)) % SHAPES.length]);
 
   /** All-day events first, then timed ones by start. Null while the days are loading or failed. */
   protected readonly rows = computed(() => {

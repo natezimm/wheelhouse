@@ -119,6 +119,13 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
           @if (more()) {
             <p class="more">and {{ more() }} more</p>
           }
+        } @else if (plan().loading) {
+          <p class="sr-only" role="status">Loading today…</p>
+          <ul class="events placeholders" aria-hidden="true">
+            @for (width of [100, 82, 100]; track $index) {
+              <li class="skeleton" [style.width.%]="width"></li>
+            }
+          </ul>
         } @else {
           <p class="empty">{{ plan().empty }}</p>
         }
@@ -358,6 +365,15 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       margin-left: calc(-1 * var(--space-6));
     }
 
+    /* While today loads, faint cards shaped like its events (styles.css .skeleton). */
+    .events li.skeleton {
+      min-height: 96px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--event-radius);
+      background-color: var(--skeleton);
+    }
+
     .more,
     .empty {
       font-size: var(--text-4xl);
@@ -434,7 +450,8 @@ export class WallGlance {
     const read = this.read();
     if (!family || !today) return { heading: 'Today', items: [] as GlanceItem[], empty: '' };
     if (!read || read.from !== today) {
-      return { heading: 'Today', items: [] as GlanceItem[], empty: this.failed() ? 'Today’s events could not be loaded. Trying again on its own.' : 'Loading today…' };
+      if (this.failed()) return { heading: 'Today', items: [] as GlanceItem[], empty: 'Today’s events could not be loaded. Trying again on its own.' };
+      return { heading: 'Today', items: [] as GlanceItem[], empty: '', loading: true };
     }
     const now = this.clock.now();
     const rest = restOf(read.events, today, family.timeZone, now, family.members);
