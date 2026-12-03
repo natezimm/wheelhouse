@@ -631,6 +631,12 @@ const TIMES = ['8:30 am', '10 am', '12:15 pm', '2 pm', '3:30 pm', '4:30 pm', '6 
       animation: motion-pop var(--motion-base) var(--ease-enter) both;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      .panel {
+        animation-name: motion-fade;
+      }
+    }
+
     @media (max-width: 600px) {
       .type li,
       .space li {
