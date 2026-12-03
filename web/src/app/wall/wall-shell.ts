@@ -23,6 +23,7 @@ import { PairingScreen } from './pairing-screen';
 import { WallGlance } from './wall-glance';
 import { WallWeather } from './wall-weather';
 import { GridSlot, WeekView } from './week-view';
+import { Icon } from '../shared/icon';
 
 /** How long the wall stays on another day, week or month after the last touch before it comes back to now. */
 export const RETURN_AFTER_MS = 2 * 60_000;
@@ -41,7 +42,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
  */
 @Component({
   selector: 'app-wall-shell',
-  imports: [
+  imports: [Icon, 
     CalendarConnection,
     CalendarFilter,
     CalendarSaveStatus,
@@ -64,7 +65,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
       <header>
         <div class="now">
           @if (now(); as now) {
-            <button type="button" class="clock" aria-label="Show today at a glance" (click)="glance()">{{ now.time }}<span class="meridiem">{{ now.meridiem }}</span><svg class="cue" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"></path></svg></button>
+            <button type="button" class="clock" aria-label="Show today at a glance" (click)="glance()">{{ now.time }}<span class="meridiem">{{ now.meridiem }}</span><app-icon name="expand" size="lg" class="cue" /></button>
             <span class="date">
               <span class="weekday">{{ now.weekday }}</span>
               <span class="detail">{{ now.date }}@if (family.family(); as f) { · {{ f.name }}}</span>
@@ -273,7 +274,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
       background: var(--segment);
       box-shadow: var(--raised);
       color: var(--on-segment);
-      font: 700 16px var(--font-body);
+      font: 700 var(--text-lg) var(--font-body);
       cursor: pointer;
     }
 

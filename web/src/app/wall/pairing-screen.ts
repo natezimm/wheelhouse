@@ -196,7 +196,7 @@ import { WallPairing } from '../core/pairing';
       border-radius: var(--pill);
       background: var(--surface);
       color: var(--ink);
-      font: 700 18px var(--font-body);
+      font: 700 var(--text-xl) var(--font-body);
       cursor: pointer;
     }
   `,

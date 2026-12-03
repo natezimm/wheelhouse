@@ -13,11 +13,12 @@ import { TimeWheel } from '../shared/time-wheel';
 import { DescribeCard, DESCRIBE_EXAMPLES } from '../shared/describe-card';
 import { DescribedEvent } from '../core/ai';
 import { Clock } from '../core/clock';
+import { Icon } from '../shared/icon';
 
 /** The phone's sheet for adding an event, or changing or deleting one, over the calendar. */
 @Component({
   selector: 'app-event-sheet',
-  imports: [AvatarFace, DateField, DescribeCard, ModalFocus, RepeatPicker, TimeWheel],
+  imports: [Icon, AvatarFace, DateField, DescribeCard, ModalFocus, RepeatPicker, TimeWheel],
   template: `
     @if (draft(); as draft) {
       <section
@@ -36,7 +37,7 @@ import { Clock } from '../core/clock';
             <span class="saves">{{ savesTo() }}</span>
           </div>
           <button type="button" class="close" aria-label="Close" [disabled]="busy()" (click)="closed.emit()">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            <app-icon name="close" size="lg" />
           </button>
         </header>
 
@@ -76,7 +77,7 @@ import { Clock } from '../core/clock';
                 [today]="today()"
                 (dayChange)="setStartDate($event)"
               />
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+              <app-icon name="calendar" />
             </span>
           </div>
           @if (!draft.allDay) {
@@ -84,7 +85,7 @@ import { Clock } from '../core/clock';
               <span aria-hidden="true">&nbsp;</span>
               <span class="picker">
                 <app-time-wheel look="field" [time]="draft.startTime" label="Start time" (timeChange)="setStartTime($event)" />
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+                <app-icon name="clock" />
               </span>
             </div>
           }
@@ -104,7 +105,7 @@ import { Clock } from '../core/clock';
                 [today]="today()"
                 (dayChange)="set({ endDate: $event })"
               />
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+              <app-icon name="calendar" />
             </span>
           </div>
           @if (!draft.allDay) {
@@ -112,7 +113,7 @@ import { Clock } from '../core/clock';
               <span aria-hidden="true">&nbsp;</span>
               <span class="picker">
                 <app-time-wheel look="field" [time]="draft.endTime" label="End time" (timeChange)="set({ endTime: $event })" />
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+                <app-icon name="clock" />
               </span>
             </div>
           }
@@ -310,10 +311,10 @@ import { Clock } from '../core/clock';
       border-radius: var(--radius-sm);
       background: var(--surface);
       color: var(--ink);
-      font: 400 16px var(--font-body);
+      font: 400 var(--text-lg) var(--font-body);
     }
 
-    .picker svg {
+    .picker app-icon {
       flex-shrink: 0;
       color: var(--muted);
     }
@@ -401,7 +402,7 @@ import { Clock } from '../core/clock';
       border-radius: var(--pill);
       background: var(--surface);
       color: var(--ink);
-      font: 600 15px var(--font-body);
+      font: 600 var(--text-base) var(--font-body);
       display: flex;
       align-items: center;
       gap: var(--space-4);

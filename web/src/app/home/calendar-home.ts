@@ -31,6 +31,7 @@ import { GridSlot, WeekView } from '../wall/week-view';
 import { PhoneDay } from './phone-day';
 import { PhoneMonth } from './phone-month';
 import { PhoneWeek } from './phone-week';
+import { Icon } from '../shared/icon';
 
 /** From this width the calendar is laid out for a desktop window rather than a phone. */
 export const DESKTOP_QUERY = '(min-width: 768px)';
@@ -43,7 +44,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
  */
 @Component({
   selector: 'app-calendar-home',
-  imports: [
+  imports: [Icon, 
     AskPanel,
     CalendarConnection,
     CalendarFilter,
@@ -74,21 +75,21 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
       <nav class="rail" aria-label="Sections">
         <span class="mark" aria-hidden="true">W</span>
         <a routerLink="/" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+          <app-icon name="calendar" size="lg" />
           Calendar
         </a>
         <button type="button" (click)="searching.set(true)" [attr.aria-pressed]="searching()" title="Search events (/)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
+          <app-icon name="search" size="lg" />
           Search
         </button>
         @if (session.canAsk()) {
           <button type="button" (click)="askAbout('')" [attr.aria-pressed]="asking() !== null" title="Ask the calendar (A)">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"></path></svg>
+            <app-icon name="sparkle" size="lg" />
             Ask
           </button>
         }
         <a routerLink="/settings">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          <app-icon name="settings" size="lg" />
           Settings
         </a>
         <app-demo-notice class="demo" [short]="true" />
@@ -166,15 +167,15 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
               <button type="button" class="today" (click)="focus.set(null)">Today</button>
             }
             <button type="button" class="arrow" [attr.aria-label]="'Previous ' + period.unit" (click)="step(-1)">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+              <app-icon name="chevron-left" size="lg" />
             </button>
             <button type="button" class="arrow" [attr.aria-label]="'Next ' + period.unit" (click)="step(1)">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+              <app-icon name="chevron-right" size="lg" />
             </button>
           }
           @if (canAdd()) {
             <button type="button" class="add" aria-label="Add event" (click)="add()">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+              <app-icon name="plus" />
             </button>
           }
         </header>
@@ -193,11 +194,11 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
               }
             </div>
             <button type="button" class="round search" aria-label="Search events" title="Search events" (click)="searching.set(true)">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
+              <app-icon name="search" size="lg" />
             </button>
             <!-- The phone's only other section; Settings leads back here. -->
             <a class="round settings" routerLink="/settings" aria-label="Settings" title="Settings">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <app-icon name="settings" size="lg" />
             </a>
           </div>
           @switch (view()) {
@@ -345,7 +346,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
       border: var(--control-border) !important;
       background: var(--surface);
       box-shadow: var(--control-shadow);
-      font: 700 14px var(--font-body);
+      font: 700 var(--text-md) var(--font-body);
     }
 
     .add {

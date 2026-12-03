@@ -58,7 +58,7 @@ import { CalendarStore } from '../core/calendar';
       border-radius: 50%;
       background: var(--surface);
       color: var(--ink);
-      font: 700 14px var(--font-body);
+      font: 700 var(--text-md) var(--font-body);
       cursor: pointer;
     }
     button:disabled {

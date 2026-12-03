@@ -1,5 +1,6 @@
 import { Component, input, model, output } from '@angular/core';
 import { CalendarView, Period, VIEWS } from '../core/calendar-period';
+import { Icon } from './icon';
 
 /**
  * The bar above the calendar on the wall and on a desktop: Today, the arrows, what is shown,
@@ -8,14 +9,15 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
  */
 @Component({
   selector: 'app-calendar-toolbar',
+  imports: [Icon],
   host: { '[class]': 'layout()' },
   template: `
     <button type="button" class="today" [disabled]="period().isCurrent" (click)="today.emit()">Today</button>
     <button type="button" class="arrow" [attr.aria-label]="'Previous ' + period().unit" (click)="step.emit(-1)">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+      <app-icon name="chevron-left" size="lg" />
     </button>
     <button type="button" class="arrow" [attr.aria-label]="'Next ' + period().unit" (click)="step.emit(1)">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      <app-icon name="chevron-right" size="lg" />
     </button>
     <h1>
       <span class="full">{{ period().title }}</span><span class="brief">{{ period().brief }}</span>@if (period().year) {<span class="year"> {{ period().year }}</span>}
@@ -30,7 +32,7 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
       </div>
       @if (canAdd()) {
         <button type="button" class="add" (click)="add.emit()">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          <app-icon name="plus" size="lg" />
           <span class="label">Add event</span>
         </button>
       }
@@ -86,9 +88,9 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
       background: var(--track);
     }
 
-    .arrow svg {
-      width: 22px;
-      height: 22px;
+    .arrow app-icon {
+      width: var(--icon-lg);
+      height: var(--icon-lg);
     }
 
     h1 {
@@ -143,10 +145,10 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
       white-space: nowrap;
     }
 
-    .add svg {
+    .add app-icon {
       color: var(--primary-icon);
-      width: 18px;
-      height: 18px;
+      width: var(--icon-md);
+      height: var(--icon-md);
     }
 
     /* When the controls no longer fit one line, the view switch and Add event move to a second, on the right. */
@@ -241,9 +243,9 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
       height: 56px;
     }
 
-    :host(.wall) .arrow svg {
-      width: 26px;
-      height: 26px;
+    :host(.wall) .arrow app-icon {
+      width: var(--icon-lg);
+      height: var(--icon-lg);
     }
 
     :host(.wall) h1 {
@@ -285,9 +287,9 @@ import { CalendarView, Period, VIEWS } from '../core/calendar-period';
       gap: var(--space-5);
     }
 
-    :host(.wall) .add svg {
-      width: 22px;
-      height: 22px;
+    :host(.wall) .add app-icon {
+      width: var(--icon-lg);
+      height: var(--icon-lg);
     }
   `,
 })

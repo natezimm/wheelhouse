@@ -187,7 +187,7 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
       border-radius: var(--radius-sm);
       background: transparent;
       color: var(--quiet);
-      font: 600 15px var(--font-body);
+      font: 600 var(--text-base) var(--font-body);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -283,7 +283,7 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
       border-radius: var(--radius-sm);
       background-color: var(--surface);
       color: var(--ink);
-      font: 400 16px var(--font-body);
+      font: 400 var(--text-lg) var(--font-body);
     }
     .label {
       flex: 0 0 48px;
@@ -322,7 +322,7 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
       border: 0;
       background: none;
       color: var(--ink);
-      font: 600 24px var(--font-body);
+      font: 600 var(--text-4xl) var(--font-body);
       cursor: pointer;
     }
     .stepper button:disabled {
@@ -346,7 +346,7 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
       border-radius: min(var(--control), var(--pill));
       background: var(--surface);
       color: var(--ink);
-      font: 700 16px var(--font-body);
+      font: 700 var(--text-lg) var(--font-body);
       cursor: pointer;
     }
     .weekdays button[aria-pressed='true'] {
@@ -364,7 +364,7 @@ const WEEKDAY_LETTERS: Record<Weekday, [string, string]> = {
       border-radius: var(--radius-sm);
       background: var(--surface);
       color: var(--ink);
-      font: 400 16px var(--font-body);
+      font: 400 var(--text-lg) var(--font-body);
     }
   `,
   host: { '[class.wall]': "layout() === 'wall'" },

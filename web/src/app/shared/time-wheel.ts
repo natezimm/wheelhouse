@@ -100,7 +100,7 @@ interface Column {
       border-radius: var(--radius-sm);
       background: none;
       color: var(--ink);
-      font: 600 19px/1.1 var(--font-body);
+      font: 600 var(--text-xl)/1.1 var(--font-body);
       white-space: nowrap;
       display: flex;
       flex-direction: column;
@@ -174,7 +174,7 @@ interface Column {
       align-items: center;
       justify-content: center;
       scroll-snap-align: center;
-      font: 500 22px var(--font-body);
+      font: 500 var(--text-3xl) var(--font-body);
       font-variant-numeric: tabular-nums;
       color: var(--muted);
       cursor: pointer;
@@ -195,7 +195,7 @@ interface Column {
       background: var(--primary);
       box-shadow: var(--primary-shadow);
       color: var(--on-primary);
-      font: 700 18px var(--font-body);
+      font: 700 var(--text-xl) var(--font-body);
       cursor: pointer;
     }
 
@@ -208,7 +208,7 @@ interface Column {
       padding: 0;
       text-align: start;
       align-items: flex-start;
-      font: 400 16px var(--font-body);
+      font: 400 var(--text-lg) var(--font-body);
     }
 
     :host(.field) .face:hover,

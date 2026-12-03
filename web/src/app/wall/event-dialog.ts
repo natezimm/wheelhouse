@@ -34,6 +34,7 @@ import { TimeWheel } from '../shared/time-wheel';
 import { DescribeCard, DESCRIBE_EXAMPLES } from '../shared/describe-card';
 import { DescribedEvent } from '../core/ai';
 import { Clock } from '../core/clock';
+import { Icon } from '../shared/icon';
 
 /**
  * The wall's dialog for adding an event, or changing or deleting one, which a desktop window uses
@@ -42,7 +43,7 @@ import { Clock } from '../core/clock';
  */
 @Component({
   selector: 'app-event-dialog',
-  imports: [AvatarFace, DateField, DescribeCard, ModalFocus, RepeatPicker, TimeWheel],
+  imports: [Icon, AvatarFace, DateField, DescribeCard, ModalFocus, RepeatPicker, TimeWheel],
   template: `
     <div class="scrim" aria-hidden="true" (click)="!busy() && closed.emit()"></div>
     @if (draft(); as draft) {
@@ -60,7 +61,7 @@ import { Clock } from '../core/clock';
           <h1>{{ heading() }}</h1>
           <span class="saves"><span class="dot" aria-hidden="true"></span>{{ savesTo() }}</span>
           <button type="button" class="close" aria-label="Close" [disabled]="busy()" (click)="closed.emit()">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            <app-icon name="close" size="lg" />
           </button>
         </div>
 
@@ -93,7 +94,7 @@ import { Clock } from '../core/clock';
             <div class="when" role="group" aria-labelledby="event-when">
               <div class="stepper date">
                 <button type="button" [attr.aria-label]="draft.allDay ? 'First day earlier' : 'A day earlier'" [disabled]="series()" (click)="adjust(moveDays, -1)">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+                  <app-icon name="chevron-left" size="lg" />
                 </button>
                 <app-date-field
                   [day]="draft.startDate"
@@ -104,13 +105,13 @@ import { Clock } from '../core/clock';
                   (dayChange)="adjust(moveDays, daysFrom(draft.startDate, $event))"
                 />
                 <button type="button" [attr.aria-label]="draft.allDay ? 'First day later' : 'A day later'" [disabled]="series()" (click)="adjust(moveDays, 1)">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                  <app-icon name="chevron-right" size="lg" />
                 </button>
               </div>
               @if (draft.allDay) {
                 <div class="stepper date">
                   <button type="button" aria-label="Last day earlier" (click)="adjust(moveLastDay, -1)">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+                    <app-icon name="chevron-left" size="lg" />
                   </button>
                   <app-date-field
                     [day]="draft.endDate"
@@ -122,22 +123,22 @@ import { Clock } from '../core/clock';
                     (dayChange)="adjust(moveLastDay, daysFrom(draft.endDate, $event))"
                   />
                   <button type="button" aria-label="Last day later" (click)="adjust(moveLastDay, 1)">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                    <app-icon name="chevron-right" size="lg" />
                   </button>
                 </div>
               } @else {
                 <div class="stepper">
                   <button type="button" aria-label="Start earlier" (click)="adjust(moveStart, -step)">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+                    <app-icon name="minus" size="lg" />
                   </button>
                   <app-time-wheel [time]="draft.startTime" label="Start time" (timeChange)="setTime('start', $event)" />
                   <button type="button" aria-label="Start later" (click)="adjust(moveStart, step)">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                    <app-icon name="plus" size="lg" />
                   </button>
                 </div>
                 <div class="stepper">
                   <button type="button" aria-label="End earlier" (click)="adjust(moveEnd, -step)">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+                    <app-icon name="minus" size="lg" />
                   </button>
                   <app-time-wheel
                     [time]="draft.endTime"
@@ -146,7 +147,7 @@ import { Clock } from '../core/clock';
                     (timeChange)="setTime('end', $event)"
                   />
                   <button type="button" aria-label="End later" (click)="adjust(moveEnd, step)">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                    <app-icon name="plus" size="lg" />
                   </button>
                 </div>
               }
@@ -429,7 +430,7 @@ import { Clock } from '../core/clock';
       border-radius: var(--radius-md);
       background: var(--field);
       color: var(--ink);
-      font: 400 20px/1.4 var(--font-body);
+      font: 400 var(--text-2xl)/1.4 var(--font-body);
       resize: vertical;
     }
 
@@ -441,7 +442,7 @@ import { Clock } from '../core/clock';
       border-radius: var(--radius-md);
       background: var(--field);
       color: var(--ink);
-      font: 400 20px var(--font-body);
+      font: 400 var(--text-2xl) var(--font-body);
     }
 
     input.title {
@@ -521,7 +522,7 @@ import { Clock } from '../core/clock';
       border-radius: var(--pill);
       background: var(--surface);
       color: var(--ink);
-      font: 600 19px var(--font-body);
+      font: 600 var(--text-xl) var(--font-body);
       display: flex;
       align-items: center;
       gap: var(--space-5);
@@ -608,7 +609,7 @@ import { Clock } from '../core/clock';
       border-radius: var(--radius-sm);
       background: transparent;
       color: var(--quiet);
-      font: 600 17px var(--font-body);
+      font: 600 var(--text-xl) var(--font-body);
       cursor: pointer;
     }
 
@@ -630,7 +631,7 @@ import { Clock } from '../core/clock';
       height: 64px;
       padding: 0 var(--space-10);
       border-radius: var(--pill);
-      font: 600 20px var(--font-body);
+      font: 600 var(--text-2xl) var(--font-body);
       cursor: pointer;
     }
 

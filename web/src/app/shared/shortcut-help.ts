@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { ModalFocus } from './modal-focus';
+import { Icon } from './icon';
 
 /** The keys a desktop window answers to, as `?` lists them. */
 export const SHORTCUTS: readonly { keys: string[]; does: string }[] = [
@@ -55,7 +56,7 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
 /** A small dialog over a desktop calendar listing its keyboard shortcuts. */
 @Component({
   selector: 'app-shortcut-help',
-  imports: [ModalFocus],
+  imports: [Icon, ModalFocus],
   host: { '(keydown.escape)': 'closed.emit()' },
   template: `
     <button type="button" class="scrim" tabindex="-1" aria-label="Close shortcuts" (click)="closed.emit()"></button>
@@ -63,7 +64,7 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
       <div class="top">
         <h2 id="shortcuts-title">Keyboard shortcuts</h2>
         <button type="button" class="close" aria-label="Close" (click)="closed.emit()">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          <app-icon name="close" size="lg" />
         </button>
       </div>
       <dl>
@@ -127,7 +128,7 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
 
     h2 {
       margin: 0;
-      font: 700 20px var(--font-display);
+      font: 700 var(--text-2xl) var(--font-display);
     }
 
     dl {
@@ -164,7 +165,7 @@ export function shortcutOf(event: KeyboardEvent): Shortcut | null {
       border: var(--control-border);
       border-radius: var(--radius-sm);
       background: var(--ground);
-      font: 700 13px var(--font-body);
+      font: 700 var(--text-sm) var(--font-body);
       display: inline-flex;
       align-items: center;
       justify-content: center;

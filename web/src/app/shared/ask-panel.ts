@@ -8,6 +8,7 @@ import { FamilyStore } from '../core/family';
 import { SessionStore } from '../core/session';
 import { ModalFocus } from './modal-focus';
 import { SearchPick } from './event-search';
+import { Icon } from './icon';
 
 /** What the demo offers to ask: questions the Marlowes' week answers. */
 export const DEMO_QUESTIONS = ['When are we all free Saturday afternoon?', 'What does Milo have this week?', "When is Milo's next dentist visit?"];
@@ -55,18 +56,18 @@ interface EventRow {
  */
 @Component({
   selector: 'app-ask-panel',
-  imports: [ModalFocus],
+  imports: [Icon, ModalFocus],
   host: { '[class]': 'layout()', '(keydown.escape)': 'closed.emit()' },
   template: `
     <button type="button" class="scrim" tabindex="-1" aria-label="Close Ask" (click)="closed.emit()"></button>
     <section class="panel" appModalFocus tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ask-title">
       <div class="top">
         <h2 id="ask-title" class="title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"></path></svg>
+          <app-icon name="sparkle" />
           Ask the calendar
         </h2>
         <button type="button" class="close" aria-label="Close" (click)="closed.emit()">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          <app-icon name="close" size="lg" />
         </button>
       </div>
 
@@ -229,10 +230,10 @@ interface EventRow {
       display: flex;
       align-items: center;
       gap: var(--space-4);
-      font: 700 18px var(--font-body);
+      font: 700 var(--text-xl) var(--font-body);
     }
 
-    .title svg {
+    .title app-icon {
       color: var(--accent);
     }
 
@@ -271,7 +272,7 @@ interface EventRow {
       border-radius: var(--event-radius);
       background: var(--field);
       color: var(--ink);
-      font: 500 16px var(--font-body);
+      font: 500 var(--text-lg) var(--font-body);
     }
 
     :host(.phone) input {
@@ -309,7 +310,7 @@ interface EventRow {
       border-radius: var(--pill);
       background: var(--surface);
       color: var(--ink);
-      font: 500 14px/1.3 var(--font-body);
+      font: 500 var(--text-md)/1.3 var(--font-body);
       text-align: left;
       cursor: pointer;
     }
@@ -367,7 +368,7 @@ interface EventRow {
     }
 
     .slot-when {
-      font: 700 16px var(--font-time);
+      font: 700 var(--text-lg) var(--font-time);
       white-space: nowrap;
     }
 

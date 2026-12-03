@@ -738,7 +738,7 @@ export interface GridMore {
       border-radius: var(--pill);
       background: var(--primary);
       color: var(--on-primary);
-      font: 700 16px var(--font-body);
+      font: 700 var(--text-lg) var(--font-body);
       cursor: pointer;
     }
 

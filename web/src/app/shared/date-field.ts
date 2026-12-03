@@ -1,6 +1,7 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Day, addDays, addMonths, formatDay, startOfMonth, startOfWeek } from '../core/days';
 import { placePopover } from './popover-place';
+import { Icon } from './icon';
 
 /**
  * A day chosen from a month calendar that opens under it, as the phone's own date picker does,
@@ -9,6 +10,7 @@ import { placePopover } from './popover-place';
  */
 @Component({
   selector: 'app-date-field',
+  imports: [Icon],
   host: { '[class.field]': "look() === 'field'" },
   template: `
     <button
@@ -33,11 +35,11 @@ import { placePopover } from './popover-place';
       >
         <div class="head">
           <button type="button" class="step" aria-label="Previous month" (click)="moveMonth(-1)">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+            <app-icon name="chevron-left" />
           </button>
           <span class="month" aria-live="polite">{{ monthName() }}</span>
           <button type="button" class="step" aria-label="Next month" (click)="moveMonth(1)">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            <app-icon name="chevron-right" />
           </button>
         </div>
         <div class="grid" role="grid" [attr.aria-label]="monthName()" (keydown)="key($event)">
@@ -88,7 +90,7 @@ import { placePopover } from './popover-place';
       border-radius: var(--radius-sm);
       background: none;
       color: var(--ink);
-      font: 600 19px var(--font-body);
+      font: 600 var(--text-xl) var(--font-body);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -176,7 +178,7 @@ import { placePopover } from './popover-place';
       border-radius: var(--radius-xl);
       background: none;
       color: var(--ink);
-      font: 600 17px var(--font-body);
+      font: 600 var(--text-xl) var(--font-body);
       cursor: pointer;
     }
 
@@ -212,7 +214,7 @@ import { placePopover } from './popover-place';
       padding: 0;
       text-align: start;
       align-items: flex-start;
-      font: 400 16px var(--font-body);
+      font: 400 var(--text-lg) var(--font-body);
     }
 
     :host(.field) .face:hover,

@@ -93,7 +93,7 @@ import { slideOnChange } from '../shared/slide-on';
       border: 0;
       background: none;
       color: var(--ink);
-      font: 600 15px var(--font-body);
+      font: 600 var(--text-base) var(--font-body);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -174,7 +174,7 @@ import { slideOnChange } from '../shared/slide-on';
       border: 0;
       background: none;
       color: var(--accent);
-      font: 700 15px var(--font-body);
+      font: 700 var(--text-base) var(--font-body);
       cursor: pointer;
     }
   `,

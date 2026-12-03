@@ -7,6 +7,7 @@ import { notesText } from '../core/notes';
 import { describeRule } from '../core/repeat-rule';
 import { ModalFocus } from './modal-focus';
 import { AvatarFace } from './avatar-face';
+import { Icon } from './icon';
 
 /**
  * What an event is, before anyone changes it: whose it is, when, where, whether it repeats and
@@ -16,7 +17,7 @@ import { AvatarFace } from './avatar-face';
  */
 @Component({
   selector: 'app-event-details',
-  imports: [AvatarFace, ModalFocus],
+  imports: [Icon, AvatarFace, ModalFocus],
   host: { '[class]': 'layout()', '(keydown.escape)': 'closed.emit()' },
   template: `
     @if (shown(); as event) {
@@ -35,7 +36,7 @@ import { AvatarFace } from './avatar-face';
             {{ event.who }}
           </span>
           <button #close type="button" class="close" aria-label="Close" (click)="closed.emit()">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            <app-icon name="close" size="lg" />
           </button>
         </div>
         <div class="hero">
@@ -46,42 +47,42 @@ import { AvatarFace } from './avatar-face';
         <ul class="facts">
           @if (event.location) {
             <li>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+              <app-icon name="place" size="lg" />
               <span>{{ event.location }}</span>
             </li>
           }
           <li>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l3 3-3 3M3 11V9a4 4 0 0 1 4-4h13M7 22l-3-3 3-3M21 13v2a4 4 0 0 1-4 4H4"></path></svg>
+            <app-icon name="repeat" size="lg" />
             <span>{{ event.repeats }}</span>
           </li>
           <!-- A calendar named for the person already at the top would only say their name twice. -->
           @if (event.calendar !== event.who) {
             <li>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>
+              <app-icon name="calendar" size="lg" />
               <span>{{ event.calendar }}</span>
             </li>
           }
           @if (event.private) {
             <li>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"></rect><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"></path></svg>
+              <app-icon name="lock" size="lg" />
               <span>{{ event.hidden ? 'Private event' : 'Private · wall displays show it as busy' }}</span>
             </li>
           }
           @if (event.countdown) {
             <li>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 4 8 5 8 9s-8 5-8 9M16 3c0 4-8 5-8 9s8 5 8 9"></path></svg>
+              <app-icon name="hourglass" size="lg" />
               <span>Counted down on the wall</span>
             </li>
           }
           @if (event.reminder) {
             <li>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"></path></svg>
+              <app-icon name="bell" size="lg" />
               <span>{{ event.reminder }}</span>
             </li>
           }
           @if (event.notes) {
             <li class="notes">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"></path></svg>
+              <app-icon name="notes" size="lg" />
               <span>{{ event.notes }}</span>
             </li>
           }
@@ -295,7 +296,7 @@ import { AvatarFace } from './avatar-face';
       line-height: 1.45;
     }
 
-    .facts svg {
+    .facts app-icon {
       flex-shrink: 0;
       margin-top: 1px;
       color: var(--muted);
@@ -316,7 +317,7 @@ import { AvatarFace } from './avatar-face';
     .buttons button {
       height: 64px;
       border-radius: var(--pill);
-      font: 700 20px var(--font-body);
+      font: 700 var(--text-2xl) var(--font-body);
       cursor: pointer;
     }
 

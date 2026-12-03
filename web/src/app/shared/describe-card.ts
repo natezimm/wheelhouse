@@ -1,6 +1,7 @@
 import { Component, OnDestroy, inject, input, output, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { AiService, DescribedEvent, aiRefusal } from '../core/ai';
+import { Icon } from './icon';
 
 /** What the editor says of each field Describe it guessed, in the order the form shows them. */
 const HINTS: Record<string, string> = {
@@ -32,10 +33,11 @@ export function describeHints(unclear: readonly string[]): string[] {
  */
 @Component({
   selector: 'app-describe-card',
+  imports: [Icon],
   template: `
     <section class="describe card" [class.done]="filled()" aria-labelledby="describe-label">
       <label id="describe-label" for="describe-text" class="label">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"></path></svg>
+        <app-icon name="sparkle" size="sm" />
         Describe it
       </label>
       <div class="row field">
@@ -98,7 +100,7 @@ export function describeHints(unclear: readonly string[]): string[] {
       color: var(--ink);
     }
 
-    .label svg { color: var(--accent); }
+    .label app-icon { color: var(--accent); }
 
     .row {
       flex-direction: row;
@@ -127,7 +129,7 @@ export function describeHints(unclear: readonly string[]): string[] {
       border-radius: var(--pill);
       background: var(--surface);
       color: var(--ink);
-      font: 500 13px/1.3 var(--font-body);
+      font: 500 var(--text-sm)/1.3 var(--font-body);
       text-align: left;
       cursor: pointer;
     }

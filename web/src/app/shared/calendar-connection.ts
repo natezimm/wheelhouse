@@ -6,6 +6,7 @@ import { formatDay, timeIn, timeText } from '../core/days';
 import { FamilyStore } from '../core/family';
 import { SessionStore } from '../core/session';
 import { StatusLine } from './status-line';
+import { Icon } from './icon';
 
 /**
  * Whether the calendar is up to date, shared by every layout. A small Live dot while the
@@ -15,7 +16,7 @@ import { StatusLine } from './status-line';
  */
 @Component({
   selector: 'app-calendar-connection',
-  imports: [RouterLink, StatusLine],
+  imports: [Icon, RouterLink, StatusLine],
   host: { '[class]': 'layout()' },
   template: `
     @if (show() === 'live') {
@@ -44,7 +45,7 @@ import { StatusLine } from './status-line';
         }
       } @else if (offline()) {
         <div class="pill reconnecting" aria-label="Calendar connection">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"></path></svg>
+          <app-icon name="refresh" />
           <span class="state" role="status" aria-live="polite">{{ offlineLabel() }}</span>
           <button type="button" [disabled]="live.recovering()" [attr.aria-busy]="live.recovering()" (click)="live.resync()">
             {{ live.recovering() ? 'Resyncing…' : 'Resync now' }}
@@ -62,7 +63,7 @@ import { StatusLine } from './status-line';
             title="Resync now"
             (click)="live.resync()"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"></path></svg>
+            <app-icon name="refresh" />
           </button>
         </div>
       }
@@ -71,7 +72,7 @@ import { StatusLine } from './status-line';
     }
     @if (calendar.needsReconnect() && show() !== 'live') {
       <p class="pill notice reconnect" role="alert">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"></path><circle cx="12" cy="12" r="9"></circle></svg>
+        <app-icon name="alert" />
         <span>
           @if (layout() === 'wall') {
             Google Calendar needs reconnecting.@if (!problem()) { A parent can fix it in Settings on their phone.}
@@ -88,7 +89,7 @@ import { StatusLine } from './status-line';
     @if (syncedRange(); as range) {
       @if (show() !== 'live') {
         <p class="pill notice synced" role="status">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>
+          <app-icon name="calendar" />
           <span>{{ range }}</span>
         </p>
       }
@@ -151,7 +152,7 @@ import { StatusLine } from './status-line';
       border: 0;
       border-radius: var(--radius-lg);
       color: var(--on-ink);
-      font: 700 14px var(--font-body);
+      font: 700 var(--text-md) var(--font-body);
       cursor: pointer;
     }
 
@@ -212,7 +213,7 @@ import { StatusLine } from './status-line';
       color: var(--notice-ink);
     }
 
-    .notice svg {
+    .notice app-icon {
       flex-shrink: 0;
     }
 
@@ -263,6 +264,14 @@ import { StatusLine } from './status-line';
 
     :host(.phone) .notice {
       justify-content: flex-start;
+    }
+
+    /* On a narrow phone the words wrap rather than push the button off the screen. */
+    :host(.phone) .pill .state,
+    :host(.phone) .failure {
+      flex: 1;
+      min-width: 0;
+      white-space: normal;
     }
 
     :host(.phone) button {
