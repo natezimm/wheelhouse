@@ -7,7 +7,7 @@ A family calendar for the kitchen wall and every phone in the house, built on th
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Live demo](https://img.shields.io/badge/demo-calendar.nathanzimmerman.com-2ea44f)](https://calendar.nathanzimmerman.com)
 
-![The desktop Week view: dragging a soccer game an hour later, searching for "piano" and opening the lesson it finds, then tapping an empty Sunday afternoon to add "Bike ride to the lake" and watching it appear](docs/screenshots/demo.gif)
+![The desktop Week view: pressing C, typing "Pizza party for Milo Saturday at 5" into Describe it, which fills in the title, Saturday at 5 and Milo, then saving it; then pressing A to ask "When are we all free Saturday afternoon?", which answers 12:15 to 5 pm between Nora's soccer game and the new pizza party](docs/screenshots/demo.gif)
 
 **[Try the live demo](https://calendar.nathanzimmerman.com)**: you get your own private copy of the fictional Marlowe family, no sign-in needed, cleared after a day. Open [`/wall`](https://calendar.nathanzimmerman.com/wall) for the wall display, and `/` on a phone.
 
