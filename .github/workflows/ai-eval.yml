@@ -22,9 +22,13 @@ jobs:
   eval:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The evals environment's required reviewer approves each run before it can spend credit, and the
+    # job's identity token then names the environment (subject ...:environment:evals), which is what the
+    # federation rule matches.
+    environment: evals
     env:
       # The federation rule's ids are not secrets: they are repository variables. Only a token from this
-      # workflow, which only people with write access can start, matches the rule.
+      # workflow, in the evals environment, matches the rule.
       AI_EVAL_FEDERATION_RULE_ID: ${{ vars.AI_EVAL_FEDERATION_RULE_ID }}
       AI_EVAL_ORGANIZATION_ID: ${{ vars.AI_EVAL_ORGANIZATION_ID }}
       AI_EVAL_SERVICE_ACCOUNT_ID: ${{ vars.AI_EVAL_SERVICE_ACCOUNT_ID }}

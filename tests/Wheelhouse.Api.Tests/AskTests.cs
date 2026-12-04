@@ -157,6 +157,58 @@ public sealed class AskTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task An_answer_given_without_reading_the_calendar_is_asked_again_once()
+    {
+        var model = new FakeChatClient();
+        await using var host = factory.WithAi(model);
+        using var parent = await VisitorAsync(host);
+        var day = Today(await FamilyOf(parent)).AddDays(2);
+        await AddAsync(parent, day, "Kayak lesson");
+        var read = Script("get_events", new() { ["from"] = $"{day:yyyy-MM-dd}", ["to"] = $"{day:yyyy-MM-dd}" },
+            text => new AskAnswerOutput("events", "Kayak lesson is at 10 am.", [AliasOf(text, "Kayak lesson")], []));
+        // The first answer guesses; told to read, the model calls the tool and answers from it.
+        model.Answer = (messages, options) => messages.Any(m => m.Text == AskCalendar.ReadFirst)
+            ? read(messages, options)
+            : new ChatResponse(new ChatMessage(ChatRole.Assistant, Json(new AskAnswerOutput("none", "Nothing then.", [], []))));
+
+        var answer = await AnswerAsync(parent, "What's on then?");
+
+        Assert.Equal(AskKinds.Events, answer.Kind);
+        Assert.Equal("Kayak lesson", Assert.Single(answer.Events).Title);
+        Assert.Equal(3, model.Calls.Count);
+    }
+
+    [Fact]
+    public async Task Nothing_found_without_looking_is_not_an_answer()
+    {
+        var model = new FakeChatClient { Reply = Json(new AskAnswerOutput("none", "Nothing on the calendar for that.", [], [])) };
+        await using var host = factory.WithAi(model);
+        using var parent = await VisitorAsync(host);
+
+        var answer = await AnswerAsync(parent, "What's on Friday?");
+
+        Assert.Equal(AskKinds.Unknown, answer.Kind);
+        Assert.Equal(AnswerChecks.UnknownSentence, answer.Sentence);
+        // Asked once more, and no further: the second guess is not trusted either.
+        Assert.Equal(2, model.Calls.Count);
+    }
+
+    [Theory]
+    [InlineData("offTopic")]
+    [InlineData("change")]
+    [InlineData("outsideWindow")]
+    public async Task A_refusal_needs_no_tool_and_is_not_asked_again(string kind)
+    {
+        var model = new FakeChatClient { Reply = Json(new AskAnswerOutput(kind, "No.", [], [])) };
+        await using var host = factory.WithAi(model);
+        using var parent = await VisitorAsync(host);
+
+        await AnswerAsync(parent, "Write me a poem");
+
+        Assert.Single(model.Calls);
+    }
+
+    [Fact]
     public async Task An_answer_citing_an_event_no_tool_returned_is_not_trusted()
     {
         var model = new FakeChatClient();
@@ -365,7 +417,7 @@ public sealed class AskTests(ApiFactory factory)
     [Fact]
     public async Task The_answer_carries_the_calendar_s_change_number()
     {
-        var model = new FakeChatClient { Reply = Json(new AskAnswerOutput("none", "Nothing on the calendar for that.", [], [])) };
+        var model = new FakeChatClient { Answer = Script("search_events", new() { ["query"] = "Kayaking" }, _ => new AskAnswerOutput("none", "Nothing on the calendar for that.", [], [])) };
         await using var host = factory.WithAi(model);
         using var parent = await VisitorAsync(host);
         var today = Today(await FamilyOf(parent));
