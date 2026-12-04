@@ -191,7 +191,7 @@ if [[ "$api_check" == true ]]; then
   fi
   # The same settings as the instance, with every background worker that talks to the
   # outside turned off. The internal network blocks them as well.
-  docker create --name "$api" --network "$net" --memory 160m \
+  docker create --name "$api" --network "$net" --memory 256m \
     --env "ConnectionStrings__Wheelhouse=Host=$db;Port=5432;Database=wheelhouse;Username=wheelhouse;Password=$password;GSS Encryption Mode=Disable" \
     --env "Wheelhouse__Mode=$mode" \
     --env "Wheelhouse__ParentEmails=$(read_value "$backup/instance.env" WHEELHOUSE_PARENT_EMAILS)" \
