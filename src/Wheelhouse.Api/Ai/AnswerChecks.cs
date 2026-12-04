@@ -45,7 +45,7 @@ public static class AskKinds
 
 /// <summary>
 /// Holds the model's answer to what the tools really showed it. An answer citing an event or a free
-/// time no tool returned is not trusted at all. A sentence naming a time, weekday or date that none of
+/// time no tool returned is not trusted at all, nor is "nothing found" when no tool was called. A sentence naming a time, weekday or date that none of
 /// what it cites (or, when nothing was found, none of the days asked about) has is replaced by one
 /// written here from the same data, so a wrong sentence costs wording, never correctness.
 /// </summary>
@@ -72,6 +72,9 @@ public static class AnswerChecks
                 return Answer(context, AskKinds.OffTopic, ChangeSentence);
             case "outsideWindow":
                 return Answer(context, AskKinds.OutsideWindow, OutsideSentence(context));
+            // Nothing found is only an answer once something was looked at.
+            case "none" when tools.Calls.Count == 0:
+                return Answer(context, AskKinds.Unknown, UnknownSentence);
             case "free" or "events" or "none":
                 break;
             default:
