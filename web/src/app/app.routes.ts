@@ -23,6 +23,8 @@ export const routes: Routes = [
     path: 'settings/displays/pair',
     loadComponent: () => import('./phone/pair-display').then((m) => m.PairDisplay),
   },
+  // Every token, scale, icon and control in each look; like /privacy it reads nothing and is open to anyone.
+  { path: 'design', loadComponent: () => import('./design/design-system').then((m) => m.DesignSystem) },
   { path: 'privacy', loadComponent: () => import('./phone/privacy').then((m) => m.Privacy) },
   { path: 'wall', loadComponent: () => import('./wall/wall-shell').then((m) => m.WallShell) },
   { path: '**', redirectTo: '' },

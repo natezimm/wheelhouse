@@ -137,7 +137,9 @@ async function settle(page) {
   await page.mouse.move(-10, -10);
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
+    // Endless animations, such as a loading shape's passing light, never finish; the pictures stop them anyway.
+    const finite = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity);
+    await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
     // A scrolling grid opens near now from a height measured while the fonts may still be loading, so
     // it can land a few pixels apart from run to run. The pictures hold it at one place instead.
     for (const body of document.querySelectorAll('app-hour-grid .body.scrolls')) body.scrollTop = 360;
@@ -228,6 +230,15 @@ for (const look of [looks[0], looks[1]]) {
     await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
     await settle(page);
     await shot(page, `${name}/desktop-shortcuts`);
+  });
+
+  // The design system page's top: the look's colors, people and type, as a desktop window shows it.
+  test(`the design system page in ${name}`, async ({ page }) => {
+    await open(page, 'desktop', '/design', look);
+    await expect(page.getByRole('heading', { name: 'Design system' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Look' }).getByRole('button', { name: look.theme ?? 'Daylight', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await settle(page);
+    await shot(page, `${name}/design`);
   });
 
   test(`a phone's panels in ${name}`, async ({ page }) => {

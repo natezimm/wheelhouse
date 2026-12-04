@@ -1,28 +1,31 @@
 import { Component, input } from '@angular/core';
 
 /** Every icon the app draws, so each screen uses the same drawing for the same idea. */
-export type IconName =
-  | 'alert'
-  | 'bell'
-  | 'calendar'
-  | 'calendar-empty'
-  | 'chevron-left'
-  | 'chevron-right'
-  | 'chevron-up'
-  | 'clock'
-  | 'close'
-  | 'expand'
-  | 'hourglass'
-  | 'lock'
-  | 'minus'
-  | 'notes'
-  | 'place'
-  | 'plus'
-  | 'refresh'
-  | 'repeat'
-  | 'search'
-  | 'settings'
-  | 'sparkle';
+export const ICON_NAMES = [
+  'alert',
+  'bell',
+  'calendar',
+  'calendar-empty',
+  'chevron-left',
+  'chevron-right',
+  'chevron-up',
+  'clock',
+  'close',
+  'expand',
+  'hourglass',
+  'lock',
+  'minus',
+  'notes',
+  'place',
+  'plus',
+  'refresh',
+  'repeat',
+  'search',
+  'settings',
+  'sparkle',
+] as const;
+
+export type IconName = (typeof ICON_NAMES)[number];
 
 export type IconSize = 'sm' | 'md' | 'lg' | 'xl';
 
