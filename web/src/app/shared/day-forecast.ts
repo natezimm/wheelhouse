@@ -31,7 +31,9 @@ import { WeatherIcon } from './weather-icon';
       height: var(--forecast-icon, 22px);
     }
 
+    /* A narrow heading leaves the low out (--forecast-low: none); the label still reads it. */
     .low {
+      display: var(--forecast-low, inline);
       margin-left: var(--space-2);
       font-weight: 600;
       color: var(--faint);

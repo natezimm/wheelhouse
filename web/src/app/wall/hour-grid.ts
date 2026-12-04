@@ -612,12 +612,34 @@ export interface GridMore {
 
     /* In a narrow person's column a short block keeps its title and drops the times. */
     :host(.day) .event {
-      container-type: inline-size;
+      container: day-block / inline-size;
     }
 
-    @container (max-width: 240px) {
+    @container day-block (max-width: 240px) {
       .short .time {
         display: none;
+      }
+    }
+
+    /* A tablet's Week day leaves an event beside a "+N" too slim for its time and a face: the face gives way. */
+    :host(.week.desktop) .event {
+      container: week-block / inline-size;
+    }
+
+    @container week-block (max-width: 72px) {
+      .marks {
+        display: none;
+      }
+    }
+
+    /* Slimmer still, its time takes the smallest type and the block's edges give it room. */
+    @container week-block (max-width: 52px) {
+      :host(.desktop) .content {
+        padding-inline: var(--space-2);
+      }
+
+      :host(.desktop) .time {
+        font-size: var(--text-2xs);
       }
     }
 

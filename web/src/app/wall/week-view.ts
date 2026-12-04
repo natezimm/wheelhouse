@@ -26,8 +26,10 @@ export type { GridSlot } from './hour-grid';
         <span></span>
         @for (day of week.days; track day.day) {
           <button type="button" class="head" [class.today]="day.isToday" [attr.aria-label]="'Open ' + day.name" (click)="openDay.emit(day.day)">
-            <span class="dow">{{ day.dow }}</span>
-            <span class="num">{{ day.num }}</span>
+            <span class="date">
+              <span class="dow">{{ day.dow }}</span>
+              <span class="num">{{ day.num }}</span>
+            </span>
             <app-day-forecast [day]="day.day" />
           </button>
         }
@@ -125,6 +127,13 @@ export type { GridSlot } from './hour-grid';
       gap: var(--space-4);
     }
 
+    .date {
+      display: flex;
+      align-items: center;
+      gap: inherit;
+      white-space: nowrap;
+    }
+
     .head.today {
       background: var(--today-head);
     }
@@ -187,6 +196,40 @@ export type { GridSlot } from './hour-grid';
     :host(.desktop) .today .num {
       width: 32px;
       height: 32px;
+    }
+
+    /* A desktop window measures its own width, so a tablet's narrower days can lay their headings out anew. */
+    :host(.desktop) {
+      container: week / inline-size;
+    }
+
+    /* Days under about 150 px (a tablet, a small window) have no room for the forecast beside the date:
+       the weekday and date take the first line and the forecast sits under them. */
+    @container week (max-width: 1111px) {
+      :host(.desktop) .heads {
+        height: var(--space-13);
+      }
+
+      :host(.desktop) .head {
+        padding: 0 var(--space-2);
+        flex-wrap: wrap;
+        justify-content: center;
+        align-content: center;
+        row-gap: var(--space-2);
+      }
+
+      :host(.desktop) .head app-day-forecast {
+        margin-left: 0;
+        flex-basis: 100%;
+        justify-content: center;
+      }
+    }
+
+    /* Under about 100 px a day keeps the high and leaves the low out. */
+    @container week (max-width: 761px) {
+      :host(.desktop) .head app-day-forecast {
+        --forecast-low: none;
+      }
     }
 
     .all-day {
