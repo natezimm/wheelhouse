@@ -82,7 +82,15 @@ const EARLIER_THAN_MS = 60 * 60_000;
         </div>
       }
     } @else if (calendar.state().status === 'loading') {
-      <p class="loading" role="status">Loading the day…</p>
+      <p class="sr-only" role="status">Loading the day…</p>
+      <ul class="placeholders" aria-hidden="true">
+        @for (height of [64, 88, 64]; track $index) {
+          <li>
+            <span class="skeleton stub"></span>
+            <span class="skeleton block" [style.height.px]="height"></span>
+          </li>
+        }
+      </ul>
     }
   `,
   styles: `
@@ -329,11 +337,29 @@ const EARLIER_THAN_MS = 60 * 60_000;
       gap: var(--space-4);
     }
 
-    .loading {
-      margin: var(--space-9) 0 0;
-      text-align: center;
-      font-size: var(--text-base);
-      color: var(--muted);
+    /* While the day loads, faint rows shaped like its events (styles.css .skeleton). */
+    .placeholders {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .placeholders li {
+      display: flex;
+      gap: var(--space-4);
+    }
+
+    .placeholders .stub {
+      flex-shrink: 0;
+      width: 44px;
+      height: 12px;
+      margin: var(--space-7) var(--space-9) 0 0;
+      border-radius: var(--pill);
+    }
+
+    .placeholders .block {
+      flex: 1;
+      border-radius: var(--radius-md);
     }
   `,
 })

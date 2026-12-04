@@ -307,12 +307,14 @@ describe('calendar screens', () => {
       await settle();
       const tuesday = http.expectOne((r) => r.params.get('from') === '2026-10-13');
       // While it loads it says so, and nobody's column claims to be empty.
-      expect(page.querySelector('app-day-view .note')?.textContent).toBe('Loading Tuesday…');
+      expect(page.querySelector('app-day-view [role="status"]')?.textContent).toBe('Loading Tuesday…');
+      expect(page.querySelectorAll('app-day-view .placeholder').length).toBeGreaterThan(0);
       expect(texts(page.querySelectorAll('app-day-view .head .count'))).toEqual(['', '', '', '']);
       tuesday.flush({ calendars: marloweCalendars, events: [] });
       await settle();
 
       expect(page.querySelector('app-day-view .note')?.textContent).toBe('Nothing planned for Tuesday');
+      expect(page.querySelector('app-day-view .placeholder')).toBeNull();
       expect(texts(page.querySelectorAll('app-day-view .head .count'))).toEqual(['Nothing planned', 'Nothing planned', 'Nothing planned', 'Nothing planned']);
     });
 
@@ -535,10 +537,12 @@ describe('calendar screens', () => {
       const { page, settle } = await open('/wall', { from: '2026-10-12', to: '2026-10-19' });
       page.querySelector<HTMLButtonElement>('[aria-label="Show today at a glance"]')!.click();
       await settle();
-      expect(page.querySelector('app-wall-glance .empty')?.textContent).toBe('Loading today…');
+      expect(page.querySelector('app-wall-glance [role="status"]')?.textContent).toBe('Loading today…');
+      expect(page.querySelectorAll('app-wall-glance .placeholders .skeleton').length).toBe(3);
 
       await answerGlance(settle, '2026-10-12', null);
       expect(page.querySelector('app-wall-glance .empty')?.textContent).toBe('Today’s events could not be loaded. Trying again on its own.');
+      expect(page.querySelector('app-wall-glance .placeholders')).toBeNull();
       expect(glanceRows(page)).toEqual([]);
     });
 

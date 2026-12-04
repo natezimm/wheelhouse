@@ -16,6 +16,9 @@ import { slideOnChange } from '../shared/slide-on';
   selector: 'app-phone-week',
   imports: [CompactAgenda, CalendarFilter, DayForecast],
   template: `
+    @if (calendar.state().status === 'loading') {
+      <p class="sr-only" role="status">Loading the week…</p>
+    }
     <app-calendar-filter class="compact" />
     @for (day of days(); track day.day) {
       <section #card class="day" [class.is-today]="day.isToday" [attr.aria-labelledby]="'week-' + day.day">
@@ -109,7 +112,7 @@ import { slideOnChange } from '../shared/slide-on';
   `,
 })
 export class PhoneWeek {
-  private readonly calendar = inject(CalendarStore);
+  protected readonly calendar = inject(CalendarStore);
   private readonly family = inject(FamilyStore);
   private readonly clock = inject(Clock);
 

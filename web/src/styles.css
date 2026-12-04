@@ -1096,3 +1096,44 @@ select {
     scale: none;
   }
 }
+
+/* Loading placeholders. While a read is still going, a view draws faint shapes where its events
+   will be rather than a "Loading…" line, so the screen keeps its layout and the events land in
+   place. They wait --skeleton-delay before showing, so a quick read never flashes them, and a
+   soft light passes over them every --skeleton-cycle. Someone who asks for less motion sees them
+   still. They are decoration: the view says it is loading to a screen reader in words. */
+:root {
+  --skeleton-delay: 400ms;
+  --skeleton-cycle: 1600ms;
+  --skeleton: color-mix(in srgb, var(--muted) 14%, transparent);
+  --skeleton-light: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background-color: var(--skeleton);
+  background-image: linear-gradient(100deg, transparent 30%, var(--skeleton-light) 50%, transparent 70%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  animation:
+    motion-fade var(--motion-base) var(--ease-enter) var(--skeleton-delay) both,
+    skeleton-light var(--skeleton-cycle) linear var(--skeleton-delay) infinite;
+}
+
+@keyframes skeleton-light {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    background-image: none;
+    animation: motion-fade var(--motion-base) var(--ease-enter) var(--skeleton-delay) both;
+  }
+}

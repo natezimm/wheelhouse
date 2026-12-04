@@ -55,6 +55,11 @@ const LAYOUTS = {
                 @if (cell.more > 0) {
                   <span class="more">+{{ cell.more }} more</span>
                 }
+                @if (loading() && cell.inMonth) {
+                  @for (width of shapes[cell.num % shapes.length]; track $index) {
+                    <span class="skeleton shape" [style.width.%]="width"></span>
+                  }
+                }
               </span>
             }
             @for (bar of week.bars; track bar.key) {
@@ -76,7 +81,11 @@ const LAYOUTS = {
         }
       </div>
       @if (note(); as note) {
-        <p class="note" [class.waiting]="note.waiting" role="status">{{ note.text }}@if (note.detail) {<span class="detail">{{ note.detail }}</span>}</p>
+        @if (note.waiting) {
+          <p class="sr-only" role="status">{{ note.text }}</p>
+        } @else {
+          <p class="note" role="status">{{ note.text }}@if (note.detail) {<span class="detail">{{ note.detail }}</span>}</p>
+        }
       }
     }
   `,
@@ -165,20 +174,12 @@ const LAYOUTS = {
       font-size: var(--text-md);
     }
 
-    .note.waiting {
-      animation: appear var(--motion-base) var(--ease-enter) 0.4s both;
-    }
-
-    @keyframes appear {
-      from {
-        opacity: 0;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .note.waiting {
-        animation-duration: 0s;
-      }
+    /* While the month loads, faint event lines in its days (styles.css .skeleton). */
+    .shape {
+      flex-shrink: 0;
+      height: calc(var(--line) - 10px);
+      margin: var(--space-2) 0;
+      border-radius: var(--pill);
     }
 
     .weeks {
@@ -424,6 +425,12 @@ export class MonthView {
   readonly opened = output<Day>();
 
   /** Said over the days while the month loads or when it could not. */
+  /** True while the month's read is still going, when its days show faint lines instead of events. */
+  protected readonly loading = computed(() => this.note()?.waiting === true);
+
+  /** Widths of a day's loading lines, by its date, so the month looks lived in rather than striped. */
+  protected readonly shapes: readonly (readonly number[])[] = [[], [78], [64, 86], [90], [], [70, 52], [84], []];
+
   protected readonly note = computed(() => {
     const status = this.calendar.state().status;
     return status === 'loading' ? { text: 'Loading the month…', waiting: true } : status === 'unavailable' ? { text: "Couldn't load the month", waiting: false, detail: 'Trying again on its own' } : null;
