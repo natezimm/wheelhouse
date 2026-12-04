@@ -73,8 +73,10 @@ services:
       DOTNET_gcServer: "0"
     # .NET sizes its heap to the container's limit. Locally a demo API used about 145 MB uncapped and
     # about 87 MB under this limit after 40 visits, answering as fast. OpenTelemetry, when an endpoint is
-    # set, added about 26 MB to Know Ball's API in the same kind of test, which still fits.
-    mem_limit: 160m
+    # set, added about 26 MB to Know Ball's API in the same kind of test. With the AI features on, the
+    # live demo's API measured 154 MB against the old 160 MB limit (a family API without them, 68 MB), so
+    # the limit is 256 MB: a ceiling with room, not a reservation, on a VM with over 1 GB free.
+    mem_limit: 256m
     volumes:
       - keys:/home/app/.aspnet/DataProtection-Keys
     depends_on:

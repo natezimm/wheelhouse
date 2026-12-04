@@ -32,7 +32,7 @@ The **is down** alert: `/health` has not answered 2xx from two regions for 5 min
 - **502 or 504 from nginx:** the instance's `web` container is down. `wh ps`, then `wh up -d` if it does not start on its own (the containers restart themselves after a reboot).
 - **503 with `"database":"Unhealthy"`:** the database is unreachable. `wh logs --tail 50 db`. A full disk is the usual cause (see below).
 - **API restarting:** its last log lines say why. A failed migration at startup exits the process; roll back with the release snapshot (deploy/README.md, "Restore one instance") rather than starting an older image on a migrated database.
-- **Out of memory:** the API is capped at 160 MB. `docker inspect -f '{{.State.OOMKilled}}' wheelhouse-family-api-1` says whether it was killed for it; raise `mem_limit` in `deploy/compose.yaml` if it keeps happening.
+- **Out of memory:** the API is capped at 256 MB. `docker inspect -f '{{.State.OOMKilled}}' wheelhouse-family-api-1` says whether it was killed for it; raise `mem_limit` in `deploy/compose.yaml` if it keeps happening.
 
 ## Calendar behind Google
 

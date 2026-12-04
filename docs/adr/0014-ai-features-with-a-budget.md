@@ -23,4 +23,4 @@ Two features want a language model: **Describe it** (a parent types "Milo's dent
 - Rate limits are in memory, so a restart resets them; the budget is not.
 - The AI client uses the SDK's own HttpClient, so `ArchitectureTests`' rule about HttpClient still holds without an exception.
 - The tests never call Anthropic: `FakeChatClient` stands in for the model. Quality is checked by a separate evaluation run on demand with a real key.
-- Memory: the SDK and M.E.AI add an estimated 10 to 20 MB to an API that uses them, inside the 160 MB limit; to be measured on the demo once the first feature ships.
+- Memory: the SDK and M.E.AI were estimated to add 10 to 20 MB to an API that uses them. Measured on the live demo after Describe it and Ask had run (December 2026), its API used 154 MB of the 160 MB limit while the family API, with AI off, used 68 MB, so the limit became 256 MB.
