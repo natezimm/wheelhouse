@@ -18,10 +18,15 @@ import {
   problemWith,
   TITLE_PROBLEM,
   requestOf,
-  peopleChoices,
   revise,
   startAt,
-  remindChoices, togglePerson,
+  remindChoices,
+  toggleWho,
+  UsualEvent,
+  usualEvents,
+  fromUsual,
+  WhoChoice,
+  whoChoices,
   writableCalendars,
 } from '../core/event-draft';
 import { FamilyStore } from '../core/family';
@@ -35,6 +40,7 @@ import { DescribeCard, DESCRIBE_EXAMPLES } from '../shared/describe-card';
 import { DescribedEvent } from '../core/ai';
 import { Clock } from '../core/clock';
 import { Icon } from '../shared/icon';
+import { TouchKeyboard } from '../shared/touch-keyboard';
 
 /**
  * The wall's dialog for adding an event, or changing or deleting one, which a desktop window uses
@@ -43,7 +49,7 @@ import { Icon } from '../shared/icon';
  */
 @Component({
   selector: 'app-event-dialog',
-  imports: [Icon, AvatarFace, DateField, DescribeCard, ModalFocus, RepeatPicker, TimeWheel],
+  imports: [Icon, AvatarFace, DateField, DescribeCard, ModalFocus, RepeatPicker, TimeWheel, TouchKeyboard],
   template: `
     <div class="scrim" aria-hidden="true" (click)="!busy() && closed.emit()"></div>
     @if (draft(); as draft) {
@@ -56,7 +62,7 @@ import { Icon } from '../shared/icon';
         [attr.aria-label]="heading()"
         (keydown.escape)="!busy() && closed.emit()"
       >
-      <form (submit)="$event.preventDefault(); save()">
+      <form (submit)="$event.preventDefault(); save()" (focusin)="focused($event)" (focusout)="unfocused($event)">
         <div class="top">
           <h1>{{ heading() }}</h1>
           <span class="saves"><span class="dot" aria-hidden="true"></span>{{ savesTo() }}</span>
@@ -80,12 +86,20 @@ import { Icon } from '../shared/icon';
               autocomplete="off"
               maxlength="255"
               [value]="draft.title"
+              [attr.inputmode]="wall() ? 'none' : null"
               [attr.aria-invalid]="titleMissing() || null"
               [attr.aria-describedby]="titleMissing() ? 'event-title-problem' : null"
               (input)="set({ title: $any($event.target).value })"
             />
             @if (titleMissing()) {
               <p id="event-title-problem" class="field-problem">{{ titleProblem }}</p>
+            }
+            @if (usual().length) {
+              <div class="usual" role="group" aria-label="Start from a usual event">
+                @for (item of usual(); track item.title) {
+                  <button type="button" class="chip usual-chip" [attr.aria-pressed]="item.title === draft.title" (click)="startFrom(item)">{{ item.title }}</button>
+                }
+              </div>
             }
           </fieldset>
 
@@ -155,44 +169,24 @@ import { Icon } from '../shared/icon';
           </fieldset>
 
           <fieldset class="field" [disabled]="busy() || uncertain()">
-            <span id="event-calendar">CALENDAR</span>
-            <div class="calendars" role="group" aria-labelledby="event-calendar">
-              @for (choice of choices(); track choice.id) {
+            <span id="event-who">WHO</span>
+            <div class="calendars" role="group" aria-labelledby="event-who">
+              @for (choice of who(); track choice.key) {
                 <button
                   type="button"
                   class="chip"
+                  [class.owner]="choice.owner"
                   [style.--member]="choice.color"
-                  [attr.aria-pressed]="choice.id === draft.calendarId"
-                  [disabled]="event()?.recurring && scope() === 'this' && choice.id !== draft.calendarId"
-                  (click)="set({ calendarId: choice.id })"
+                  [attr.aria-pressed]="choice.chosen"
+                  [attr.aria-label]="whoLabel(choice)"
+                  [disabled]="fixedCalendar() && (choice.kind === 'calendar' || choice.owner)"
+                  (click)="chooseWho(choice)"
                 >
                   <span class="mark" aria-hidden="true"><app-avatar-face [initial]="choice.initial" [avatar]="choice.avatar" /></span>{{ choice.label }}
                 </button>
               }
             </div>
           </fieldset>
-
-          @if (people().length > 1) {
-            <fieldset class="field" [disabled]="busy() || uncertain()">
-              <span id="event-who">WHO</span>
-              <div class="calendars" role="group" aria-labelledby="event-who">
-                @for (person of people(); track person.id) {
-                  <button
-                    type="button"
-                    class="chip"
-                    [class.owner]="person.owner"
-                    [style.--member]="person.color"
-                    [attr.aria-pressed]="person.chosen"
-                    [attr.aria-label]="person.owner ? person.name + ', owner of the calendar' : person.name"
-                    [disabled]="person.owner"
-                    (click)="set({ people: togglePerson(draft, person.id) })"
-                  >
-                    <span class="mark" aria-hidden="true"><app-avatar-face [initial]="person.initial" [avatar]="person.avatar" /></span>{{ person.name }}
-                  </button>
-                }
-              </div>
-            </fieldset>
-          }
 
           <fieldset class="field" [disabled]="busy() || uncertain()">
             @if (!event()?.recurring) {
@@ -246,13 +240,14 @@ import { Icon } from '../shared/icon';
               autocomplete="off"
               maxlength="255"
               [value]="draft.location"
+              [attr.inputmode]="wall() ? 'none' : null"
               (input)="set({ location: $any($event.target).value })"
             />
           </fieldset>
 
           <fieldset class="field" [disabled]="busy() || uncertain()">
             <label for="event-notes">NOTES</label>
-            <textarea id="event-notes" rows="3" maxlength="8192" [value]="draft.notes" (input)="set({ notes: $any($event.target).value })"></textarea>
+            <textarea id="event-notes" rows="3" maxlength="8192" [attr.inputmode]="wall() ? 'none' : null" [value]="draft.notes" (input)="set({ notes: $any($event.target).value })"></textarea>
           </fieldset>
         </div>
 
@@ -275,6 +270,9 @@ import { Icon } from '../shared/icon';
           </div>
         </div>
       </form>
+      @if (typing(); as field) {
+        <app-touch-keyboard class="keyboard" [target]="field" (done)="stopTyping()" />
+      }
       </section>
     }
   `,
@@ -458,6 +456,19 @@ import { Icon } from '../shared/icon';
       gap: var(--space-5);
     }
 
+    .usual {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-4);
+    }
+
+    /* The on-screen keyboard is the dialog's last row, under Save, while the fields scroll above it. */
+    .keyboard {
+      flex-shrink: 0;
+      margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-10)) calc(-1 * var(--space-10));
+      border-radius: 0 0 var(--card-radius) var(--card-radius);
+    }
+
     /* A long calendar name takes the room it needs, and the chips wrap onto another row. */
     .calendars {
       flex-wrap: wrap;
@@ -539,9 +550,24 @@ import { Icon } from '../shared/icon';
       cursor: default;
     }
 
-    /* The calendar's owner is always one of the event's people, so their chip stays on. */
-    .chip.owner:disabled {
+    /* A chosen chip that cannot change here (one event of a series keeps its calendar) still reads as chosen. */
+    .chip[aria-pressed='true']:disabled {
       opacity: 1;
+    }
+
+    /* The calendar's owner: the event lives in their calendar. */
+    .chip.owner .mark {
+      box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--member-strong);
+    }
+
+    .usual-chip {
+      flex: 0 1 auto;
+      height: 56px;
+      font-size: var(--text-lg);
+    }
+
+    .usual-chip[aria-pressed='true'] {
+      background: var(--soft);
     }
 
     .mark {
@@ -713,6 +739,9 @@ export class EventDialog {
   /** Offers Describe it for a new event: on a desktop window, never on the wall, which has no keyboard. */
   readonly describe = input(false);
 
+  /** On the wall: nothing takes the keyboard at the start, and an on-screen keyboard types the words. */
+  readonly wall = input(false);
+
   readonly closed = output<void>();
 
   protected readonly step = STEP_MINUTES;
@@ -748,7 +777,9 @@ export class EventDialog {
       const calendar = this.calendar.calendars().find((c) => c.id === id) ?? { id, memberId: null };
       return copyOf(copy, calendar, family.timeZone);
     }
-    return first ? newDraft(this.day(), first.id, family.timeZone, new Date(), this.at()) : null;
+    // A new event starts for the whole family, so the first person tapped in Who takes it to their calendar.
+    const shared = this.calendar.calendars().find((c) => c.canWrite && c.memberId === null && this.choices().some((choice) => choice.id === c.id));
+    return first ? newDraft(this.day(), shared?.id ?? first.id, family.timeZone, new Date(), this.at()) : null;
   });
 
   protected readonly weekStartsOn = computed(() => this.family.family()?.weekStartsOn ?? 'Monday');
@@ -757,11 +788,64 @@ export class EventDialog {
     return family ? dayIn(family.timeZone, this.clock.now()) : null;
   });
 
-  protected readonly people = computed(() => {
+  /** The Who row: people and the family's calendars, which choose the event's calendar and names together. */
+  protected readonly who = computed(() => {
     const draft = this.draft();
-    return draft ? peopleChoices(draft, this.calendar.calendars(), this.family.members()) : [];
+    return draft ? whoChoices(draft, this.calendar.calendars(), this.family.members()) : [];
   });
-  protected readonly togglePerson = togglePerson;
+
+  /** One event of a series stays in its series' calendar, so only the people it names can change. */
+  protected readonly fixedCalendar = computed(() => !!this.event()?.recurring && this.scope() === 'this');
+
+  protected chooseWho(choice: WhoChoice): void {
+    const draft = this.draft();
+    if (draft) {
+      this.set(toggleWho(draft, choice, this.calendar.calendars(), this.fixedCalendar()));
+    }
+  }
+
+  protected whoLabel(choice: WhoChoice): string {
+    return choice.owner ? `${choice.label}, in their calendar` : choice.kind === 'calendar' ? `${choice.label}, for everyone` : choice.label;
+  }
+
+  /** Titles the family uses often, to start a new event from with one tap. */
+  protected readonly usual = computed<UsualEvent[]>(() => {
+    if (this.event() || this.copy()) return [];
+    const writable = new Set(this.choices().map((choice) => choice.id));
+    return usualEvents(this.calendar.events(), writable);
+  });
+
+  /** Fills a new event with a usual one's title, place, people and length. */
+  protected startFrom(usual: UsualEvent): void {
+    const draft = this.draft();
+    if (draft) {
+      this.change(fromUsual(draft, usual));
+    }
+  }
+
+  /** On the wall, the text field the on-screen keyboard types into while one has focus. */
+  protected readonly typing = signal<HTMLInputElement | HTMLTextAreaElement | null>(null);
+
+  protected focused(event: FocusEvent): void {
+    const field = event.target;
+    if (this.wall() && (field instanceof HTMLTextAreaElement || (field instanceof HTMLInputElement && field.type === 'text'))) {
+      this.typing.set(field);
+      // Above the keyboard, which takes the bottom of the screen.
+      setTimeout(() => field.closest('.field')?.scrollIntoView?.({ block: 'nearest' }));
+    }
+  }
+
+  protected unfocused(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    if (!(next instanceof HTMLTextAreaElement || (next instanceof HTMLInputElement && next.type === 'text'))) {
+      this.typing.set(null);
+    }
+  }
+
+  protected stopTyping(): void {
+    this.typing()?.blur();
+    this.typing.set(null);
+  }
   protected readonly remindChoices = remindChoices;
   /** A display shows private events only as busy, so it cannot make one. */
   protected readonly isDisplay = this.session.isDisplay;
@@ -803,7 +887,7 @@ export class EventDialog {
   readonly holdsWork = computed(() => this.edits() !== null || this.busy() || this.uncertain());
 
   ngAfterViewInit(): void {
-    if (!this.event()) {
+    if (!this.event() && !this.wall()) {
       this.titleInput()?.nativeElement.focus();
     }
   }
