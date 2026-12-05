@@ -152,6 +152,14 @@ import { Icon } from './icon';
       margin-left: auto;
     }
 
+    /* A connection problem takes a line of its own under the controls, so it never pushes the view
+       switch and Add event off theirs. */
+    :host(.desktop) .status:has(.pill) {
+      order: 1;
+      flex-basis: 100%;
+      margin-left: 0;
+    }
+
     /* A laptop window (up to 1440 px) has no room for a long title such as "November 30 – December 6, 2026"
        beside the people and the controls, so it says the days briefly. */
     @media (max-width: 1439.98px) {
@@ -193,12 +201,6 @@ import { Icon } from './icon';
 
       :host(.desktop) .status {
         margin-left: var(--space-2);
-      }
-
-      :host(.desktop) .status:has(.pill) {
-        order: 1;
-        flex-basis: 100%;
-        margin-left: 0;
       }
 
       :host(.desktop) .year,
