@@ -3,7 +3,7 @@ import { Component, DestroyRef, computed, effect, inject, input, output, signal,
 import { timeout } from 'rxjs';
 import { CalendarEvent, CalendarStore, colorOf, peopleOf, showsOn, whenOn } from '../core/calendar';
 import { Clock } from '../core/clock';
-import { Day, addDays, dayIn, formatDay, minutesIn, timeIn, timeText } from '../core/days';
+import { Day, addDays, dayIn, formatDay, minutesIn, timeIn, timeText, EVENING_MINUTES } from '../core/days';
 import { FamilyStore, Member } from '../core/family';
 import { WeatherStore } from '../core/weather';
 import { CountdownStrip } from '../shared/countdown-strip';
@@ -11,8 +11,6 @@ import { ModalFocus } from '../shared/modal-focus';
 import { MemberAvatar } from '../shared/member-avatar';
 import { WeatherIcon } from '../shared/weather-icon';
 
-/** From 6 pm, a day with only all-day events left is done, and the glance looks to tomorrow. */
-export const EVENING_MINUTES = 18 * 60;
 
 /** How long the glance waits before reading its days again after a failed read. */
 export const GLANCE_RETRY_MS = 30_000;
