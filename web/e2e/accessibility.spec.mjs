@@ -434,7 +434,7 @@ test('a day opened from the week, or the pairing screen, never leaves the keyboa
   expect((await focused(page)).name).not.toBe('Show today at a glance');
 
   await page.getByRole('button', { name: 'Week', exact: true }).click();
-  await page.getByRole('button', { name: /^2 more events/ }).focus();
+  await page.getByRole('button', { name: /^\d+ more events/ }).first().focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('region', { name: 'Calendar' })).toBeFocused();
 

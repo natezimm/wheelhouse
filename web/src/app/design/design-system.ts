@@ -5,7 +5,7 @@ import { THEMES, ThemeService } from '../core/theme';
 import { AvatarFace } from '../shared/avatar-face';
 import { ICON_NAMES, Icon, IconSize } from '../shared/icon';
 
-const COLORS: readonly { group: string; tokens: readonly { token: string; name: string }[] }[] = [
+const COLORS: readonly { group: string; tokens: readonly { token: string; name: string; filter?: string }[] }[] = [
   {
     group: 'Surfaces',
     tokens: [
@@ -41,6 +41,9 @@ const COLORS: readonly { group: string; tokens: readonly { token: string; name: 
       { token: '--today-tint', name: 'Today' },
       { token: '--family', name: 'Whole family' },
       { token: '--live', name: 'Live' },
+      { token: '--past-day', name: 'A past day' },
+      // A finished event: a member's color through the filter that steps it back.
+      { token: '--family', name: 'A finished event', filter: '--past-filter' },
     ],
   },
 ];
@@ -123,9 +126,9 @@ const TIMES = ['8:30 am', '10 am', '12:15 pm', '2 pm', '3:30 pm', '4:30 pm', '6 
           <ul class="swatches">
             @for (color of group.tokens; track color.token) {
               <li>
-                <span class="swatch" [style.background]="'var(' + color.token + ')'"></span>
+                <span class="swatch" [style.background]="'var(' + color.token + ')'" [style.filter]="color.filter ? 'var(' + color.filter + ')' : null"></span>
                 <span class="name">{{ color.name }}</span>
-                <code>{{ color.token }}</code>
+                <code>{{ color.filter ?? color.token }}</code>
               </li>
             }
           </ul>
