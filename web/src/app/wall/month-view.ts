@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { CalendarStore, colorOf, daysOf, peopleOf } from '../core/calendar';
-import { compactTime, monthWeek } from '../core/calendar-grid';
+import { compactTime, endsBefore, monthWeek } from '../core/calendar-grid';
 import { Clock } from '../core/clock';
 import { Day, addDays, addMonths, dayIn, formatDay, startOfMonth, startOfWeek, timeIn } from '../core/days';
 import { FamilyStore } from '../core/family';
@@ -40,13 +40,14 @@ const LAYOUTS = {
                 [style.grid-column]="cell.column"
                 [class.outside]="!cell.inMonth"
                 [class.is-today]="cell.isToday"
+                [class.past]="cell.isPast"
                 [attr.aria-label]="cell.label"
                 (click)="opened.emit(cell.day)"
               ></button>
-              <span class="num" [style.grid-column]="cell.column" [class.outside]="!cell.inMonth" [class.is-today]="cell.isToday" aria-hidden="true">{{ cell.num }}</span>
+              <span class="num" [style.grid-column]="cell.column" [class.outside]="!cell.inMonth" [class.is-today]="cell.isToday" [class.past]="cell.isPast" aria-hidden="true">{{ cell.num }}</span>
               <span class="lines" [attr.data-day]="cell.day" [style.grid-column]="cell.column" [style.grid-row]="cell.row" aria-hidden="true">
                 @for (line of cell.lines; track line.key) {
-                  <span class="line" [style.--member]="line.color" [class.calendar-pending]="line.pending">
+                  <span class="line" [style.--member]="line.color" [class.calendar-pending]="line.pending" [class.past]="line.past">
                     <span class="dot"></span>
                     <span class="time">{{ line.time }}</span>
                     <span class="title">{{ line.title }}</span>
@@ -72,6 +73,7 @@ const LAYOUTS = {
                 [class.before]="bar.before"
                 [class.after]="bar.after"
                 [class.calendar-pending]="bar.pending"
+                [class.past]="bar.past"
               >
                 <span class="mark"><app-avatar-face [initial]="bar.initial" [avatar]="bar.avatar" /></span>
                 <span class="title">{{ bar.title }}</span>
@@ -218,6 +220,20 @@ const LAYOUTS = {
 
     .cell.outside {
       background: var(--month-outside);
+    }
+
+    /* Days already gone step back, so the month reads from today on. */
+    .cell.past {
+      background-image: linear-gradient(var(--past-day), var(--past-day));
+    }
+
+    .num.past:not(.outside) {
+      color: var(--muted);
+    }
+
+    .line.past,
+    .bar.past {
+      filter: var(--past-filter);
     }
 
     .cell.is-today {
@@ -415,6 +431,9 @@ export class MonthView {
   private readonly family = inject(FamilyStore);
   private readonly clock = inject(Clock);
 
+  /** The current minute, so what has finished updates as the minute turns rather than every second. */
+  private readonly minute = computed(() => Math.floor(this.clock.now().getTime() / 60_000));
+
   /** A day in the month to show; null shows this month. */
   readonly focus = input<Day | null>(null);
 
@@ -486,9 +505,17 @@ export class MonthView {
         counts.set(day, (counts.get(day) ?? 0) + 1);
       }
     }
+    const now = new Date(this.minute() * 60_000);
     const describe = (event: (typeof events)[number]) => {
       const member = peopleOf(event, family.members)[0];
-      return { title: event.title, color: colorOf(event, family.members), initial: member?.initial ?? 'F', avatar: member?.avatar ?? null, pending: !!event.pending };
+      return {
+        title: event.title,
+        color: colorOf(event, family.members),
+        initial: member?.initial ?? 'F',
+        avatar: member?.avatar ?? null,
+        pending: !!event.pending,
+        past: !event.pending && endsBefore(event, this.today(), zone, now),
+      };
     };
 
     const weeks = [];
@@ -515,6 +542,7 @@ export class MonthView {
             num: Number(cell.day.slice(8)),
             inMonth: cell.day.slice(0, 7) === first.slice(0, 7),
             isToday: cell.day === this.today(),
+            isPast: cell.day < (this.today() ?? ''),
             label: `${formatDay(cell.day, { weekday: 'long', month: 'long', day: 'numeric' })}, ${count === 0 ? 'no events' : count === 1 ? '1 event' : `${count} events`}`,
             lines: cell.segments.map((segment) => ({
               ...describe(segment.event),
