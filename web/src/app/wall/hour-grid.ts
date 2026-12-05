@@ -364,7 +364,7 @@ export interface GridMore {
     }
 
     /* A finished event keeps its words and their contrast, and gives up most of its color. */
-    .past:not(.selected) {
+    .event.past:not(.selected) {
       filter: var(--past-filter);
     }
 

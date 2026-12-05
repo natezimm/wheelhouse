@@ -223,7 +223,8 @@ const LAYOUTS = {
     }
 
     /* Days already gone step back, so the month reads from today on. */
-    .cell.past {
+    /* Days outside the month keep their own ground, so their faint numbers stay readable. */
+    .cell.past:not(.outside) {
       background-image: linear-gradient(var(--past-day), var(--past-day));
     }
 
