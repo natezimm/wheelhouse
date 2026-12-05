@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { computed, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AskAnswer } from '../core/ai';
+import { AskAnswer, AskSlot } from '../core/ai';
 import { CalendarEvent, CalendarStore } from '../core/calendar';
 import { Clock } from '../core/clock';
 import { FamilyStore, Member } from '../core/family';
@@ -29,7 +29,7 @@ describe('Ask the calendar', () => {
     notCached: [],
   };
 
-  function setup(options: { question?: string; demo?: boolean; changeNumber?: number | null; canWrite?: boolean } = {}) {
+  function setup(options: { question?: string; demo?: boolean; changeNumber?: number | null; canWrite?: boolean; layout?: 'desktop' | 'phone' } = {}) {
     const changeNumber = signal<number | null>(options.changeNumber ?? 7);
     TestBed.configureTestingModule({
       providers: [
@@ -44,16 +44,19 @@ describe('Ask the calendar', () => {
     });
     const fixture = TestBed.createComponent(AskPanel);
     fixture.componentRef.setInput('question', options.question ?? '');
+    fixture.componentRef.setInput('layout', options.layout ?? 'desktop');
     const picked: SearchPick[] = [];
     const days: string[] = [];
     const adds: AskAddAt[] = [];
     const searches: string[] = [];
+    const shown: AskSlot[][] = [];
+    fixture.componentInstance.showFree.subscribe((slots) => shown.push(slots));
     fixture.componentInstance.picked.subscribe((p) => picked.push(p));
     fixture.componentInstance.openDay.subscribe((d) => days.push(d));
     fixture.componentInstance.addAt.subscribe((a) => adds.push(a));
     fixture.componentInstance.searchInstead.subscribe((q) => searches.push(q));
     fixture.detectChanges();
-    return { fixture, http: TestBed.inject(HttpTestingController), el: fixture.nativeElement as HTMLElement, picked, days, adds, searches, changeNumber };
+    return { fixture, http: TestBed.inject(HttpTestingController), el: fixture.nativeElement as HTMLElement, picked, days, adds, searches, shown, changeNumber };
   }
 
   function ask(fixture: ReturnType<typeof setup>['fixture'], el: HTMLElement, question: string) {
@@ -67,8 +70,8 @@ describe('Ask the calendar', () => {
 
   const buttons = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>('.actions button')];
 
-  it('answers free time from the server’s slots, with a new event at its start and its day to open', async () => {
-    const { fixture, http, el, adds, days } = setup();
+  it('answers free time from the server’s slots, with a new event at its start and the free times to show on the grid', async () => {
+    const { fixture, http, el, adds, shown } = setup();
     ask(fixture, el, 'When are we all free Saturday afternoon?');
 
     const request = http.expectOne('/api/ai/ask');
@@ -80,14 +83,48 @@ describe('Ask the calendar', () => {
 
     expect(el.querySelector('.sentence')!.textContent).toBe('Everyone is free 12:15–6 pm on Saturday.');
     expect(el.querySelector('.slots')!.textContent).toContain('12:15 – 6 pm');
-    expect(el.querySelector('.slots')!.textContent).toContain('Saturday');
+    // Days on the card are written one way, whatever the sentence calls them.
+    expect(el.querySelector('.slots')!.textContent).toContain('Sat, Nov 7');
+    expect(el.querySelector('.row .day')!.textContent).toBe('Sat, Nov 7');
     expect(el.querySelector('.row .name')!.textContent).toBe('U10 Rec Soccer');
-    expect(buttons(el).map((b) => b.textContent!.trim())).toEqual(['Add event at 12:15 pm', 'Open Saturday']);
+    expect(buttons(el).map((b) => b.textContent!.trim())).toEqual(['Add event at 12:15 pm', 'Show on calendar']);
     buttons(el)[0].click();
     buttons(el)[1].click();
     expect(adds).toEqual([{ day: '2026-11-07', time: '12:15' }]);
-    expect(days).toEqual(['2026-11-07']);
+    expect(shown).toEqual([free.slots]);
     expect(el.querySelector('.changed')).toBeNull();
+  });
+
+  it('opens the free time’s day on a phone, which has no grid to show it on', async () => {
+    const { fixture, http, el, days } = setup({ layout: 'phone' });
+    ask(fixture, el, 'free?');
+    http.expectOne('/api/ai/ask').flush(free);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(buttons(el).map((b) => b.textContent!.trim())).toEqual(['Add event at 12:15 pm', 'Open Sat, Nov 7']);
+    buttons(el)[1].click();
+    expect(days).toEqual(['2026-11-07']);
+  });
+
+  it('lists three free times, and the rest behind Show all', async () => {
+    const { fixture, http, el } = setup();
+    ask(fixture, el, 'free?');
+    const slots = [7, 8, 9, 10, 11].map((day) => ({ start: `2026-11-${String(day).padStart(2, '0')}T17:00:00Z`, end: `2026-11-${String(day).padStart(2, '0')}T18:00:00Z`, memberIds: [] }));
+    http.expectOne('/api/ai/ask').flush({ ...free, slots });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const listed = () => el.querySelectorAll('.slots li').length;
+    const more = () => el.querySelector<HTMLButtonElement>('.more')!;
+    expect(listed()).toBe(3);
+    expect(more().textContent!.trim()).toBe('Show all 5 free times');
+    expect(more().getAttribute('aria-expanded')).toBe('false');
+    more().click();
+    fixture.detectChanges();
+    expect(listed()).toBe(5);
+    expect(more().textContent!.trim()).toBe('Show fewer');
+    expect(more().getAttribute('aria-expanded')).toBe('true');
   });
 
   it('opens an event’s details, saying when the calendar does not keep it', async () => {
@@ -100,7 +137,7 @@ describe('Ask the calendar', () => {
     el.querySelector<HTMLButtonElement>('.row')!.click();
     expect(picked).toEqual([{ event: soccer, cached: false }]);
     // No free time, so nothing to add at; the event's day still opens.
-    expect(buttons(el).map((b) => b.textContent!.trim())).toEqual(['Open Saturday']);
+    expect(buttons(el).map((b) => b.textContent!.trim())).toEqual(['Open Sat, Nov 7']);
   });
 
   it('offers no new event without a calendar to add to', async () => {
@@ -110,7 +147,7 @@ describe('Ask the calendar', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(buttons(el).map((b) => b.textContent!.trim())).toEqual(['Open Saturday']);
+    expect(buttons(el).map((b) => b.textContent!.trim())).toEqual(['Show on calendar']);
   });
 
   it('offers Search when nothing was found', async () => {

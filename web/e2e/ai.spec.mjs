@@ -199,23 +199,69 @@ for (const where of ['phone', 'desktop']) {
     await expect.poll(() => posted.length).toBe(1);
     expect(posted[0]).toMatchObject({ title: 'Bike ride', startDate: '2026-11-07', startTime: '12:15:00' });
   });
-
-  test(`Open Saturday on the ${where} shows the day the answer is about`, async ({ page }, testInfo) => {
-    test.skip((testInfo.project.name === 'phone') !== (where === 'phone'), 'one layout per project');
-    await stub(page);
-    const panel = await openAsk(page, where);
-    await panel.getByRole('textbox', { name: 'Your question' }).fill('When are we all free Saturday afternoon?');
-    await panel.getByRole('textbox', { name: 'Your question' }).press('Enter');
-    await panel.getByRole('button', { name: 'Open Saturday' }).click();
-
-    await expect(panel).toHaveCount(0);
-    if (where === 'phone') {
-      await expect(page.getByRole('heading', { level: 1 })).toContainText('Saturday');
-    } else {
-      await expect(page.locator('app-calendar-toolbar')).toContainText('Nov');
-    }
-  });
 }
+
+test('Open on the phone shows the day the answer is about', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'the phone layout');
+  await stub(page);
+  const panel = await openAsk(page, 'phone');
+  await panel.getByRole('textbox', { name: 'Your question' }).fill('When are we all free Saturday afternoon?');
+  await panel.getByRole('textbox', { name: 'Your question' }).press('Enter');
+  // The card writes the day one way, whatever the sentence calls it.
+  await expect(panel.getByRole('list', { name: 'Free times' })).toContainText('Sat, Nov 7');
+  await panel.getByRole('button', { name: 'Open Sat, Nov 7' }).click();
+
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Saturday');
+});
+
+test('Show on calendar draws the free times on a desktop grid, each with Add event here', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'one run is enough');
+  const { posted } = await stub(page);
+  const panel = await openAsk(page, 'desktop');
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await page.getByRole('button', { name: 'Month' }).click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Ask' }).click();
+  await panel.getByRole('textbox', { name: 'Your question' }).fill('When are we all free Saturday afternoon?');
+  await panel.getByRole('textbox', { name: 'Your question' }).press('Enter');
+  await panel.getByRole('button', { name: 'Show on calendar' }).click();
+
+  // Month has no hours, so the free time's week opens.
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Week', pressed: true })).toBeVisible();
+  const band = page.locator('app-hour-grid .free');
+  await expect(band).toHaveCount(1);
+  await expect(band).toContainText('Free 12:15 – 6 pm');
+  await expect(page.getByRole('status').filter({ hasText: '1 free time from Ask' })).toBeVisible();
+  const add = page.getByRole('button', { name: 'Add event here, free Saturday 12:15 – 6 pm' });
+  await add.scrollIntoViewIfNeeded();
+  expect((await add.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: testInfo.outputPath('desktop-free-times.png') });
+
+  await add.click();
+  const editor = page.getByRole('dialog', { name: 'New event' });
+  await expect(editor).toBeVisible();
+  await editor.getByRole('textbox', { name: /^Title$/i }).fill('Bike ride');
+  await editor.getByRole('button', { name: /^Save( event)?$/ }).click();
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]).toMatchObject({ title: 'Bike ride', startDate: '2026-11-07', startTime: '12:15:00' });
+  // Starting an event there ends showing the free times.
+  await expect(band).toHaveCount(0);
+});
+
+test('Done clears the free times from the grid', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'one run is enough');
+  await stub(page);
+  const panel = await openAsk(page, 'desktop');
+  await panel.getByRole('textbox', { name: 'Your question' }).fill('When are we all free Saturday afternoon?');
+  await panel.getByRole('textbox', { name: 'Your question' }).press('Enter');
+  await panel.getByRole('button', { name: 'Show on calendar' }).click();
+  await expect(page.locator('app-hour-grid .free')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('app-hour-grid .free')).toHaveCount(0);
+  await expect(page.getByText('free time from Ask')).toHaveCount(0);
+});
 
 test('the A key opens Ask on a desktop, and its answers that cannot help offer Search', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'one run is enough');
