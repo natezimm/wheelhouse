@@ -122,6 +122,14 @@ describe.each(Object.entries(themes))('contrast, in the %s theme', (_, theme) =>
     expect(contrast(color(theme, text), color(theme, background))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('keeps day numbers, names and text on a past day’s wash at 4.5:1', () => {
+    const share = parseFloat(/(\d+(?:\.\d+)?)%/.exec(token(theme, 'past-day'))![1]) / 100;
+    const washed = mix(color(theme, 'ink'), share, color(theme, 'surface'));
+    for (const text of ['ink', 'muted', 'faint']) {
+      expect(contrast(color(theme, text), washed)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('keeps the now line at 3:1 against the calendar, as a graphic, by its color or its edge', () => {
     const edge = token(theme, 'now-edge');
     const line = edge === 'transparent' ? color(theme, 'now') : rgb(edge);

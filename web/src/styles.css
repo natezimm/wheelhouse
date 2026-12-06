@@ -197,6 +197,10 @@
   --state-hover: color-mix(in srgb, currentColor 8%, transparent);
   --state-press: color-mix(in srgb, currentColor 16%, transparent);
   --press-scale: 0.97;
+  /* What is already over steps back: a past day takes a faint wash of the ink, and a finished
+     event gives up most of its color but keeps its lightness, so its words keep their contrast. */
+  --past-day: color-mix(in srgb, var(--ink) 4%, transparent);
+  --past-filter: saturate(0.3);
 }
 
 /* Groovy: warm 70s paper, ink outlines and hard offset shadows. */

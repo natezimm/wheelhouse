@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, effect, inject, input, output, viewChild } from '@angular/core';
 import { CalendarEvent, CalendarStore, colorOf, namesOf, peopleOf } from '../core/calendar';
-import { dayBars, timedSegments } from '../core/calendar-grid';
+import { dayBars, endsBefore, timedSegments } from '../core/calendar-grid';
 import { Clock } from '../core/clock';
 import { Day, addDays, dayIn, formatDay, startOfWeek, timeIn } from '../core/days';
 import { FamilyStore } from '../core/family';
@@ -25,7 +25,7 @@ export type { GridSlot } from './hour-grid';
       <div class="heads">
         <span></span>
         @for (day of week.days; track day.day) {
-          <button type="button" class="head" [class.today]="day.isToday" [attr.aria-label]="'Open ' + day.name" (click)="openDay.emit(day.day)">
+          <button type="button" class="head" [class.today]="day.isToday" [class.past]="day.isPast" [attr.aria-label]="'Open ' + day.name" (click)="openDay.emit(day.day)">
             <span class="date">
               <span class="dow">{{ day.dow }}</span>
               <span class="num">{{ day.num }}</span>
@@ -49,6 +49,7 @@ export type { GridSlot } from './hour-grid';
               [class.after]="bar.after"
               [class.selected]="bar.id === selected()"
               [class.calendar-pending]="bar.pending"
+              [class.past]="bar.past"
               [attr.aria-busy]="bar.pending"
               [attr.aria-label]="bar.label"
               (click)="inspect.emit(bar.id)"
@@ -157,6 +158,19 @@ export type { GridSlot } from './hour-grid';
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--faint);
+    }
+
+    /* Days already gone step back, so the week reads from today on. */
+    .head.past {
+      background: var(--past-day);
+    }
+
+    .head.past .num {
+      color: var(--muted);
+    }
+
+    .bar.past:not(.selected) {
+      filter: var(--past-filter);
     }
 
     .today .dow {
@@ -381,6 +395,9 @@ export class WeekView {
   private readonly family = inject(FamilyStore);
   private readonly clock = inject(Clock);
 
+  /** The current minute, so what has finished updates as the minute turns rather than every second. */
+  private readonly minute = computed(() => Math.floor(this.clock.now().getTime() / 60_000));
+
   /** A day in the week to show; null shows this week. */
   readonly focus = input<Day | null>(null);
 
@@ -470,6 +487,7 @@ export class WeekView {
         row: `${bar.lane + 1}`,
         before: bar.continuesBefore,
         after: bar.continuesAfter,
+        past: !event.pending && endsBefore(event, this.today(), zone, new Date(this.minute() * 60_000)),
         label: `${event.title}, ${spanLabel(event, zone)}, ${namesOf(event, family.members)}${readOnly ? ', read only' : ''}${event.pending ? ', saving' : ''}`,
       };
     });
@@ -487,6 +505,7 @@ export class WeekView {
         dow: formatDay(day, { weekday: 'short' }).toUpperCase(),
         num: Number(day.slice(8)),
         isToday: day === this.today(),
+        isPast: day < (this.today() ?? ''),
       })),
     };
   });

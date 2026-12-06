@@ -35,6 +35,8 @@ export interface PlacedSegment extends TimedSegment {
   room: number;
   /** Free minutes above it in its column, after the event before it there or the start of the day. */
   before: number;
+  /** Its overlap had more events than columns, so some are in a "+N" block beside it. */
+  folded: boolean;
 }
 
 /** Events that did not fit side by side, gathered into one "+N" block in the last column. */
@@ -60,6 +62,14 @@ export interface DayBar {
   lane: number;
   continuesBefore: boolean;
   continuesAfter: boolean;
+}
+
+/** Whether an event is over: an all-day one before today, a timed one before now. */
+export function endsBefore(event: CalendarEvent, today: Day | null, timeZone: string, now: Date): boolean {
+  if (event.allDay) {
+    return !!today && !!event.endDate && event.endDate <= today;
+  }
+  return Date.parse(event.endsAt!) <= now.getTime();
 }
 
 /** Whether an event belongs in the all-day lane: all-day, or timed and a day or longer. */
@@ -144,7 +154,7 @@ export function arrange(segments: readonly TimedSegment[], maxColumns = 3): { pl
       }
       const below = group.filter((other, j) => j > i && lanesOf[j] === lane && other.start >= segment.end).map((other) => other.start);
       const above = group.filter((other, j) => j < i && lanesOf[j] === lane && other.end <= segment.start).map((other) => other.end);
-      placed.push({ ...segment, lane, lanes, room: Math.min(nextGroup, ...below) - segment.end, before: segment.start - Math.max(lastGroup, ...above) });
+      placed.push({ ...segment, lane, lanes, folded: needed > maxColumns, room: Math.min(nextGroup, ...below) - segment.end, before: segment.start - Math.max(lastGroup, ...above) });
     });
     if (hidden.length) {
       more.push({
