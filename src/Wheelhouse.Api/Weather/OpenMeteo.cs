@@ -86,6 +86,7 @@ public sealed class OpenMeteo(HttpClient http)
             $"longitude={longitude.ToString(CultureInfo.InvariantCulture)}",
             "current=temperature_2m,weather_code,is_day",
             "daily=temperature_2m_max,temperature_2m_min,weather_code",
+            "hourly=temperature_2m,precipitation_probability",
             $"timezone={Uri.EscapeDataString(timeZone)}",
             $"forecast_days={Days}",
             $"temperature_unit={(units == Units.Metric ? "celsius" : "fahrenheit")}");
@@ -94,7 +95,7 @@ public sealed class OpenMeteo(HttpClient http)
         return forecast ?? throw new HttpRequestException("Open-Meteo sent an empty forecast.");
     }
 
-    public sealed record Forecast(Current Current, Daily Daily);
+    public sealed record Forecast(Current Current, Daily Daily, Hourly? Hourly = null);
 
     public sealed record Current(
         [property: JsonPropertyName("temperature_2m")] double Temperature,
@@ -106,4 +107,10 @@ public sealed class OpenMeteo(HttpClient http)
         [property: JsonPropertyName("temperature_2m_min")] double[] Low,
         [property: JsonPropertyName("time")] string[]? Dates = null,
         [property: JsonPropertyName("weather_code")] int[]? WeatherCodes = null);
+
+    /// <summary>Each hour of the forecast days, its time on the family's clock ("2026-12-06T15:00").</summary>
+    public sealed record Hourly(
+        [property: JsonPropertyName("time")] string[] Times,
+        [property: JsonPropertyName("temperature_2m")] double?[] Temperature,
+        [property: JsonPropertyName("precipitation_probability")] double?[]? RainChance = null);
 }
