@@ -90,13 +90,42 @@ describe('ReminderSettingsCard', () => {
       auth: 'a',
       leadMinutes: 30,
       memberIds: ['m1', 'm2'],
+      briefMinutes: 420,
     });
-    put.flush({ leadMinutes: 30, memberIds: ['m1', 'm2'] });
+    put.flush({ leadMinutes: 30, memberIds: ['m1', 'm2'], briefMinutes: 420 });
     await settle();
 
     expect(text(card)).toBe('This phone is reminded 30 min before events start.');
     expect(message(card)).toBe('Reminders are on. Send a test to see one.');
     expect(chosen(card)).toEqual(['Ben', 'Tess']);
+  });
+
+  it('chooses a morning brief time, or none, and sends today’s brief on request', async () => {
+    browser.granted = 'granted';
+    browser.subscription = { endpoint: 'https://fcm.googleapis.com/fcm/send/phone', p256dh: 'p', auth: 'a' };
+    const { card, settle } = await open();
+    (await next('/api/reminders/current', settle)).flush({ leadMinutes: 15, memberIds: ['m1'], briefMinutes: null });
+    await settle();
+    const brief = card.querySelectorAll('select')[1];
+    expect(Array.from(brief.options, (o) => o.textContent?.trim())).toEqual(['Off', '6 am', '6:30 am', '7 am', '7:30 am', '8 am', '8:30 am', '9 am']);
+    expect(button(card, 'Send today’s brief now')).toBeUndefined();
+
+    brief.value = '450';
+    brief.dispatchEvent(new Event('change'));
+    const put = await next('/api/reminders', settle);
+    expect(put.request.body.briefMinutes).toBe(450);
+    put.flush({ leadMinutes: 15, memberIds: ['m1'], briefMinutes: 450 });
+    await settle();
+
+    button(card, 'Send today’s brief now').click();
+    (await next('/api/reminders/brief', settle)).flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    expect(message(card)).toBe('Sent. Today’s brief should show on this phone in a moment.');
+
+    brief.value = '';
+    brief.dispatchEvent(new Event('change'));
+    const off = await next('/api/reminders', settle);
+    expect(off.request.body.briefMinutes).toBeNull();
   });
 
   it('shows what a reminded phone chose, saves a change at once, sends a test and turns off', async () => {
@@ -105,7 +134,7 @@ describe('ReminderSettingsCard', () => {
     const { card, settle } = await open();
     const current = await next('/api/reminders/current', settle);
     expect(current.request.body).toEqual({ endpoint: 'https://fcm.googleapis.com/fcm/send/phone' });
-    current.flush({ leadMinutes: 60, memberIds: ['m3'] });
+    current.flush({ leadMinutes: 60, memberIds: ['m3'], briefMinutes: null });
     await settle();
     expect(text(card)).toBe('This phone is reminded 1 hour before events start.');
     expect(chosen(card)).toEqual(['Milo']);
@@ -113,7 +142,7 @@ describe('ReminderSettingsCard', () => {
     button(card, 'Ben').click();
     const put = await next('/api/reminders', settle);
     expect(put.request.body.memberIds).toEqual(['m3', 'm1']);
-    put.flush({ leadMinutes: 60, memberIds: ['m3', 'm1'] });
+    put.flush({ leadMinutes: 60, memberIds: ['m3', 'm1'], briefMinutes: null });
     await settle();
     expect(message(card)).toBe('Saved.');
 

@@ -8,10 +8,15 @@ export const LEAD_CHOICES = [5, 10, 15, 30, 60, 120] as const;
 /** The service worker that shows reminders and opens the event when one is tapped (public/push-worker.js). */
 export const PUSH_WORKER_URL = '/push-worker.js';
 
+/** When the morning brief may come, in minutes after the family's midnight, as the API accepts: 6 to 9 am. */
+export const BRIEF_CHOICES = [360, 390, 420, 450, 480, 510, 540] as const;
+
 export interface ReminderSettings {
   leadMinutes: number;
   /** Whose events; the whole family's always come too. */
   memberIds: string[];
+  /** When this phone hears about the day, in minutes after midnight, or null for never. */
+  briefMinutes: number | null;
 }
 
 export type RemindersState =
@@ -175,17 +180,26 @@ export class ReminderStore {
 
   /** Sends one reminder now, so the person sees what they look like on this phone. */
   async test(): Promise<void> {
+    await this.send('/api/reminders/test', 'The reminder did not go out. Try again in a moment.');
+  }
+
+  /** Sends today's brief now, whatever time this phone chose. */
+  async brief(): Promise<void> {
+    await this.send('/api/reminders/brief', 'The brief did not go out. Try again in a moment.');
+  }
+
+  private async send(url: string, failed: string): Promise<void> {
     const subscription = this.subscription;
     if (!subscription) return;
     try {
-      await firstValueFrom(this.http.post<void>('/api/reminders/test', { endpoint: subscription.endpoint }));
+      await firstValueFrom(this.http.post<void>(url, { endpoint: subscription.endpoint }));
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this.subscription = null;
         this.current.set({ status: 'off' });
         throw new ReminderError('This phone stopped taking notifications. Turn reminders on again.');
       }
-      throw new ReminderError('The reminder did not go out. Try again in a moment.');
+      throw new ReminderError(failed);
     }
   }
 }

@@ -15,6 +15,7 @@ using Wheelhouse.Api.Calendar;
 using Wheelhouse.Api.Data;
 using Wheelhouse.Api.Families;
 using Wheelhouse.Api.Reminders;
+using Wheelhouse.Api.Weather;
 
 namespace Wheelhouse.Api.Tests;
 
@@ -241,6 +242,92 @@ public sealed class ReminderTests(ApiFactory factory)
         Assert.Contains("leadMinutes", errors);
     }
 
+    [Fact]
+    public async Task A_browser_that_chose_a_morning_brief_gets_one_a_day_with_the_weather_and_its_peoples_day()
+    {
+        var push = new FakePushService();
+        await using var host = HostWith(push);
+        using var visitor = await VisitorAsync(host);
+        var browser = new FakeBrowser();
+        var family = await FamilyOf(visitor);
+        var clara = family.Members.Single(m => m.DisplayName == "Clara").Id;
+
+        var saved = await visitor.PutAsJsonAsync("/api/reminders", browser.Subscribe(15, [clara]) with { BriefMinutes = 420 }, ApiFactory.Json);
+        Assert.Equal(420, (await saved.Content.ReadFromJsonAsync<ReminderResponse>(ApiFactory.Json))!.BriefMinutes);
+        // Its time is this minute, whenever the test runs.
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(family.TimeZone);
+        var local = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone);
+        await using (var db = factory.DbContextFor(family.Id))
+        {
+            await db.ReminderSubscriptions.ExecuteUpdateAsync(set => set.SetProperty(s => s.BriefMinutes, (int)local.TimeOfDay.TotalMinutes));
+        }
+
+        // Started this second, so no reminder is due for it, only the brief.
+        await AddEventAsync(family.Id, "Clara", "Brief swim", TimeSpan.Zero, location: "Pool");
+        await AddEventAsync(family.Id, "Julian", "Brief Julian's", TimeSpan.Zero);
+
+        await SendDueAsync(host);
+        await SendDueAsync(host);
+
+        var message = browser.Read(Assert.Single(push.To(browser)).Body);
+        Assert.Equal($"{local:dddd}: 1 event", message.GetProperty("title").GetString());
+        var lines = message.GetProperty("body").GetString()!.Split('\n');
+        Assert.Equal("Partly cloudy, high 66°, low 48°", lines[0]);
+        Assert.EndsWith(" Brief swim · Pool", lines[1]);
+        Assert.Equal(2, lines.Length);
+        Assert.Equal($"/?day={local:yyyy-MM-dd}", message.GetProperty("url").GetString());
+    }
+
+    [Fact]
+    public async Task Todays_brief_goes_out_on_request_and_an_odd_time_is_refused()
+    {
+        var push = new FakePushService();
+        await using var host = HostWith(push);
+        using var visitor = await VisitorAsync(host);
+        var browser = new FakeBrowser();
+
+        var refused = await visitor.PutAsJsonAsync("/api/reminders", browser.Subscribe(15, []) with { BriefMinutes = 425 }, ApiFactory.Json);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("briefMinutes", (await refused.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors.Keys);
+
+        (await visitor.PutAsJsonAsync("/api/reminders", browser.Subscribe(15, []), ApiFactory.Json)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await visitor.PostAsJsonAsync("/api/reminders/brief", new ReminderEndpointRequest(browser.Endpoint), ApiFactory.Json)).StatusCode);
+
+        var message = browser.Read(Assert.Single(push.To(browser)).Body);
+        Assert.EndsWith(": a clear day", message.GetProperty("title").GetString());
+        Assert.Equal("Partly cloudy, high 66°, low 48°\nNothing on the calendar today.", message.GetProperty("body").GetString());
+    }
+
+    [Theory]
+    [InlineData(null, 7, 0, false)]
+    [InlineData(420, 6, 59, false)]
+    [InlineData(420, 7, 0, true)]
+    [InlineData(420, 9, 59, true)]
+    [InlineData(420, 10, 0, false)]
+    public void A_brief_is_due_from_its_time_for_three_hours(int? briefMinutes, int hour, int minute, bool due)
+    {
+        var local = new DateTimeOffset(2026, 12, 7, hour, minute, 0, TimeSpan.FromHours(-5));
+
+        Assert.Equal(due, MorningBrief.IsDue(briefMinutes, null, local));
+        Assert.False(MorningBrief.IsDue(briefMinutes, new DateOnly(2026, 12, 7), local));
+        Assert.Equal(due, MorningBrief.IsDue(briefMinutes, new DateOnly(2026, 12, 6), local));
+    }
+
+    [Fact]
+    public void A_brief_names_all_day_events_first_then_four_in_time_order()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var day = new DateOnly(2026, 12, 7);
+        MorningBrief.Item At(string title, int? hour, string? location = null) => new(Guid.NewGuid(), title, location,
+            hour is { } h ? new DateTimeOffset(2026, 12, 7, h, 30, 0, TimeSpan.FromHours(-5)) : null, null, []);
+
+        var message = MorningBrief.Compose([At("Piano", 16), At("Standup", 9, "Office"), At("Trash day", null), At("Swim", 15), At("Dinner", 18)], null, day, zone);
+
+        Assert.Equal("Monday: 5 events", message.Title);
+        Assert.Equal("All day Trash day\n9:30 am Standup · Office\n3:30 pm Swim\n4:30 pm Piano\nand 1 more", message.Body);
+        Assert.Equal("brief", message.Tag);
+    }
+
     [Theory]
     [InlineData(1, "Starting now")]
     [InlineData(15, "In 15 min")]
@@ -259,9 +346,28 @@ public sealed class ReminderTests(ApiFactory factory)
         Assert.Equal("12 am", ReminderSender.ClockText(new DateTimeOffset(2026, 11, 4, 0, 0, 0, TimeSpan.Zero)));
     }
 
+    /// <summary>A host whose pushes and weather go to stand-ins, so nothing leaves the test.</summary>
     private WebApplicationFactory<Program> HostWith(FakePushService push) =>
         factory.Demo.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.AddHttpClient<WebPush>().ConfigurePrimaryHttpMessageHandler(() => push)));
+        {
+            services.AddHttpClient<WebPush>().ConfigurePrimaryHttpMessageHandler(() => push);
+            services.AddHttpClient<OpenMeteo>().ConfigurePrimaryHttpMessageHandler(() => new PartlyCloudy());
+        }));
+
+    /// <summary>Open-Meteo's answer for a partly cloudy day.</summary>
+    private sealed class PartlyCloudy : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {
+                      "current": { "temperature_2m": 61.4, "weather_code": 2, "is_day": 1 },
+                      "daily": { "temperature_2m_max": [66.2], "temperature_2m_min": [47.6] }
+                    }
+                    """, Encoding.UTF8, "application/json"),
+            });
+    }
 
     /// <summary>
     /// A visitor of a fresh demo copy with its seeded events taken away, so only a test's own events

@@ -16,9 +16,10 @@ public sealed record ReminderMessage(string Title, string Body, string Url, stri
 /// Sends each subscribed browser a push for every timed event of its people that starts within its
 /// lead time, or within the event's own reminder time when it has one (<see cref="EventInstance.Remind"/>,
 /// which can also turn its reminders off), once. An event added or moved into that time is reminded at the next pass, however
-/// soon it starts. All-day events have no time to be early for, so they are left out.
+/// soon it starts. All-day events have no time to be early for, so they are left out. A browser
+/// that chose a morning brief gets it here too, once a family day (<see cref="MorningBrief"/>).
 /// </summary>
-public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentSignIn parents, TimeProvider time, ILogger<ReminderSender> logger)
+public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentSignIn parents, MorningBrief brief, TimeProvider time, ILogger<ReminderSender> logger)
 {
     /// <summary>Sends what is due now, across every family. Returns how many reminders went out.</summary>
     public async Task<int> SendDueAsync(CancellationToken cancellationToken)
@@ -26,8 +27,9 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
         var now = time.GetUtcNow();
         // No request, so no current family: every query names what it reads across families.
         var subscriptions = await db.ReminderSubscriptions.IgnoreQueryFilters().AsNoTracking().ToListAsync(cancellationToken);
-        var due = new List<(ReminderSubscription To, SentReminder Sent, ReminderMessage Message)>();
+        var due = new List<(ReminderSubscription To, SentReminder? Sent, ReminderMessage Message)>();
         var revoked = new HashSet<Guid>();
+        var briefs = new List<(ReminderSubscription To, DateOnly Day)>();
 
         foreach (var all in subscriptions.GroupBy(s => s.FamilyId))
         {
@@ -62,10 +64,14 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
                 continue;
             }
 
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(found.TimeZone);
+            var local = TimeZoneInfo.ConvertTime(now, zone);
+            briefs.AddRange(family.Where(s => MorningBrief.IsDue(s.BriefMinutes, s.BriefSentOn, local))
+                .Select(s => (s, DateOnly.FromDateTime(local.DateTime))));
+
             var until = now.AddMinutes(family.Max(s => s.LeadMinutes));
             // Events with a reminder time of their own can be due weeks ahead; there are few of them.
             var farthest = now.AddMinutes(EventReminders.MaxMinutes);
-            var zone = TimeZoneInfo.FindSystemTimeZoneById(found.TimeZone);
             var events = await db.EventInstances.IgnoreQueryFilters()
                 .Where(e => e.FamilyId == all.Key && e.StartDate == null && e.StartsAt > now
                     && ((e.Remind == EventReminders.PhoneSetting && e.StartsAt <= until) || (e.Remind > 0 && e.StartsAt <= farthest)))
@@ -105,9 +111,23 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
         }
 
         // Kept before sending, so a pass that fails halfway never reminds anyone twice.
-        db.SentReminders.AddRange(due.Select(d => d.Sent));
+        db.SentReminders.AddRange(due.Select(d => d.Sent!));
         await db.SaveChangesAsync(cancellationToken);
         await db.SentReminders.Where(r => r.StartsAt < now.AddDays(-1)).ExecuteDeleteAsync(cancellationToken);
+        foreach (var (to, day) in briefs)
+        {
+            await db.ReminderSubscriptions.IgnoreQueryFilters().Where(s => s.Id == to.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.BriefSentOn, day), cancellationToken);
+            try
+            {
+                due.Add((to, null, await brief.ForAsync(to.FamilyId, to.MemberIds, now, cancellationToken)));
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                // One brief that cannot be written never holds back the reminders already kept as sent.
+                logger.LogError(exception, "Could not write a morning brief");
+            }
+        }
 
         var delivered = 0;
         var gone = new HashSet<Guid>();
