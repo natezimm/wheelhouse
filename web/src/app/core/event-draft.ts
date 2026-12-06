@@ -414,8 +414,9 @@ export interface WhoChoice {
 }
 
 /**
- * The Who row: every member, then each writable calendar that is no one's. A member is chosen when
- * the event is in their calendar or names them; a calendar when the event is in it.
+ * The Who row: every member, then each writable calendar that is no one's, and a member's second
+ * or later writable calendar. A member is chosen when the event is in their calendar or names
+ * them; a calendar when the event is in it.
  */
 export function whoChoices(draft: EventDraft, calendars: readonly CalendarSource[], members: readonly Member[]): WhoChoice[] {
   const owner = calendars.find((calendar) => calendar.id === draft.calendarId)?.memberId ?? null;
@@ -430,19 +431,29 @@ export function whoChoices(draft: EventDraft, calendars: readonly CalendarSource
     chosen: member.id === owner || draft.people.includes(member.id),
     owner: member.id === owner,
   }));
-  const shared: WhoChoice[] = calendars
-    .filter((calendar) => calendar.canWrite && (calendar.memberId === null || !members.some((m) => m.id === calendar.memberId)))
-    .map((calendar) => ({
-      key: `calendar:${calendar.id}`,
-      kind: 'calendar',
-      id: calendar.id,
-      label: calendar.name,
-      initial: 'F',
-      avatar: null,
-      color: FAMILY_COLOR,
-      chosen: calendar.id === draft.calendarId,
-      owner: false,
-    }));
+  const writable = calendars.filter((calendar) => calendar.canWrite);
+  const memberOf = (calendar: CalendarSource) => members.find((m) => m.id === calendar.memberId);
+  // A member's first writable calendar is their chip; any more of theirs get chips of their own,
+  // so each of a member's calendars can still be chosen.
+  const shared: WhoChoice[] = writable
+    .filter((calendar) => {
+      const member = memberOf(calendar);
+      return !member || writable.find((other) => other.memberId === member.id) !== calendar;
+    })
+    .map((calendar) => {
+      const member = memberOf(calendar);
+      return {
+        key: `calendar:${calendar.id}`,
+        kind: 'calendar',
+        id: calendar.id,
+        label: calendar.name,
+        initial: member?.initial ?? 'F',
+        avatar: null,
+        color: member?.color ?? FAMILY_COLOR,
+        chosen: calendar.id === draft.calendarId,
+        owner: false,
+      };
+    });
   return [...people, ...shared];
 }
 
@@ -465,7 +476,10 @@ export function toggleWho(
   const calendarOf = (memberId: string) => writable.find((calendar) => calendar.memberId === memberId);
   const keep = { calendarId: draft.calendarId, people: draft.people };
   if (choice.kind === 'calendar') {
-    return fixed || choice.chosen ? keep : { calendarId: choice.id, people: [] };
+    if (fixed || choice.chosen) return keep;
+    // A member's other calendar keeps whoever else is named; a shared one takes it for everyone.
+    const holder = calendars.find((calendar) => calendar.id === choice.id)?.memberId ?? null;
+    return { calendarId: choice.id, people: holder ? draft.people.filter((id) => id !== holder) : [] };
   }
   if (!choice.chosen) {
     const theirs = calendarOf(choice.id);

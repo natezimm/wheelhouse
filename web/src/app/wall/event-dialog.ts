@@ -271,7 +271,9 @@ import { TouchKeyboard } from '../shared/touch-keyboard';
         </div>
       </form>
       @if (typing(); as field) {
-        <app-touch-keyboard class="keyboard" [target]="field" (done)="stopTyping()" />
+        @defer (on immediate) {
+          <app-touch-keyboard class="keyboard" [target]="field" (done)="stopTyping()" />
+        }
       }
       </section>
     }

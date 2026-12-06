@@ -296,6 +296,16 @@ describe('event drafts', () => {
       ]);
     });
 
+    it('gives a member’s second calendar a chip of its own, which keeps whoever else is named', () => {
+      const calendars = [...marloweCalendars, { id: 'c6', name: 'Ben’s work', memberId: 'm1', canWrite: true }];
+      const d = draft('c3', ['m2']);
+      const work = whoChoices(d, calendars, members).find((c) => c.key === 'calendar:c6')!;
+      expect(work).toMatchObject({ label: 'Ben’s work', chosen: false, color: members.find((m) => m.id === 'm1')!.color });
+      expect(whoChoices(d, calendars, members).some((c) => c.key === 'calendar:c1')).toBe(false);
+      expect(toggleWho(d, work, calendars)).toEqual({ calendarId: 'c6', people: ['m2'] });
+      expect(whoChoices({ ...d, calendarId: 'c6' }, calendars, members).find((c) => c.key === 'member:m1')).toMatchObject({ chosen: true, owner: true });
+    });
+
     it('moves a family event to the first person tapped, and names the next ones', () => {
       const family = draft('c4');
       expect(tap(family, 'member:m3')).toEqual({ calendarId: 'c3', people: [] });
