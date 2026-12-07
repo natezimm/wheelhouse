@@ -203,7 +203,7 @@ export interface GridMore {
                       }
                     }
                   } @else if (block.short) {
-                    <span class="time">{{ block.time }}</span>
+                    <span class="time">{{ block.time }}@if (block.weather; as weather) {<app-weather-icon class="wx" [icon]="weather.icon" />}</span>
                     <span class="title" [class.clamp]="block.narrow" [style.--lines]="block.lines">{{ block.title }}</span>
                   } @else {
                     <span class="top">
