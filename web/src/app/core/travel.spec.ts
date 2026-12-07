@@ -42,6 +42,18 @@ describe('TravelStore', () => {
     http.expectNone(() => true);
   });
 
+  it('asks nothing while an edit to the event is still saving, then asks for the saved event', async () => {
+    const moved = { ...soccer, startsAt: '2026-10-12T22:00:00Z', endsAt: '2026-10-12T23:30:00Z' };
+    expect(travel.forEvent({ ...moved, pending: true }, now)).toBeNull();
+    await settle();
+    http.expectNone(() => true);
+
+    travel.forEvent(moved, now);
+    await settle();
+    http.expectOne(`/api/travel/${ID}`).flush({ minutes: 25, leaveBy: '2026-10-12T21:35:00Z' });
+    expect(travel.forEvent(moved, now)?.leaveBy).toBe('2026-10-12T21:35:00Z');
+  });
+
   it('stops asking once the instance says travel times are off', async () => {
     travel.forEvent(soccer, now);
     await settle();

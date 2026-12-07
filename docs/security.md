@@ -87,7 +87,7 @@ When a family instance turns on travel times (`WHEELHOUSE_TRAVEL_ENABLED`, [ADR 
 - **Who may ask.** Anyone signed in to the family, a paired wall included, through `GET /api/travel/{eventId}`, which reads only the family's own events through its query filter. It answers 404 while travel times are off, and no content to a display asking about a private event.
 - **What is sent.** The family's weather place, rounded to about a kilometre, the event's place as typed, which Google Calendar already holds, and a departure time. No title, no people, no notes, no home address. Logs name only an error's type and status, never a place.
 - **Signing in.** As the VM's service account, with an access token from the metadata server, kept in memory until a minute before it expires. No key is stored. Anything that can run code on the VM can ask for the same token, as for Anthropic.
-- **Cost.** At most `Travel:DailyRoutes` (300) routes a UTC day for the whole instance, answers shared for 30 minutes, failures remembered for two, inside Google's free 10,000 routes a month. A budget alert or quota cap on the project is the outer limit.
+- **Cost.** At most `Travel:DailyRoutes` (160) routes a UTC day for the whole instance, answers shared for 30 minutes, failures remembered for two, so a 31-day month stays inside the free 5,000 traffic-aware (Compute Routes Pro) routes. A budget alert or quota cap on the project is the outer limit.
 
 ## Google tokens
 

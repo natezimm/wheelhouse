@@ -41,7 +41,8 @@ export class TravelStore {
 
   /** When to leave for the event, once known; null when there is nothing to say. Asks for it as needed. */
   forEvent(event: CalendarEvent, now: number = Date.now()): Travel | null {
-    if (this.off || event.allDay || event.hidden || !event.location?.trim() || !event.startsAt || !GUID.test(event.id)) {
+    // A pending edit's start and place are not the server's yet, so its answer would be for the old event.
+    if (this.off || event.pending || event.allDay || event.hidden || !event.location?.trim() || !event.startsAt || !GUID.test(event.id)) {
       return null;
     }
     const start = Date.parse(event.startsAt);

@@ -14,7 +14,8 @@ public sealed class TravelOptions
     public bool Enabled { get; set; }
 
     /// <summary>The most routes the instance asks Google for in a UTC day, well inside its free monthly allowance.</summary>
-    public int DailyRoutes { get; set; } = 300;
+    // Traffic-aware routes are billed as Compute Routes Pro, free up to 5,000 a month: 160 a day stays under it in a 31-day month.
+    public int DailyRoutes { get; set; } = 160;
 }
 
 /// <summary>When to leave for an event: the drive's minutes and the time to set off, rounded down to five minutes.</summary>

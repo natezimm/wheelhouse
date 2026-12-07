@@ -109,7 +109,7 @@ To turn them off at once, set `WHEELHOUSE_AI_ENABLED=false` and restart the API.
 1. Turn on the API: `gcloud services enable routes.googleapis.com`.
 2. Let the VM's service account use the project's services, so the calls can be billed to the project: `gcloud projects add-iam-policy-binding "$(gcloud config get-value project)" --member="serviceAccount:<the VM's service account email>" --role=roles/serviceusage.serviceUsageConsumer`.
 3. Check the VM's access scopes include `cloud-platform`: `curl -s -H 'Metadata-Flavor: Google' http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/scopes` on the VM. If it does not list `https://www.googleapis.com/auth/cloud-platform`, stop the VM, then `gcloud compute instances set-service-account <vm> --zone <zone> --service-account <the same email> --scopes cloud-platform`, and start it again.
-4. Optional but sensible: in the console under **Google Maps Platform → Quotas**, cap Compute Routes at 400 a day, so a bug can never pass the free 10,000 a month.
+4. Optional but sensible: in the console under **Google Maps Platform → Quotas**, cap Compute Routes at 160 a day, so a bug can never pass the free 5,000 traffic-aware routes a month.
 
 Then set `WHEELHOUSE_TRAVEL_ENABLED=true` in the family instance's `.env` and `wh up -d api`. To check, open an event with a place in the next week: its details say "Leave by". If they do not, `wh logs api | grep "routes could not"` names the error's type and status (403 usually means step 1, 2 or 3 is missing).
 
