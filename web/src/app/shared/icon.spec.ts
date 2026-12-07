@@ -4,8 +4,8 @@ import { Icon, IconName } from './icon';
 
 describe('Icon', () => {
   const names: IconName[] = [
-    'alert', 'bell', 'calendar', 'calendar-empty', 'chevron-left', 'chevron-right', 'chevron-up', 'clock', 'close',
-    'expand', 'hourglass', 'lock', 'minus', 'notes', 'place', 'plus', 'refresh', 'repeat', 'search', 'settings', 'sparkle',
+    'alert', 'backspace', 'bell', 'calendar', 'calendar-empty', 'chevron-left', 'chevron-right', 'chevron-up', 'clock', 'close',
+    'expand', 'hourglass', 'keyboard', 'lock', 'minus', 'notes', 'place', 'plus', 'refresh', 'repeat', 'search', 'settings', 'shift', 'sparkle',
   ];
 
   function draw(name: IconName, size?: 'sm' | 'lg') {

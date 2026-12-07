@@ -1,6 +1,6 @@
 import { marloweCalendars, allDay, timed } from '../testing/calendar';
 import { marlowes } from '../testing/marlowes';
-import { clockLabel, copyOf, draftOf, fromDescription, endAt, moveDays, moveEnd, moveStart, movedTo, newDraft, onDayOf, peopleChoices, problemWith, remindChoices, remindText, requestOf, resizedTo, revise, startAt, togglePerson, writableCalendars } from './event-draft';
+import { clockLabel, copyOf, draftOf, fromDescription, endAt, moveDays, moveEnd, moveStart, movedTo, newDraft, onDayOf, peopleChoices, problemWith, remindChoices, remindText, requestOf, resizedTo, revise, startAt, togglePerson, writableCalendars, whoChoices, toggleWho, usualEvents, fromUsual } from './event-draft';
 
 describe('event drafts', () => {
   const zone = 'America/New_York';
@@ -277,6 +277,81 @@ describe('event drafts', () => {
 
       expect(draft.calendarId).toBe('nora');
       expect(draft.people).toEqual(['m1']);
+    });
+  });
+
+  describe('the Who row', () => {
+    const members = marlowes.members;
+    const draft = (calendarId: string, people: string[] = []) => ({ ...newDraft('2026-10-12', calendarId, zone, new Date('2026-10-12T13:00:00Z')), people });
+    const chip = (d: ReturnType<typeof draft>, key: string) => whoChoices(d, marloweCalendars, members).find((c) => c.key === key)!;
+    const tap = (d: ReturnType<typeof draft>, key: string, fixed = false) => toggleWho(d, chip(d, key), marloweCalendars, fixed);
+
+    it('lists the members, then the calendars that are no one’s, marking the owner and who is named', () => {
+      const choices = whoChoices(draft('c3', ['m1']), marloweCalendars, members);
+      expect(choices.map((c) => [c.label, c.chosen, c.owner])).toEqual([
+        ['Ben', true, false],
+        ['Tess', false, false],
+        ['Milo', true, true],
+        ['Family', false, false],
+      ]);
+    });
+
+    it('gives a member’s second calendar a chip of its own, which keeps whoever else is named', () => {
+      const calendars = [...marloweCalendars, { id: 'c6', name: 'Ben’s work', memberId: 'm1', canWrite: true }];
+      const d = draft('c3', ['m2']);
+      const work = whoChoices(d, calendars, members).find((c) => c.key === 'calendar:c6')!;
+      expect(work).toMatchObject({ label: 'Ben’s work', chosen: false, color: members.find((m) => m.id === 'm1')!.color });
+      expect(whoChoices(d, calendars, members).some((c) => c.key === 'calendar:c1')).toBe(false);
+      expect(toggleWho(d, work, calendars)).toEqual({ calendarId: 'c6', people: ['m2'] });
+      expect(whoChoices({ ...d, calendarId: 'c6' }, calendars, members).find((c) => c.key === 'member:m1')).toMatchObject({ chosen: true, owner: true });
+    });
+
+    it('moves a family event to the first person tapped, and names the next ones', () => {
+      const family = draft('c4');
+      expect(tap(family, 'member:m3')).toEqual({ calendarId: 'c3', people: [] });
+      const milo = { ...family, calendarId: 'c3' };
+      expect(tap(milo, 'member:m1')).toEqual({ calendarId: 'c3', people: ['m1'] });
+    });
+
+    it('hands the event to the next person named when its owner is tapped off, or back to the family', () => {
+      expect(tap(draft('c3', ['m2']), 'member:m3')).toEqual({ calendarId: 'c2', people: [] });
+      expect(tap(draft('c3'), 'member:m3')).toEqual({ calendarId: 'c4', people: [] });
+      expect(tap(draft('c3', ['m1']), 'member:m1')).toEqual({ calendarId: 'c3', people: [] });
+    });
+
+    it('gives the event to everyone from the family chip', () => {
+      expect(tap(draft('c3', ['m1']), 'calendar:c4')).toEqual({ calendarId: 'c4', people: [] });
+    });
+
+    it('keeps one event of a series in its calendar, changing only who is named', () => {
+      expect(tap(draft('c3'), 'member:m3', true)).toEqual({ calendarId: 'c3', people: [] });
+      expect(tap(draft('c3'), 'calendar:c4', true)).toEqual({ calendarId: 'c3', people: [] });
+      expect(tap(draft('c4'), 'member:m1', true)).toEqual({ calendarId: 'c4', people: ['m1'] });
+    });
+  });
+
+  describe('usual events', () => {
+    const writable = new Set(marloweCalendars.map((c) => c.id));
+
+    it('puts repeated titles first, by how often, with what the latest one had', () => {
+      const events = [
+        timed('Soccer practice', 'm3', '2026-10-12T21:30:00Z', '2026-10-12T22:45:00Z', 'Field 2'),
+        timed('Dentist', 'm1', '2026-10-13T14:00:00Z', '2026-10-13T15:00:00Z'),
+        { ...timed('soccer practice', 'm3', '2026-10-14T21:30:00Z', '2026-10-14T23:00:00Z', 'Field 4'), memberIds: ['m1'] },
+        { ...timed('Busy', 'm2', '2026-10-14T21:30:00Z', '2026-10-14T23:00:00Z'), hidden: true },
+      ];
+      expect(usualEvents(events, writable)).toEqual([
+        { title: 'soccer practice', location: 'Field 4', calendarId: 'c3', people: ['m1'], minutes: 90 },
+        { title: 'Dentist', location: '', calendarId: 'c1', people: [], minutes: 60 },
+      ]);
+      expect(usualEvents(events, new Set(['c1']))).toEqual([expect.objectContaining({ title: 'Dentist' })]);
+    });
+
+    it('starts a new event like a usual one, keeping its start and taking its length', () => {
+      const d = newDraft('2026-10-15', 'c4', zone, new Date('2026-10-12T13:00:00Z'), '16:00');
+      expect(fromUsual(d, { title: 'Swim', location: 'Pool', calendarId: 'c3', people: ['m2'], minutes: 45 })).toMatchObject({
+        title: 'Swim', location: 'Pool', calendarId: 'c3', people: ['m2'], startTime: '16:00', endDate: '2026-10-15', endTime: '16:45',
+      });
     });
   });
 });

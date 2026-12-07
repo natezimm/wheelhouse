@@ -145,7 +145,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
       </main>
 
       @if (editing(); as open) {
-        <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
+        <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" [wall]="true" (closed)="editing.set(null)" />
       }
       @if (glancing()) {
         <app-wall-glance animate.leave="overlay-out overlay-whole" [dim]="night()" (woken)="wake()" />
