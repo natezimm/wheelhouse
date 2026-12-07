@@ -71,7 +71,8 @@ const SHAPES: readonly (readonly number[])[] = [[100, 72], [86], [100], [64, 100
     .time {
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
-      width: 58px;
+      width: 62px;
+      white-space: nowrap;
       font-size: var(--text-sm);
       font-weight: 700;
       color: var(--chip-quiet);

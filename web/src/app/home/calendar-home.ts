@@ -250,10 +250,15 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
     }
 
     @if (editing(); as open) {
+      <!-- Each editor is its own chunk, fetched the first time it opens, so the first visit loads no slower. -->
       @if (open.wide) {
-        <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" [describe]="true" (closed)="editing.set(null)" />
+        @defer (on immediate) {
+          <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" [describe]="true" (closed)="editing.set(null)" />
+        }
       } @else {
-        <app-event-sheet animate.enter="overlay-in overlay-whole" animate.leave="overlay-out overlay-whole" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
+        @defer (on immediate) {
+          <app-event-sheet animate.enter="overlay-in overlay-whole" animate.leave="overlay-out overlay-whole" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
+        }
       }
     }
   `,

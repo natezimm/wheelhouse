@@ -122,7 +122,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
               />
             }
             @case ('week') {
-              <app-week-view animate.enter="view-in"
+              <app-week-view animate.enter="view-in" [rolling]="true"
                 [focus]="focus()"
                 layout="wall"
                 [selected]="selected()"
@@ -145,7 +145,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
       </main>
 
       @if (editing(); as open) {
-        <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
+        <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" [wall]="true" (closed)="editing.set(null)" />
       }
       @if (glancing()) {
         <app-wall-glance animate.leave="overlay-out overlay-whole" [dim]="night()" (woken)="wake()" />
@@ -402,7 +402,7 @@ export class WallShell {
   protected readonly period = computed(() => {
     const family = this.family.family();
     const today = this.today();
-    return family && today ? periodOf(this.view(), this.focus() ?? today, today, family.weekStartsOn) : null;
+    return family && today ? periodOf(this.view(), this.focus() ?? today, today, family.weekStartsOn, true) : null;
   });
 
   /** Whether today at a glance covers the calendar. */
