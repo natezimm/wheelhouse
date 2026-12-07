@@ -91,7 +91,8 @@ describe('event screens', () => {
       await settle();
       const dialog = page.querySelector<HTMLElement>('app-event-dialog form')!;
       expect(dialog.querySelector('h1')?.textContent).toBe('New event');
-      expect(document.activeElement).toBe(dialog.querySelector('#event-title'));
+      // The wall has no keyboard, so nothing takes it at the start; the title waits for a tap.
+      expect(document.activeElement).not.toBe(dialog.querySelector('#event-title'));
       type(dialog.querySelector('#event-title')!, 'Parent & tot swim');
       button(dialog, 'Start later').click();
       button(dialog, 'Start later').click();
@@ -235,17 +236,26 @@ describe('event screens', () => {
 
       await edit(page, settle, 'Wednesday, October 14');
       const dialog = page.querySelector<HTMLElement>('app-event-dialog form')!;
-      const tess = () => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.chip')).find((chip) => chip.textContent?.trim().endsWith('Tess'))!;
+      const chip = (name: string) => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.chip')).find((chip) => chip.textContent?.trim().endsWith(name))!;
+      const tess = () => chip('Tess');
       expect(button(dialog, 'This event').getAttribute('aria-pressed')).toBe('true');
       expect(button(dialog, 'Weekly')).toBeUndefined();
-      expect(tess().disabled).toBe(true);
+      // One event keeps its series' calendar: the owner and the family's calendar cannot change, though others can be named.
+      expect(chip('Milo').disabled).toBe(true);
+      expect(chip('Family').disabled).toBe(true);
+      expect(tess().disabled).toBe(false);
 
       button(dialog, 'A day later').click();
       button(dialog, 'All events').click();
       await settle();
       expect(button(dialog, 'A day later').disabled).toBe(true);
       expect(dialog.querySelector('app-date-field .face')?.textContent?.trim()).toBe('Wed, Oct 14');
+      // Naming Tess, then taking Milo off, hands the series to Tess's calendar.
       tess().click();
+      await settle();
+      chip('Milo').click();
+      await settle();
+      expect(chip('Tess').classList.contains('owner')).toBe(true);
       button(dialog, 'Start later').click();
       button(dialog, 'Save changes').click();
 
@@ -286,7 +296,10 @@ describe('event screens', () => {
       await settle();
       expect(button(dialog, 'A day later').disabled).toBe(false);
       button(dialog, 'A day later').click();
-      Array.from(dialog.querySelectorAll<HTMLButtonElement>('.chip')).find((chip) => chip.textContent?.trim().endsWith('Tess'))!.click();
+      const chip = (name: string) => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.chip')).find((chip) => chip.textContent?.trim().endsWith(name))!;
+      chip('Tess').click();
+      await settle();
+      chip('Milo').click();
       await settle();
       button(dialog, 'Save changes').click();
 

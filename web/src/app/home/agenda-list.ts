@@ -213,10 +213,12 @@ const TOMORROW_ROWS = 3;
       gap: var(--space-4);
     }
 
+    /* Wide enough for "12:45 pm" on one line in every look's type. */
     .when {
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
-      width: 62px;
+      width: 70px;
+      white-space: nowrap;
       padding-top: var(--space-6);
       display: flex;
       flex-direction: column;
@@ -282,7 +284,7 @@ const TOMORROW_ROWS = 3;
     }
 
     .now .time {
-      width: 62px;
+      width: 70px;
       flex-shrink: 0;
       font-size: var(--text-sm);
       font-weight: 700;

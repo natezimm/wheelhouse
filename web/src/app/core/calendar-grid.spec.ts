@@ -1,5 +1,5 @@
 import { allDay, timed } from '../testing/calendar';
-import { arrange, compactTime, dayBars, hourLabel, hourRange, inAllDayLane, monthWeek, timedSegments } from './calendar-grid';
+import { arrange, compactTime, dayBars, endsBefore, hourLabel, hourRange, inAllDayLane, monthWeek, timedSegments } from './calendar-grid';
 import { daysBetween } from './days';
 
 describe('calendar grid', () => {
@@ -78,9 +78,9 @@ describe('calendar grid', () => {
     const { placed, more } = arrange(
       segmentsOf(at('A', day, '15:00', '16:00'), at('B', day, '15:00', '16:00'), at('C', day, '15:00', '16:00'), at('D', day, '15:30', '17:00')).get(day)!,
     );
-    expect(placed.map((p) => [p.event.title, p.lane, p.lanes])).toEqual([
-      ['A', 0, 3],
-      ['B', 1, 3],
+    expect(placed.map((p) => [p.event.title, p.lane, p.lanes, p.folded])).toEqual([
+      ['A', 0, 3, true],
+      ['B', 1, 3, true],
     ]);
     expect(more).toEqual([expect.objectContaining({ day, lane: 2, lanes: 3, start: 15 * 60, end: 17 * 60, room: 7 * 60 })]);
     expect(more[0].events.map((e) => e.title)).toEqual(['C', 'D']);
@@ -215,5 +215,14 @@ describe('calendar grid', () => {
 
   it('writes a month line\'s times as every screen does', () => {
     expect(['9:00 AM', '3:30 PM', '12:00 PM', '10:00 AM'].map(compactTime)).toEqual(['9 am', '3:30 pm', '12 pm', '10 am']);
+  });
+
+  it('calls a timed event over once it ends, and an all-day one once its last day is past', () => {
+    const swim = at('Swim', '2026-10-22', '15:00', '16:00');
+    expect(endsBefore(swim, '2026-10-22', zone, new Date('2026-10-22T15:59:00-04:00'))).toBe(false);
+    expect(endsBefore(swim, '2026-10-22', zone, new Date('2026-10-22T16:00:00-04:00'))).toBe(true);
+    const fair = allDay('Fair', 'm1', '2026-10-21', '2026-10-23');
+    expect(endsBefore(fair, '2026-10-22', zone, new Date())).toBe(false);
+    expect(endsBefore(fair, '2026-10-23', zone, new Date())).toBe(true);
   });
 });

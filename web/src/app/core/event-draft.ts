@@ -394,6 +394,170 @@ export function togglePerson(draft: EventDraft, id: string): string[] {
   return draft.people.includes(id) ? draft.people.filter((person) => person !== id) : [...draft.people, id];
 }
 
+/**
+ * One chip of the editors' Who row, which chooses the people and the calendar together: a member,
+ * whose own calendar the event goes in when they are the first one chosen, or a calendar that is
+ * no one's (the family's), which takes the event for everyone.
+ */
+export interface WhoChoice {
+  key: string;
+  kind: 'member' | 'calendar';
+  /** The member's id, or the calendar's. */
+  id: string;
+  label: string;
+  initial: string;
+  avatar: string | null;
+  color: string;
+  chosen: boolean;
+  /** The member whose calendar holds the event. */
+  owner: boolean;
+}
+
+/**
+ * The Who row: every member, then each writable calendar that is no one's, and a member's second
+ * or later writable calendar. A member is chosen when the event is in their calendar or names
+ * them; a calendar when the event is in it.
+ */
+export function whoChoices(draft: EventDraft, calendars: readonly CalendarSource[], members: readonly Member[]): WhoChoice[] {
+  const owner = calendars.find((calendar) => calendar.id === draft.calendarId)?.memberId ?? null;
+  const people: WhoChoice[] = members.map((member) => ({
+    key: `member:${member.id}`,
+    kind: 'member',
+    id: member.id,
+    label: member.displayName,
+    initial: member.initial,
+    avatar: member.avatar ?? null,
+    color: member.color,
+    chosen: member.id === owner || draft.people.includes(member.id),
+    owner: member.id === owner,
+  }));
+  const writable = calendars.filter((calendar) => calendar.canWrite);
+  const memberOf = (calendar: CalendarSource) => members.find((m) => m.id === calendar.memberId);
+  // A member's first writable calendar is their chip; any more of theirs get chips of their own,
+  // so each of a member's calendars can still be chosen.
+  const shared: WhoChoice[] = writable
+    .filter((calendar) => {
+      const member = memberOf(calendar);
+      return !member || writable.find((other) => other.memberId === member.id) !== calendar;
+    })
+    .map((calendar) => {
+      const member = memberOf(calendar);
+      return {
+        key: `calendar:${calendar.id}`,
+        kind: 'calendar',
+        id: calendar.id,
+        label: calendar.name,
+        initial: member?.initial ?? 'F',
+        avatar: null,
+        color: member?.color ?? FAMILY_COLOR,
+        chosen: calendar.id === draft.calendarId,
+        owner: false,
+      };
+    });
+  return [...people, ...shared];
+}
+
+/**
+ * The calendar and people after tapping a Who chip. A member not yet chosen joins the event: an
+ * event in a shared calendar with no one named moves to their calendar, otherwise they are named
+ * on it. A chosen member leaves it: the owner hands the event to the next person named who has a
+ * calendar, or to the first shared calendar. A shared calendar takes the event for everyone.
+ * <code>fixed</code> keeps the calendar as it is (one event of a series), so only names change.
+ */
+export function toggleWho(
+  draft: EventDraft,
+  choice: WhoChoice,
+  calendars: readonly CalendarSource[],
+  fixed = false,
+): Pick<EventDraft, 'calendarId' | 'people'> {
+  const writable = calendars.filter((calendar) => calendar.canWrite);
+  const current = calendars.find((calendar) => calendar.id === draft.calendarId);
+  const owner = current?.memberId ?? null;
+  const calendarOf = (memberId: string) => writable.find((calendar) => calendar.memberId === memberId);
+  const keep = { calendarId: draft.calendarId, people: draft.people };
+  if (choice.kind === 'calendar') {
+    if (fixed || choice.chosen) return keep;
+    // A member's other calendar keeps whoever else is named; a shared one takes it for everyone.
+    const holder = calendars.find((calendar) => calendar.id === choice.id)?.memberId ?? null;
+    return { calendarId: choice.id, people: holder ? draft.people.filter((id) => id !== holder) : [] };
+  }
+  if (!choice.chosen) {
+    const theirs = calendarOf(choice.id);
+    if (!fixed && owner === null && draft.people.length === 0 && theirs) {
+      return { calendarId: theirs.id, people: [] };
+    }
+    return { calendarId: draft.calendarId, people: [...draft.people, choice.id] };
+  }
+  if (!choice.owner) {
+    return { calendarId: draft.calendarId, people: draft.people.filter((person) => person !== choice.id) };
+  }
+  if (fixed) {
+    return keep;
+  }
+  const next = draft.people.find((person) => calendarOf(person));
+  if (next) {
+    return { calendarId: calendarOf(next)!.id, people: draft.people.filter((person) => person !== next) };
+  }
+  const shared = writable.find((calendar) => calendar.memberId === null);
+  return shared ? { calendarId: shared.id, people: draft.people } : keep;
+}
+
+/** A title the family uses often, with what its latest event had, for starting a new one like it. */
+export interface UsualEvent {
+  title: string;
+  location: string;
+  calendarId: string;
+  people: string[];
+  /** How long its latest event was, in minutes; null for an all-day one. */
+  minutes: number | null;
+}
+
+/**
+ * The titles the family uses most among <code>events</code>, at most <code>limit</code>: repeated
+ * ones first, by how often, then by how recently, each with its latest event's place, calendar and
+ * people. Events seen only as busy are left out, and so is a calendar that takes no changes.
+ */
+export function usualEvents(events: readonly CalendarEvent[], writable: ReadonlySet<string>, limit = 6): UsualEvent[] {
+  const byTitle = new Map<string, { count: number; latest: CalendarEvent; at: number }>();
+  for (const event of events) {
+    const title = event.title.trim();
+    if (!title || event.hidden || event.pending || !writable.has(event.calendarId)) continue;
+    const at = Date.parse(event.startsAt ?? `${event.startDate}T00:00:00Z`);
+    const key = title.toLowerCase();
+    const seen = byTitle.get(key);
+    if (!seen) {
+      byTitle.set(key, { count: 1, latest: event, at });
+    } else {
+      seen.count++;
+      if (at > seen.at) {
+        seen.latest = event;
+        seen.at = at;
+      }
+    }
+  }
+  return [...byTitle.values()]
+    .sort((a, b) => b.count - a.count || b.at - a.at)
+    .slice(0, limit)
+    .map(({ latest }) => ({
+      title: latest.title.trim(),
+      location: latest.location ?? '',
+      calendarId: latest.calendarId,
+      people: latest.memberIds ?? [],
+      minutes: latest.allDay || !latest.startsAt || !latest.endsAt ? null : Math.round((Date.parse(latest.endsAt) - Date.parse(latest.startsAt)) / 60_000),
+    }));
+}
+
+/**
+ * A new event's draft started from a usual one: its title, place, calendar and people, and for a
+ * timed event its length from the draft's start. Days, times and anything else stay as they were.
+ */
+export function fromUsual(draft: EventDraft, usual: UsualEvent): EventDraft {
+  const next = { ...draft, title: usual.title, location: usual.location, calendarId: usual.calendarId, people: [...usual.people] };
+  if (usual.minutes === null || draft.allDay) return next;
+  const [endDate, endTime] = split(startOf(draft) + Math.max(STEP_MINUTES, usual.minutes));
+  return { ...next, endDate, endTime };
+}
+
 function startOf(draft: EventDraft): number {
   return minutesOf(draft.startDate, draft.startTime);
 }

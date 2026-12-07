@@ -55,20 +55,25 @@ async function stub(page) {
   await page.route('**/hubs/**', (route) => route.fulfill({ status: 503, body: 'Offline' }));
 }
 
-test('a wide Week day puts three overlapping events side by side, a narrow one folds the third into a stack', async ({ page }, testInfo) => {
+test('the wall keeps two overlapping events side by side, and folds more into a finger-wide stack beside one', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'wall', 'The phone lists Week as rows.');
   await stub(page);
   await page.goto('/wall');
 
+  // Three at once on Monday and four on Wednesday: one event in full, the rest behind a "+N".
   const week = page.locator('app-week-view');
-  for (const title of ['Dentist', 'Call', 'Piano', 'Chess', 'Errands']) {
+  for (const title of ['Call', 'Chess']) {
     await expect(week.locator('.event', { hasText: title })).toBeVisible();
   }
-  // Four at once still fold: two shown and a "+2" stack beside them.
-  await expect(week.locator('.more')).toHaveCount(1);
-  await expect(week.locator('.more')).toHaveText('+2');
-  const widths = await week.locator('.event', { hasText: /Dentist|Call|Piano/ }).evaluateAll((all) => all.map((e) => e.getBoundingClientRect().width));
-  expect(widths).toHaveLength(3);
+  await expect(week.locator('.event', { hasText: /Dentist|Piano|Review|Errands|Snack/ })).toHaveCount(0);
+  await expect(week.locator('.more')).toHaveText(['+2', '+3']);
+
+  // The event keeps a title readable across the room, and the stack still takes a finger.
+  const event = await week.locator('.event', { hasText: 'Call' }).boundingBox();
+  const stack = await week.locator('.more').first().boundingBox();
+  expect(event.width).toBeGreaterThanOrEqual(120);
+  expect(stack.width).toBeGreaterThanOrEqual(56);
+  expect(event.x + event.width).toBeLessThanOrEqual(stack.x);
   await page.screenshot({ path: testInfo.outputPath('wall-week.png') });
 
   // A smaller desktop window keeps two side by side.
