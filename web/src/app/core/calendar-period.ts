@@ -26,7 +26,18 @@ export interface Period {
   isCurrent: boolean;
 }
 
-export function periodOf(view: CalendarView, day: Day, today: Day, weekStartsOn: 'Sunday' | 'Monday'): Period {
+/**
+ * The first day of the week that holds <code>day</code>: on the family's first weekday, or, rolling,
+ * on today's weekday, so the current week is today and the six days after it and the weeks before
+ * and after line up with it.
+ */
+export function weekStart(day: Day, today: Day, weekStartsOn: 'Sunday' | 'Monday', rolling = false): Day {
+  if (!rolling) return startOfWeek(day, weekStartsOn);
+  const days = Math.round((Date.parse(day) - Date.parse(today)) / 86_400_000);
+  return addDays(today, Math.floor(days / 7) * 7);
+}
+
+export function periodOf(view: CalendarView, day: Day, today: Day, weekStartsOn: 'Sunday' | 'Monday', rolling = false): Period {
   if (view === 'day') {
     const title = formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' });
     return {
@@ -40,7 +51,7 @@ export function periodOf(view: CalendarView, day: Day, today: Day, weekStartsOn:
     };
   }
   if (view === 'week') {
-    const start = startOfWeek(day, weekStartsOn);
+    const start = weekStart(day, today, weekStartsOn, rolling);
     const last = addDays(start, 6);
     const { title, year } = weekTitle(start, last);
     return { start, end: addDays(start, 7), title, brief: abbreviated(title), year, unit: 'week', isCurrent: start <= today && today <= last };
