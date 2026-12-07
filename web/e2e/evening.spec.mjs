@@ -35,7 +35,9 @@ async function lateFriday(page) {
             ? family
             : path === '/api/calendar'
               ? { calendars, events, changeNumber: 1, needsReconnect: false }
-              : {},
+              : path === '/api/calendar/countdowns'
+                ? []
+                : {},
     });
   });
   await page.route('**/health', (route) => route.fulfill({ status: 200, body: 'Healthy' }));
