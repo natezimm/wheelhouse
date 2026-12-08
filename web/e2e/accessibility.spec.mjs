@@ -177,6 +177,10 @@ for (const look of looks) {
     await expect(page.getByRole('dialog', { name: 'Edit event' })).toBeVisible();
     await check('wall editor', DIALOG);
     const editor = page.getByRole('dialog', { name: 'Edit event' });
+    await editor.getByLabel('LOCATION').click();
+    await expect(editor.getByRole('group', { name: 'On-screen keyboard' })).toBeVisible();
+    await check('wall editor keyboard', DIALOG);
+    await editor.getByRole('button', { name: 'Done', exact: true }).click();
     await editor.getByRole('button', { name: /^Day, / }).click();
     await expect(page.getByRole('grid')).toBeVisible();
     await check('wall editor calendar', 'app-date-field [role=dialog]');
@@ -225,6 +229,10 @@ for (const look of looks) {
     await ask.getByRole('button', { name: 'Ask', exact: true }).click();
     await expect(ask.getByRole('status')).toHaveText('Everyone is free 1–3 pm on Tuesday.');
     await check('desktop ask answer', DIALOG);
+    // Its free times drawn on the grid, with their Add event here and the note that clears them.
+    await ask.getByRole('button', { name: 'Show on calendar' }).click();
+    await expect(page.locator('app-hour-grid .free')).not.toHaveCount(0);
+    await check('desktop free times', 'app-calendar-home .card');
 
     expect(found, found.join('\n')).toEqual([]);
   });

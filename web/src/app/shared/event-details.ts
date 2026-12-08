@@ -10,6 +10,7 @@ import { AvatarFace } from './avatar-face';
 import { Icon } from './icon';
 import { WeatherIcon } from './weather-icon';
 import { WeatherStore } from '../core/weather';
+import { TravelStore, leaveByText } from '../core/travel';
 
 /**
  * What an event is, before anyone changes it: whose it is, when, where, whether it repeats and
@@ -57,6 +58,12 @@ import { WeatherStore } from '../core/weather';
             <li class="weather">
               <app-weather-icon [icon]="weather.icon" />
               <span>{{ weather.text }}</span>
+            </li>
+          }
+          @if (event.travel; as travel) {
+            <li class="travel">
+              <app-icon name="car" size="lg" />
+              <span>{{ travel }}</span>
             </li>
           }
           <li>
@@ -465,6 +472,7 @@ export class EventDetails {
   private readonly calendar = inject(CalendarStore);
   private readonly family = inject(FamilyStore);
   private readonly forecast = inject(WeatherStore);
+  private readonly travel = inject(TravelStore);
 
   /** The event to show, by id; it follows the calendar as the event changes. */
   readonly eventId = input.required<string>();
@@ -513,6 +521,7 @@ export class EventDetails {
         : [{ key: 'family', color: FAMILY_COLOR, initial: 'F', avatar: null }],
       location: event.location,
       weather: this.forecast.noteFor(event, zone),
+      travel: this.travelLine(event, zone),
       repeats: event.recurring ? describeRule(event.recurrence, zone) : 'Does not repeat',
       notes: notesText(event.description),
       calendar: source?.name ?? 'Unknown',
@@ -528,6 +537,12 @@ export class EventDetails {
       ...whenOf(event, zone),
     };
   });
+
+  /** "Leave by 2:35 pm · about 25 min drive" for an event with a place still to come, once known. */
+  private travelLine(event: CalendarEvent, zone: string): string | null {
+    const travel = this.travel.forEvent(event);
+    return travel ? `${leaveByText(travel, zone)} · about ${travel.minutes} min drive` : null;
+  }
 
   constructor() {
     // An event that is gone (deleted here or in Google, or the calendar was reset because the

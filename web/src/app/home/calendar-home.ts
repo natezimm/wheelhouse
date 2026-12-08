@@ -5,6 +5,8 @@ import { CalendarView, VIEWS, periodOf, stepFrom } from '../core/calendar-period
 import { Clock } from '../core/clock';
 import { Day, addDays, dayIn, formatDay } from '../core/days';
 import { FamilyStore } from '../core/family';
+import { FreeTimes } from '../core/free-times';
+import type { AskAnswer, AskSlot } from '../core/ai';
 import { SessionStore } from '../core/session';
 import { ViewPreferences } from '../core/view-preferences';
 import { WeatherStore } from '../core/weather';
@@ -144,12 +146,21 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
               }
             }
           }
+          @if (freeNote(); as note) {
+            <div class="free-note" role="status">
+              <span>{{ note }}</span>
+              <button type="button" class="button" (click)="freeTimes.clear()">Done</button>
+            </div>
+          }
           <app-calendar-save-status class="toast" />
           @if (helping()) {
             <app-shortcut-help animate.enter="overlay-in" animate.leave="overlay-out" [ask]="session.canAsk()" (closed)="helping.set(false)" />
           }
           @if (selected(); as id) {
-            <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" [copy]="pickedCopy()" layout="desktop" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
+            <!-- Its own chunk, fetched the first time an event is opened, so a first visit loads less. -->
+            @defer (on immediate) {
+              <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" [copy]="pickedCopy()" layout="desktop" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
+            }
           }
         </section>
         @if (welcoming()) {
@@ -221,7 +232,10 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
 
     @if (!wide()) {
       @if (selected(); as id) {
-        <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" [copy]="pickedCopy()" layout="phone" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
+        <!-- Its own chunk, fetched the first time an event is opened, so a first visit loads less. -->
+            @defer (on immediate) {
+              <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" [copy]="pickedCopy()" layout="phone" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
+            }
       }
     }
 
@@ -240,6 +254,7 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
           (picked)="pick($event)"
           (openDay)="openAnswerDay($event)"
           (addAt)="addFromAnswer($event)"
+          (showFree)="showFreeTimes($event)"
           (searchInstead)="searchFromAnswer()"
         />
       }
@@ -250,10 +265,15 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
     }
 
     @if (editing(); as open) {
+      <!-- Each editor is its own chunk, fetched the first time it opens, so the first visit loads no slower. -->
       @if (open.wide) {
-        <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" [describe]="true" (closed)="editing.set(null)" />
+        @defer (on immediate) {
+          <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" [describe]="true" (closed)="editing.set(null)" />
+        }
       } @else {
-        <app-event-sheet animate.enter="overlay-in overlay-whole" animate.leave="overlay-out overlay-whole" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
+        @defer (on immediate) {
+          <app-event-sheet animate.enter="overlay-in overlay-whole" animate.leave="overlay-out overlay-whole" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
+        }
       }
     }
   `,
@@ -542,6 +562,24 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
       flex: 1;
     }
 
+    /* Free times from Ask are on the grid: say so, and offer to clear them. */
+    .free-note {
+      position: absolute;
+      left: var(--space-10);
+      bottom: var(--space-10);
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: var(--space-6);
+      padding: var(--space-3) var(--space-3) var(--space-3) var(--space-8);
+      border: var(--card-border);
+      border-radius: var(--pill);
+      background: var(--surface);
+      box-shadow: var(--drawer-shadow);
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+
     .card .toast {
       position: absolute;
       left: 50%;
@@ -560,6 +598,15 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
 })
 export class CalendarHome {
   protected readonly calendar = inject(CalendarStore);
+  protected readonly freeTimes = inject(FreeTimes);
+  /** "3 free times from Ask", while they are on the grid of the view shown. */
+  protected readonly freeNote = computed(() => {
+    const count = this.freeTimes.held();
+    if (!count || !this.wide() || this.view() === 'month') return null;
+    // Once the calendar changes they may not be free any more, so the grid drops them and says why.
+    if (this.freeTimes.stale()) return 'The calendar changed since you asked. Ask again for free times.';
+    return count === 1 ? '1 free time from Ask' : `${count} free times from Ask`;
+  });
   protected readonly family = inject(FamilyStore);
   protected readonly session = inject(SessionStore);
   protected readonly weather = inject(WeatherStore);
@@ -674,6 +721,8 @@ export class CalendarHome {
   });
 
   constructor() {
+    // Free times from Ask belong to this screen; Settings and back start without them.
+    inject(DestroyRef).onDestroy(() => this.freeTimes.clear());
     const follow = (change: MediaQueryListEvent) => this.wide.set(change.matches);
     this.media?.addEventListener('change', follow);
     inject(DestroyRef).onDestroy(() => this.media?.removeEventListener('change', follow));
@@ -795,6 +844,7 @@ export class CalendarHome {
   /** Ask instead, from Search with what was typed there, or from the rail or the A key. */
   protected askAbout(text: string): void {
     this.searching.set(false);
+    this.freeTimes.clear();
     this.asking.set({ text });
   }
 
@@ -809,6 +859,17 @@ export class CalendarHome {
   protected addFromAnswer({ day, time }: AskAddAt): void {
     this.asking.set(null);
     this.editing.set({ event: null, day, wide: this.wide(), at: time, deleting: false });
+  }
+
+  /** "Show on calendar" on an answer: its free times on the grid, on the day or week of the first. */
+  protected showFreeTimes(answer: AskAnswer): void {
+    const family = this.family.family();
+    const slots = answer.slots;
+    if (!family || !slots.length) return;
+    this.asking.set(null);
+    this.freeTimes.show(slots, answer.changeNumber);
+    this.focus.set(dayIn(family.timeZone, slots[0].start));
+    if (this.view() === 'month') this.choose('week');
   }
 
   /** "Search instead" when Ask could not help. */
@@ -828,6 +889,8 @@ export class CalendarHome {
 
   /** An empty half hour tapped on the grid starts a new event there. */
   protected addAt(slot: GridSlot): void {
+    // A new event from the grid, a free time's "Add event here" included, ends showing the free times.
+    this.freeTimes.clear();
     this.editing.set({ event: null, day: slot.day, wide: this.wide(), at: slot.time, deleting: false });
   }
 

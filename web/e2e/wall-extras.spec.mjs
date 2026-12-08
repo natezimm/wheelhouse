@@ -54,7 +54,7 @@ const days = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-1
 const weather = { temperature: 58, description: 'Clear', icon: 'Moon', high: 60, low: 45, unit: 'F', days };
 
 /** The family above with its live connection down. Changes to events are held and recorded. */
-async function stub(page, layout) {
+async function stub(page, layout, home = family) {
   const writes = [];
   // What the calendar reads answer; a test changes it once the server has taken a save, so a
   // later read agrees with the save rather than putting the event back as it was.
@@ -70,7 +70,7 @@ async function stub(page, layout) {
       url.pathname === '/api/session'
         ? { mode: 'Demo', signedIn: true, canSignIn: false }
         : url.pathname === '/api/family'
-          ? family
+          ? home
           : url.pathname === '/api/calendar'
             ? { calendars, events: writes.events, changeNumber: 1, needsReconnect: false }
             : url.pathname === '/api/calendar/countdowns'
@@ -126,6 +126,19 @@ test('the week shows each day’s forecast, the wall rings an event about to sta
     await page.screenshot({ path: testInfo.outputPath('week.png') });
   }
   expect(errors).toEqual([]);
+});
+
+test('a big family’s avatars scroll on the phone’s Day and leave the countdowns room', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'Phone size.');
+  const names = ['Ben', 'Ada', 'Milo', 'Iris', 'Otto', 'June', 'Hal', 'Rosa', 'Theo', 'Wren'];
+  const members = names.map((displayName, i) => ({ id: `m${i + 1}`, displayName, initial: displayName[0], role: 'Kid', color: '#137A6D' }));
+  await stub(page, 'phone', { ...family, members });
+
+  const strip = page.getByRole('list', { name: 'Counting down to' });
+  await expect(strip.getByRole('listitem')).toHaveCount(2);
+  const box = await strip.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(100);
+  await expect(strip.getByRole('listitem').first()).toBeInViewport();
 });
 
 for (const layout of ['wall', 'desktop']) {
