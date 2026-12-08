@@ -99,6 +99,8 @@ test('an event with a place says when to leave, on its details and the wall’s 
     await expect(page.getByRole('dialog')).toContainText('Leave by 3:35 pm · about 25 min drive');
     await page.screenshot({ path: testInfo.outputPath('phone-details.png') });
     await page.keyboard.press('Escape');
+    // The closing details stay on the page while they fade out; wait for them to go.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.locator('.event', { hasText: 'Homework' }).getByRole('button').click();
     await expect(page.getByRole('dialog')).toContainText('Homework');
     await expect(page.getByRole('dialog')).not.toContainText('Leave by');
