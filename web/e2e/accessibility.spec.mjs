@@ -216,8 +216,10 @@ for (const look of looks) {
     await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
     await check('desktop shortcuts', DIALOG);
     await page.keyboard.press('Escape');
-    // A new event opens with Describe it above the form.
+    // A new event opens with Describe it folded above the form, and opens it with one tap.
     await page.keyboard.press('c');
+    await check('desktop new event', DIALOG);
+    await page.getByRole('dialog', { name: 'New event' }).getByRole('button', { name: /^Describe it/ }).click();
     await expect(page.getByRole('dialog', { name: 'New event' }).getByRole('textbox', { name: 'Describe it' })).toBeVisible();
     await check('desktop new event with Describe it', DIALOG);
     await page.getByRole('dialog', { name: 'New event' }).getByRole('button', { name: 'Close', exact: true }).click();
@@ -270,6 +272,8 @@ for (const look of looks) {
     await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('button', { name: 'Add event', exact: true }).click();
     const added = page.getByRole('dialog', { name: 'New event' });
+    await check('phone new event', DIALOG);
+    await added.getByRole('button', { name: /^Describe it/ }).click();
     await expect(added.getByRole('textbox', { name: 'Describe it' })).toBeVisible();
     await check('phone new event with Describe it', DIALOG);
     await added.getByRole('button', { name: 'Close', exact: true }).click();

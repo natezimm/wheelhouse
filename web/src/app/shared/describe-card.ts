@@ -1,6 +1,7 @@
-import { Component, OnDestroy, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, Injector, OnDestroy, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { AiService, DescribedEvent, aiRefusal } from '../core/ai';
+import { DescribePreference } from '../core/describe-preference';
 import { Icon } from './icon';
 
 /** What the editor says of each field Describe it guessed, in the order the form shows them. */
@@ -29,59 +30,121 @@ export function describeHints(unclear: readonly string[]): string[] {
 /**
  * Describe it, at the top of a new event: a parent's words fill in the form below, unsaved. Nothing
  * is saved until they press Save, so a wrong guess costs a correction, never a wrong event. When the
- * assistant cannot help, the form works as it always does.
+ * assistant cannot help, the form works as it always does. It starts folded to one quiet line so the
+ * form stays the focus; opening or hiding it is remembered on this device (`DescribePreference`).
  */
 @Component({
   selector: 'app-describe-card',
   imports: [Icon],
   template: `
-    <section class="describe card" [class.done]="filled()" aria-labelledby="describe-label">
-      <label id="describe-label" for="describe-text" class="label">
+    @if (!open()) {
+      <button #opener type="button" class="opener" aria-expanded="false" (click)="show()">
         <app-icon name="sparkle" size="sm" />
-        Describe it
-      </label>
-      <div class="row field">
-        <input
-          id="describe-text"
-          type="text"
-          autocomplete="off"
-          enterkeyhint="go"
-          maxlength="300"
-          placeholder="What, when, who"
-          [attr.aria-describedby]="filled() || problem() ? 'describe-status' : 'describe-note describe-status'"
-          [value]="text()"
-          [disabled]="reading()"
-          (input)="text.set($any($event.target).value)"
-          (keydown.enter)="$event.preventDefault(); fill()"
-        />
-        <button type="button" class="button primary" [disabled]="reading() || !text().trim()" (click)="fill()">
-          {{ reading() ? 'Reading…' : 'Fill in' }}
-        </button>
-      </div>
-      @if (examples() && !filled() && !reading()) {
-        <div class="examples" role="group" aria-label="Try an example">
-          @for (example of examples(); track example) {
-            <button type="button" class="example" (click)="text.set(example); fill()">{{ example }}</button>
+        <span class="opener-name">Describe it</span>
+        <span class="opener-hint">Type it in a sentence</span>
+      </button>
+    } @else {
+      <section id="describe-panel" class="describe card" [class.done]="filled()" aria-labelledby="describe-label">
+        <div class="head">
+          <label id="describe-label" for="describe-text" class="label">
+            <app-icon name="sparkle" size="sm" />
+            Describe it
+          </label>
+          <button type="button" class="hide" aria-expanded="true" aria-controls="describe-panel" aria-label="Hide Describe it" (click)="hide()">
+            Hide
+          </button>
+        </div>
+        <div class="row field">
+          <input
+            #words
+            id="describe-text"
+            type="text"
+            autocomplete="off"
+            enterkeyhint="go"
+            maxlength="300"
+            placeholder="What, when, who"
+            [attr.aria-describedby]="filled() || problem() ? 'describe-status' : 'describe-note describe-status'"
+            [value]="text()"
+            [disabled]="reading()"
+            (input)="text.set($any($event.target).value)"
+            (keydown.enter)="$event.preventDefault(); fill()"
+          />
+          <button type="button" class="button primary" [disabled]="reading() || !text().trim()" (click)="fill()">
+            {{ reading() ? 'Reading…' : 'Fill in' }}
+          </button>
+        </div>
+        @if (examples() && !filled() && !reading()) {
+          <div class="examples" role="group" aria-label="Try an example">
+            @for (example of examples(); track example) {
+              <button type="button" class="example" (click)="text.set(example); fill()">{{ example }}</button>
+            }
+          </div>
+        }
+        @if (!filled() && !problem()) {
+          <p id="describe-note" class="note">What you type is sent to Anthropic to understand it. Nothing is saved until you press Save.</p>
+        }
+        <div id="describe-status" class="status" aria-live="polite">
+          @if (problem(); as problem) {
+            <p class="problem">{{ problem }}</p>
+          } @else if (filled()) {
+            <p>Filled in from your words. Check it, then Save.</p>
+            @for (hint of hints(); track hint) {
+              <p class="hint">{{ hint }}</p>
+            }
           }
         </div>
-      }
-      @if (!filled() && !problem()) {
-        <p id="describe-note" class="note">What you type is sent to Anthropic to understand it. Nothing is saved until you press Save.</p>
-      }
-      <div id="describe-status" class="status" aria-live="polite">
-        @if (problem(); as problem) {
-          <p class="problem">{{ problem }}</p>
-        } @else if (filled()) {
-          <p>Filled in from your words. Check it, then Save.</p>
-          @for (hint of hints(); track hint) {
-            <p class="hint">{{ hint }}</p>
-          }
-        }
-      </div>
-    </section>
+      </section>
+    }
   `,
   styles: `
     :host { display: block; }
+
+    /* Folded: one quiet line that leaves the title and times as the first thing to fill. */
+    .opener {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-height: 44px;
+      max-width: 100%;
+      padding: var(--space-2) var(--space-6) var(--space-2) var(--space-5);
+      border: var(--control-border);
+      border-radius: var(--pill);
+      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+      color: var(--ink);
+      font: 600 var(--text-md)/1.2 var(--font-body);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .opener app-icon { color: var(--accent); flex-shrink: 0; }
+
+    .opener-hint {
+      color: var(--muted);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      margin: calc(-1 * var(--space-3)) 0;
+    }
+
+    .hide {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 var(--space-4);
+      border: 0;
+      border-radius: var(--pill);
+      background: transparent;
+      color: var(--muted);
+      font: 600 var(--text-sm)/1 var(--font-body);
+      cursor: pointer;
+    }
 
     .describe {
       display: grid;
@@ -157,6 +220,13 @@ export function describeHints(unclear: readonly string[]): string[] {
 })
 export class DescribeCard implements OnDestroy {
   private readonly ai = inject(AiService);
+  private readonly preference = inject(DescribePreference);
+  private readonly injector = inject(Injector);
+  private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('opener');
+  private readonly words = viewChild<ElementRef<HTMLInputElement>>('words');
+
+  /** Whether the words box shows, or only the one line that opens it. */
+  protected readonly open = this.preference.open;
 
   /** A described event, for the editor to fill its form with. */
   readonly described = output<DescribedEvent>();
@@ -170,6 +240,18 @@ export class DescribeCard implements OnDestroy {
   protected readonly problem = signal<string | null>(null);
   protected readonly hints = signal<string[]>([]);
   private request: Subscription | null = null;
+
+  /** Opens the words box and puts the cursor in it. */
+  protected show(): void {
+    this.preference.set(true);
+    afterNextRender(() => this.words()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /** Folds it back to one line, keeping what was typed, and hands focus to that line. */
+  protected hide(): void {
+    this.preference.set(false);
+    afterNextRender(() => this.opener()?.nativeElement.focus(), { injector: this.injector });
+  }
 
   protected fill(): void {
     const text = this.text().trim();
