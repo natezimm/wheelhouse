@@ -74,7 +74,17 @@ describe('Describe it', () => {
     el.remove();
   });
 
-  it('sends the words and fills the form, saying what to check', async () => {
+  it('cannot be hidden while it reads, so its answer never lands unseen', () => {
+    const { fixture, http, el } = setup();
+    type(el, 'lunch');
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.row button')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLButtonElement>('.hide')!.disabled).toBe(true);
+    http.expectOne('/api/ai/describe');
+  });
+
+    it('sends the words and fills the form, saying what to check', async () => {
     const { fixture, http, emitted, el } = setup();
     type(el, 'Nora soccer Tuesday');
     fixture.detectChanges();

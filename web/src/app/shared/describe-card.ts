@@ -50,7 +50,7 @@ export function describeHints(unclear: readonly string[]): string[] {
             <app-icon name="sparkle" size="sm" />
             Describe it
           </label>
-          <button type="button" class="hide" aria-expanded="true" aria-controls="describe-panel" aria-label="Hide Describe it" (click)="hide()">
+          <button type="button" class="hide" aria-expanded="true" aria-controls="describe-panel" aria-label="Hide Describe it" [disabled]="reading()" (click)="hide()">
             Hide
           </button>
         </div>
@@ -196,6 +196,9 @@ export function describeHints(unclear: readonly string[]): string[] {
       text-align: left;
       cursor: pointer;
     }
+
+    /* Stays open while it reads, so its answer never lands in a form the parent has moved on to. */
+    .hide:disabled { opacity: 0.45; cursor: default; }
 
     .note {
       margin: 0;
