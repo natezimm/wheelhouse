@@ -229,6 +229,10 @@ for (const look of looks) {
     await ask.getByRole('button', { name: 'Ask', exact: true }).click();
     await expect(ask.getByRole('status')).toHaveText('Everyone is free 1–3 pm on Tuesday.');
     await check('desktop ask answer', DIALOG);
+    // Its free times drawn on the grid, with their Add event here and the note that clears them.
+    await ask.getByRole('button', { name: 'Show on calendar' }).click();
+    await expect(page.locator('app-hour-grid .free')).not.toHaveCount(0);
+    await check('desktop free times', 'app-calendar-home .card');
 
     expect(found, found.join('\n')).toEqual([]);
   });
