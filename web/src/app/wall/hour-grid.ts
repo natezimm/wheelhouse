@@ -167,7 +167,7 @@ export interface GridMore {
             <!-- Free times from an answer in Ask, behind the events, each with a way to start an event there. -->
             @for (band of column.free; track band.key) {
               <div class="free" [style.top.px]="band.top" [style.height.px]="band.height">
-                <span class="free-label">Free {{ band.range }}</span>
+                <span class="free-label">{{ band.title }} {{ band.range }}</span>
                 @if (band.adds) {
                   <button type="button" class="free-add" [attr.aria-label]="'Add event here, ' + band.label" (click)="$event.stopPropagation(); create.emit({ day: column.source.day, time: band.time })">
                     Add event here
@@ -1179,7 +1179,9 @@ export class HourGrid {
     const gripBelow = (room: number) => (layout.reach ? Math.min(GRIP_BELOW, Math.max(0, room * perMinute - layout.gap)) : null);
 
     const free = this.freeTimes.slots();
-    const labelled = new Set<Day>();
+    // A free time offers to add once, in the first column it is drawn in.
+    const offered = new Set<string>();
+    const freeFor = (ids: readonly string[]) => members.filter((m) => ids.includes(m.id)).map((m) => m.displayName).join(', ');
 
     return {
       hours: Array.from({ length: last - first + 1 }, (_, i) => ({
@@ -1192,9 +1194,6 @@ export class HourGrid {
       columns: columns.map((column) => {
         const { placed, more } = arrange(column.segments, weekLanes);
         const weekday = formatDay(column.day, { weekday: 'long' });
-        // On Day each person has a column; a free time is for the whole day, so only its first column offers to add.
-        const firstOfDay = !labelled.has(column.day);
-        labelled.add(column.day);
         return {
           key: column.key,
           name: column.name,
@@ -1202,18 +1201,26 @@ export class HourGrid {
           isToday: column.day === today,
           free: freeBandsOn(free, column.day, zone)
             .filter((band) => band.end > first * 60 && band.start < last * 60)
+            // A free time Ask found for some people shows on Day only in their columns, never as everyone's.
+            .filter((band) => this.variant() !== 'day' || !band.memberIds.length || band.memberIds.includes(column.key))
             .map((band) => {
               const start = Math.max(band.start, first * 60);
               const end = Math.min(band.end, last * 60);
               const range = freeRange(band.start, band.end);
+              const who = freeFor(band.memberIds);
+              const once = `${column.day}@${band.start}@${band.memberIds.join(',')}`;
+              const adds = !offered.has(once) && this.canAdd();
+              offered.add(once);
               return {
-                key: `${column.key}@free${band.start}`,
+                key: `${column.key}@free${band.start}@${band.memberIds.join(',')}`,
                 top: y(start),
                 height: (end - start) * perMinute,
                 time: band.time,
                 range,
-                label: `free ${weekday} ${range}`,
-                adds: firstOfDay && this.canAdd(),
+                // On Week the band names whose free time it is, as the answer card did.
+                title: who ? `${who} free` : 'Free',
+                label: `${who ? who + ' ' : ''}free ${weekday} ${range}`,
+                adds,
               };
             }),
           // Days already gone fade back, so what is still to come reads first.
@@ -1310,7 +1317,7 @@ export class HourGrid {
       this.anchor();
       const scrolls = this.scrolls();
       this.scrollRequest();
-      this.freeTimes.slots();
+      this.freeTimes.turn();
       const body = this.body()?.nativeElement;
       if (!body) {
         return;

@@ -155,7 +155,7 @@ interface EventRow {
               <button type="button" class="button primary" (click)="addAt.emit(add.at)">{{ add.label }}</button>
             }
             @if (showing()) {
-              <button type="button" class="button" (click)="showFree.emit(answer.slots)">Show on calendar</button>
+              <button type="button" class="button" (click)="showFree.emit(answer)">Show on calendar</button>
             } @else if (opening(); as open) {
               <button type="button" class="button" (click)="openDay.emit(open.day)">{{ open.label }}</button>
             }
@@ -520,7 +520,7 @@ export class AskPanel implements OnDestroy {
   /** Search, with the question's words, when Ask could not help. */
   readonly searchInstead = output<string>();
   /** The answer's free times, to show on the calendar's grid. */
-  readonly showFree = output<AskSlot[]>();
+  readonly showFree = output<AskAnswer>();
 
   /** Free times listed before "Show all", so the events stay in view. */
   protected readonly SLOTS_SHOWN = SLOTS_SHOWN;

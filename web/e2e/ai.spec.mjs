@@ -49,6 +49,8 @@ async function stub(page, { ai = true, describe = { status: 200, json: soccer },
   const posted = [];
   const described = [];
   const asked = [];
+  // A test raises this to stand for another screen's change to the calendar.
+  const calendar = { changeNumber: 1 };
   await page.clock.install({ time: new Date('2026-11-04T14:00:00Z') });
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
@@ -71,13 +73,13 @@ async function stub(page, { ai = true, describe = { status: 200, json: soccer },
         : url.pathname === '/api/family'
           ? family
           : url.pathname === '/api/calendar'
-            ? { calendars, events: [], changeNumber: 1, needsReconnect: false }
+            ? { calendars, events: [], changeNumber: calendar.changeNumber, needsReconnect: false }
             : {};
     await route.fulfill({ status: 200, json: body });
   });
   await page.route('**/health', (route) => route.fulfill({ status: 200, body: 'Healthy' }));
   await page.route('**/hubs/**', (route) => route.fulfill({ status: 503, body: 'Offline' }));
-  return { posted, described, asked };
+  return { posted, described, asked, calendar };
 }
 
 /** Opens a new event on the phone or in a desktop window, and gives back its editor. */
@@ -261,6 +263,44 @@ test('Done clears the free times from the grid', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('app-hour-grid .free')).toHaveCount(0);
   await expect(page.getByText('free time from Ask')).toHaveCount(0);
+});
+
+test('a free time for one person names them on Week and shows only in their column on Day', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'one run is enough');
+  const noraFree = { ...freeSaturday, sentence: 'Nora is free 12:15–6 pm on Saturday.', slots: [{ ...freeSaturday.slots[0], memberIds: ['m4'] }] };
+  await stub(page, { ask: { status: 200, json: noraFree } });
+  const panel = await openAsk(page, 'desktop');
+  await panel.getByRole('textbox', { name: 'Your question' }).fill('When is Nora free Saturday afternoon?');
+  await panel.getByRole('textbox', { name: 'Your question' }).press('Enter');
+  await panel.getByRole('button', { name: 'Show on calendar' }).click();
+
+  const band = page.locator('app-hour-grid .free');
+  await expect(band).toHaveCount(1);
+  await expect(band).toContainText('Nora free 12:15 – 6 pm');
+  await expect(page.getByRole('button', { name: 'Add event here, Nora free Saturday 12:15 – 6 pm' })).toBeVisible();
+
+  // On Day it is Nora's free time, not Clara's.
+  await page.getByRole('button', { name: 'Day', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Nora' }).locator('.free')).toHaveCount(1);
+  await expect(page.getByRole('group', { name: 'Clara' }).locator('.free')).toHaveCount(0);
+});
+
+test('free times leave the grid once the calendar changes after the answer', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'one run is enough');
+  const { calendar } = await stub(page);
+  const panel = await openAsk(page, 'desktop');
+  await panel.getByRole('textbox', { name: 'Your question' }).fill('When are we all free Saturday afternoon?');
+  await panel.getByRole('textbox', { name: 'Your question' }).press('Enter');
+  await panel.getByRole('button', { name: 'Show on calendar' }).click();
+  await expect(page.locator('app-hour-grid .free')).toHaveCount(1);
+
+  // Another screen books something; the next read brings a newer change number.
+  calendar.changeNumber = 2;
+  await page.getByRole('button', { name: 'Resync now' }).click();
+  await expect(page.locator('app-hour-grid .free')).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'The calendar changed since you asked' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('The calendar changed since you asked')).toHaveCount(0);
 });
 
 test('the A key opens Ask on a desktop, and its answers that cannot help offer Search', async ({ page }, testInfo) => {

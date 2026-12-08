@@ -6,7 +6,7 @@ import { Clock } from '../core/clock';
 import { Day, addDays, dayIn, formatDay } from '../core/days';
 import { FamilyStore } from '../core/family';
 import { FreeTimes } from '../core/free-times';
-import type { AskSlot } from '../core/ai';
+import type { AskAnswer, AskSlot } from '../core/ai';
 import { SessionStore } from '../core/session';
 import { ViewPreferences } from '../core/view-preferences';
 import { WeatherStore } from '../core/weather';
@@ -595,8 +595,10 @@ export class CalendarHome {
   protected readonly freeTimes = inject(FreeTimes);
   /** "3 free times from Ask", while they are on the grid of the view shown. */
   protected readonly freeNote = computed(() => {
-    const count = this.freeTimes.slots().length;
+    const count = this.freeTimes.held();
     if (!count || !this.wide() || this.view() === 'month') return null;
+    // Once the calendar changes they may not be free any more, so the grid drops them and says why.
+    if (this.freeTimes.stale()) return 'The calendar changed since you asked. Ask again for free times.';
     return count === 1 ? '1 free time from Ask' : `${count} free times from Ask`;
   });
   protected readonly family = inject(FamilyStore);
@@ -854,11 +856,12 @@ export class CalendarHome {
   }
 
   /** "Show on calendar" on an answer: its free times on the grid, on the day or week of the first. */
-  protected showFreeTimes(slots: AskSlot[]): void {
+  protected showFreeTimes(answer: AskAnswer): void {
     const family = this.family.family();
+    const slots = answer.slots;
     if (!family || !slots.length) return;
     this.asking.set(null);
-    this.freeTimes.show(slots);
+    this.freeTimes.show(slots, answer.changeNumber);
     this.focus.set(dayIn(family.timeZone, slots[0].start));
     if (this.view() === 'month') this.choose('week');
   }
