@@ -9,6 +9,7 @@ using Wheelhouse.Api.Calendar;
 using Wheelhouse.Api.Devices;
 using Wheelhouse.Api.Families;
 using Wheelhouse.Api.Instance;
+using Wheelhouse.Api.Sessions;
 using Wheelhouse.Api.Travel;
 
 namespace Wheelhouse.Api.Tests;
@@ -39,6 +40,7 @@ public sealed class TravelTests(ApiFactory factory)
         var practice = await AddAsync(parent, "Soccer practice", "Memorial Park Field 2");
 
         var travel = await parent.GetFromJsonAsync<TravelResponse>($"/api/travel/{practice.Id}", ApiFactory.Json);
+        Assert.True((await parent.GetFromJsonAsync<SessionResponse>("/api/session", ApiFactory.Json))!.Travel);
 
         var minutes = (int)TravelTimes.DemoDrive("Memorial Park Field 2")!.Value.TotalMinutes;
         Assert.Equal(minutes, travel!.Minutes);
@@ -103,6 +105,8 @@ public sealed class TravelTests(ApiFactory factory)
             new Wheelhouse.Api.Auth.GoogleIdentity("travel-off", "travel-off@example.com", true, "Alex", "Alex Rivera"));
 
         Assert.Equal(HttpStatusCode.NotFound, (await parent.GetAsync($"/api/travel/{Guid.NewGuid()}")).StatusCode);
+        // The session says so, so a screen never asks, and never takes a gone event's 404 for "off".
+        Assert.False((await parent.GetFromJsonAsync<SessionResponse>("/api/session", ApiFactory.Json))!.Travel);
     }
 
     [Fact]
@@ -147,6 +151,22 @@ public sealed class TravelTests(ApiFactory factory)
         Assert.Single(down.Routes);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task A_place_google_will_not_route_to_is_no_route_and_holds_up_no_other_event(HttpStatusCode refusal)
+    {
+        var google = new FakeGoogle("""{ "routes": [ { "duration": "1450s" } ] }""", refusals: ["Grandma's"]) { RefusalStatus = refusal };
+        var (travel, clock) = FamilyTravel(google);
+        var grandmas = Occurrence(clock.GetUtcNow().AddHours(5), "Grandma's");
+
+        Assert.Null(await travel.GetAsync(Maplewood, grandmas, CancellationToken.None));
+        // Kept like any answer, so asking again spends no other route.
+        Assert.Null(await travel.GetAsync(Maplewood, grandmas, CancellationToken.None));
+        Assert.Equal(25, (await travel.GetAsync(Maplewood, Occurrence(clock.GetUtcNow().AddHours(5), "Parkside Dental"), CancellationToken.None))!.Minutes);
+        Assert.Equal(2, google.Routes.Count);
+    }
+
     private static readonly Family Maplewood = new() { Name = "Test", TimeZone = "America/New_York", Latitude = 40.7312, Longitude = -74.2733 };
 
     private static EventInstance Occurrence(DateTimeOffset start, string place) => new()
@@ -164,7 +184,8 @@ public sealed class TravelTests(ApiFactory factory)
         var clock = new FixedTime(new DateTimeOffset(2026, 10, 12, 14, 0, 0, TimeSpan.Zero));
         var services = new ServiceCollection()
             .AddSingleton<TimeProvider>(clock)
-            .AddSingleton<RoutesCredentials>();
+            .AddSingleton<RoutesCredentials>()
+            .AddLogging();
         services.AddHttpClient<GoogleRoutes>().ConfigurePrimaryHttpMessageHandler(() => google);
         var provider = services.BuildServiceProvider();
         var travel = new TravelTimes(
@@ -193,8 +214,11 @@ public sealed class TravelTests(ApiFactory factory)
     private sealed record RouteRequest(string? Authorization, string? Project, string? FieldMask, string Body);
 
     /// <summary>The VM's metadata server and Google's routes, answering <paramref name="routes"/> for each route.</summary>
-    private sealed class FakeGoogle(string routes, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
+    private sealed class FakeGoogle(string routes, HttpStatusCode status = HttpStatusCode.OK, string[]? refusals = null) : HttpMessageHandler
     {
+        /// <summary>What Google answers for a destination in <c>refusals</c>.</summary>
+        public HttpStatusCode RefusalStatus { get; init; } = HttpStatusCode.BadRequest;
+
         public List<RouteRequest> Routes { get; } = [];
 
         public int TokenReads { get; private set; }
@@ -220,7 +244,10 @@ public sealed class TravelTests(ApiFactory factory)
                 request.Headers.GetValues("X-Goog-User-Project").Single(),
                 request.Headers.GetValues("X-Goog-FieldMask").Single(),
                 await request.Content!.ReadAsStringAsync(cancellationToken)));
-            return Json(routes, status);
+            var destination = JsonDocument.Parse(Routes[^1].Body).RootElement.GetProperty("destination").GetProperty("address").GetString();
+            return refusals?.Contains(destination) == true
+                ? Json("""{ "error": { "code": 400, "status": "INVALID_ARGUMENT" } }""", RefusalStatus)
+                : Json(routes, status);
         }
 
         private static HttpResponseMessage Json(string body, HttpStatusCode status = HttpStatusCode.OK) =>
