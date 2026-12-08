@@ -55,7 +55,7 @@ import { Icon } from '../shared/icon';
 
       <h2>Other services</h2>
       <p>
-        For the weather, Wheelhouse sends the family's location, rounded to about a kilometer, to Open-Meteo. The screens load
+        For the weather, Wheelhouse sends the family's location, rounded to about a kilometer, to Open-Meteo. When travel times are turned on, it sends that same rounded location and an event's place to Google's Routes API to work out the drive, and nothing else about the event. The screens load
         their fonts from Google Fonts. A phone with reminders on gets them through its browser maker's push service (Google,
         Apple, Mozilla or Microsoft), encrypted so that only the phone can read the event's title, time and place.
       </p>

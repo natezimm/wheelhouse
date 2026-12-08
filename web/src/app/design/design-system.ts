@@ -4,8 +4,9 @@ import { MEMBER_COLORS, Theme } from '../core/family';
 import { THEMES, ThemeService } from '../core/theme';
 import { AvatarFace } from '../shared/avatar-face';
 import { ICON_NAMES, Icon, IconSize } from '../shared/icon';
+import { TouchKeyboard } from '../shared/touch-keyboard';
 
-const COLORS: readonly { group: string; tokens: readonly { token: string; name: string }[] }[] = [
+const COLORS: readonly { group: string; tokens: readonly { token: string; name: string; filter?: string }[] }[] = [
   {
     group: 'Surfaces',
     tokens: [
@@ -41,6 +42,9 @@ const COLORS: readonly { group: string; tokens: readonly { token: string; name: 
       { token: '--today-tint', name: 'Today' },
       { token: '--family', name: 'Whole family' },
       { token: '--live', name: 'Live' },
+      { token: '--past-day', name: 'A past day' },
+      // A finished event: a member's color through the filter that steps it back.
+      { token: '--family', name: 'A finished event', filter: '--past-filter' },
     ],
   },
 ];
@@ -91,7 +95,7 @@ const TIMES = ['8:30 am', '10 am', '12:15 pm', '2 pm', '3:30 pm', '4:30 pm', '6 
  */
 @Component({
   selector: 'app-design-system',
-  imports: [AvatarFace, Icon, RouterLink],
+  imports: [AvatarFace, Icon, RouterLink, TouchKeyboard],
   host: {
     '[attr.data-theme]': 'look().toLowerCase()',
     '[attr.data-night]': "night() ? '' : null",
@@ -123,9 +127,9 @@ const TIMES = ['8:30 am', '10 am', '12:15 pm', '2 pm', '3:30 pm', '4:30 pm', '6 
           <ul class="swatches">
             @for (color of group.tokens; track color.token) {
               <li>
-                <span class="swatch" [style.background]="'var(' + color.token + ')'"></span>
+                <span class="swatch" [style.background]="'var(' + color.token + ')'" [style.filter]="color.filter ? 'var(' + color.filter + ')' : null"></span>
                 <span class="name">{{ color.name }}</span>
-                <code>{{ color.token }}</code>
+                <code>{{ color.filter ?? color.token }}</code>
               </li>
             }
           </ul>
@@ -237,6 +241,14 @@ const TIMES = ['8:30 am', '10 am', '12:15 pm', '2 pm', '3:30 pm', '4:30 pm', '6 
               <option>Does not repeat</option>
             </select>
           </label>
+        </div>
+        <p class="lead">The wall has no keyboard, so its editor draws one under the field being typed in.</p>
+        <div class="card form keyboard-sample">
+          <label class="field">
+            <span>Title on the wall</span>
+            <input #typed type="text" value="Swim lesson" />
+          </label>
+          <app-touch-keyboard [target]="typed" />
         </div>
       </section>
 
@@ -577,6 +589,12 @@ const TIMES = ['8:30 am', '10 am', '12:15 pm', '2 pm', '3:30 pm', '4:30 pm', '6 
 
     .form {
       max-width: 420px;
+    }
+
+    /* The wall's keyboard needs a wall's width, so it gets the page's. */
+    .keyboard-sample {
+      max-width: none;
+      margin-top: var(--space-6);
     }
 
     .states {

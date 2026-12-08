@@ -19,6 +19,7 @@ flowchart LR
   Meteo["Open-Meteo<br/>forecast, no key"]
   PushSvc["Browser push services<br/>Google, Mozilla, Apple, Microsoft"]
   Anthropic["Anthropic API<br/>AI features, when turned on"]
+  Routes["Google Routes API<br/>travel times, when turned on"]
 
   Parent -->|"signs in, edits events, manages Settings"| Wheelhouse
   Family -->|"reads the week, adds and moves events"| Wheelhouse
@@ -29,13 +30,14 @@ flowchart LR
   Wheelhouse -->|"encrypted reminders"| PushSvc
   PushSvc -->|"notification"| Parent
   Wheelhouse -.->|"a parent's words, read-only answers"| Anthropic
+  Wheelhouse -.->|"rounded place to an event's place"| Routes
 
   classDef user fill:#f8fafc,stroke:#475569,color:#0f172a
   classDef server fill:#ffedd5,stroke:#c2410c,color:#7c2d12
   classDef external fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
   class Parent,Family,Visitor user
   class Wheelhouse server
-  class GoogleId,GoogleCal,Meteo,PushSvc,Anthropic external
+  class GoogleId,GoogleCal,Meteo,PushSvc,Anthropic,Routes external
 ```
 
 The demo never calls Google. Each visitor gets a 24-hour copy of the fictional Marlowe family, seeded relative to the day it is made ([`Demo/DemoSeedData.cs`](../src/Wheelhouse.Api/Demo/DemoSeedData.cs)).
@@ -69,6 +71,7 @@ flowchart TB
   Monitor["Cloud Monitoring<br/>uptime checks, email alerts"]
   Grafana["Grafana Cloud<br/>traces, metrics, logs"]
   Anthropic["Anthropic API<br/>Claude Haiku"]
+  Routes["Google Routes API"]
 
   Wall & Phone -->|"HTTPS, cookie"| Web
   Monitor -->|"GET /health every 5 min"| Web
@@ -87,6 +90,7 @@ flowchart TB
   Endpoints -.-> Keys
   Api -.->|"OTLP, when configured"| Grafana
   Endpoints -.->|"AI features, when turned on; daily budget"| Anthropic
+  Endpoints -.->|"travel times, when turned on; daily cap"| Routes
 
   classDef client fill:#dcfce7,stroke:#15803d,color:#14532d
   classDef site fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
@@ -97,7 +101,7 @@ flowchart TB
   class Web site
   class Endpoints,Hub,Live,Sync,Remind,Ctx server
   class Db,Keys data
-  class Google,Meteo,Push,Grafana,Anthropic external
+  class Google,Meteo,Push,Grafana,Anthropic,Routes external
 ```
 
 - **Browser app.** State lives in root-provided stores under [`web/src/app/core/`](../web/src/app/core/) that expose read-only signals. [`CalendarStore`](../web/src/app/core/calendar.ts) keeps the last confirmed snapshot and draws pending edits over it; [`CalendarLive`](../web/src/app/core/calendar-live.ts) owns the single SignalR connection and a 30-second recovery check.

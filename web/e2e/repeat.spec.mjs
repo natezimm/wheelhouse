@@ -149,7 +149,8 @@ test('this and following changes an event and every later one, with the repeat s
 for (const [name, width, height, listed] of [
   ['a tablet upright', 768, 1024, true],
   ['a small desktop window', 900, 700, true],
-  ['a laptop window', 1280, 800, true],
+  // Repeat sits in the dialog's wider column, so a laptop has room for its segments.
+  ['a laptop window', 1280, 800, false],
   ['a wide desktop window', 1600, 900, false],
 ]) {
   test(`${name} offers every repeat in full, as ${listed ? 'a list' : 'segments'}`, async ({ page }, testInfo) => {

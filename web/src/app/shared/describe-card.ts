@@ -47,7 +47,7 @@ export function describeHints(unclear: readonly string[]): string[] {
           autocomplete="off"
           enterkeyhint="go"
           maxlength="300"
-          placeholder="Who, what, when and where"
+          placeholder="What, when, who"
           [attr.aria-describedby]="filled() || problem() ? 'describe-status' : 'describe-note describe-status'"
           [value]="text()"
           [disabled]="reading()"

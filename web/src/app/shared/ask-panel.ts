@@ -3,7 +3,7 @@ import { Subscription } from 'rxjs';
 import { AiService, AskAnswer, AskSlot, askRefusal } from '../core/ai';
 import { CalendarEvent, CalendarStore, colorOf, namesOf, spanOf, timeRange } from '../core/calendar';
 import { Clock } from '../core/clock';
-import { Day, addDays, dayIn, formatDay, timeIn, timeText } from '../core/days';
+import { Day, dayIn, formatDay, timeIn, timeText } from '../core/days';
 import { FamilyStore } from '../core/family';
 import { SessionStore } from '../core/session';
 import { ModalFocus } from './modal-focus';
@@ -15,6 +15,15 @@ export const DEMO_QUESTIONS = ['When are we all free Saturday afternoon?', 'What
 
 /** What a family instance offers to ask, with nobody's name in it. */
 export const FAMILY_QUESTIONS = ['When are we all free this weekend?', "What's on tomorrow?", "What's coming up next week?"];
+
+/** How many free times the card lists before "Show all". */
+export const SLOTS_SHOWN = 3;
+
+/**
+ * Every day on the card is written one way, "Sat, Dec 5", never "tomorrow" or "Saturday", so it
+ * reads the same whatever the sentence above it calls that day.
+ */
+const ANSWER_DAY: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' };
 
 /** A new event the answer offers to start: its day and start time ("13:30"). */
 export interface AskAddAt {
@@ -114,11 +123,16 @@ interface EventRow {
 
       @if (answer(); as answer) {
         @if (slots().length) {
-          <ul class="slots" aria-label="Free times">
-            @for (slot of slots(); track slot.key) {
+          <ul class="slots" id="ask-slots" aria-label="Free times">
+            @for (slot of shownSlots(); track slot.key) {
               <li><span class="slot-when">{{ slot.when }}</span><span class="slot-day">{{ slot.day }}{{ slot.who }}</span></li>
             }
           </ul>
+          @if (slots().length > SLOTS_SHOWN) {
+            <button type="button" class="more" aria-controls="ask-slots" [attr.aria-expanded]="allSlots()" (click)="allSlots.set(!allSlots())">
+              {{ allSlots() ? 'Show fewer' : 'Show all ' + slots().length + ' free times' }}
+            </button>
+          }
         }
         @if (rows().length) {
           <ul class="rows" aria-label="Events in the answer">
@@ -135,12 +149,14 @@ interface EventRow {
             }
           </ul>
         }
-        @if (adding() || opening() || searchable()) {
+        @if (adding() || showing() || opening() || searchable()) {
           <div class="actions">
             @if (adding(); as add) {
               <button type="button" class="button primary" (click)="addAt.emit(add.at)">{{ add.label }}</button>
             }
-            @if (opening(); as open) {
+            @if (showing()) {
+              <button type="button" class="button" (click)="showFree.emit(answer)">Show on calendar</button>
+            } @else if (opening(); as open) {
               <button type="button" class="button" (click)="openDay.emit(open.day)">{{ open.label }}</button>
             }
             @if (searchable()) {
@@ -367,6 +383,20 @@ interface EventRow {
       gap: var(--space-7);
     }
 
+    .more {
+      align-self: flex-start;
+      min-height: 44px;
+      padding: 0 var(--space-4);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: none;
+      color: var(--accent);
+      font: inherit;
+      font-size: var(--text-sm);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .slot-when {
       font: 700 var(--text-lg) var(--font-time);
       white-space: nowrap;
@@ -489,6 +519,12 @@ export class AskPanel implements OnDestroy {
   readonly addAt = output<AskAddAt>();
   /** Search, with the question's words, when Ask could not help. */
   readonly searchInstead = output<string>();
+  /** The answer's free times, to show on the calendar's grid. */
+  readonly showFree = output<AskAnswer>();
+
+  /** Free times listed before "Show all", so the events stay in view. */
+  protected readonly SLOTS_SHOWN = SLOTS_SHOWN;
+  protected readonly allSlots = signal(false);
 
   protected readonly text = signal('');
   protected readonly state = signal<AskState>({ status: 'idle' });
@@ -530,6 +566,7 @@ export class AskPanel implements OnDestroy {
     if (!question || this.asking()) return;
     this.request?.unsubscribe();
     this.state.set({ status: 'asking', question });
+    this.allSlots.set(false);
     this.request = this.ai.ask(question).subscribe({
       next: (answer) => this.state.set({ status: 'done', question, answer }),
       error: (error) => this.state.set({ status: 'failed', question, problem: askRefusal(error) }),
@@ -558,7 +595,7 @@ export class AskPanel implements OnDestroy {
       return {
         key: `${slot.start}-${slot.end}`,
         when: this.range(slot, zone),
-        day: capitalized(this.dayLabel(dayIn(zone, slot.start), { weekday: 'long', month: 'short', day: 'numeric' })),
+        day: formatDay(dayIn(zone, slot.start), ANSWER_DAY),
         who: names.length ? ` · ${names.join(', ')}` : '',
       };
     });
@@ -576,7 +613,7 @@ export class AskPanel implements OnDestroy {
       return {
         event,
         cached: !notCached.has(event.id),
-        day: first === today ? 'Today' : formatDay(first, { weekday: 'short', month: 'short', day: 'numeric' }),
+        day: formatDay(first, ANSWER_DAY),
         when: event.allDay ? 'All day' : timeRange(event, zone),
         title: event.title,
         location: event.location,
@@ -603,24 +640,19 @@ export class AskPanel implements OnDestroy {
     const first = answer.slots[0]?.start ?? null;
     const event = answer.events[0];
     const day = first ? dayIn(zone, first) : event ? spanOf(event, zone).first : null;
-    return day ? { day, label: `Open ${this.dayLabel(day, { weekday: 'short', month: 'short', day: 'numeric' })}` } : null;
+    return day ? { day, label: `Open ${formatDay(day, ANSWER_DAY)}` } : null;
   });
+
+  protected readonly shownSlots = computed(() => (this.allSlots() ? this.slots() : this.slots().slice(0, SLOTS_SHOWN)));
+
+  /** "Show on calendar", for free times, on a desktop window where they can be drawn on the grid. */
+  protected readonly showing = computed(() => this.layout() === 'desktop' && this.answer()?.kind === 'free' && !!this.answer()!.slots.length);
 
   /** Search is offered when Ask found nothing or could not answer. */
   protected readonly searchable = computed(() => {
     const kind = this.answer()?.kind;
     return kind === 'none' || kind === 'unknown';
   });
-
-  /** "today", "tomorrow", a weekday within the coming week, or the date further off. */
-  private dayLabel(day: Day, far: Intl.DateTimeFormatOptions): string {
-    const today = this.today();
-    if (!today) return formatDay(day, far);
-    if (day === today) return 'today';
-    if (day === addDays(today, 1)) return 'tomorrow';
-    if (day > today && day < addDays(today, 7)) return formatDay(day, { weekday: 'long' });
-    return formatDay(day, far);
-  }
 
   /** "1:30 – 4 pm", as the screens write a time range. */
   private range(slot: AskSlot, zone: string): string {
@@ -632,10 +664,6 @@ export class AskPanel implements OnDestroy {
   ngOnDestroy(): void {
     this.request?.unsubscribe();
   }
-}
-
-function capitalized(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** "1:30 PM" as "13:30", the editors' clock. */

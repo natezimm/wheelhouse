@@ -92,6 +92,21 @@ const days = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-1
 }));
 const weather = { temperature: 61, description: 'Clear', icon: 'Sun', high: 64, low: 47, unit: 'F', days };
 
+// What Ask answers on the desktop: four free times this week, so the card lists three behind Show all.
+const ask = {
+  kind: 'free',
+  sentence: 'Everyone is free Tuesday 2:30–5 pm, Wednesday at noon, Thursday 1–5 pm and Friday morning.',
+  slots: [
+    { start: '2026-10-13T18:30:00Z', end: '2026-10-13T21:00:00Z', memberIds: [] },
+    { start: '2026-10-14T16:00:00Z', end: '2026-10-14T17:00:00Z', memberIds: [] },
+    { start: '2026-10-15T17:00:00Z', end: '2026-10-15T21:00:00Z', memberIds: [] },
+    { start: '2026-10-16T13:00:00Z', end: '2026-10-16T15:30:00Z', memberIds: [] },
+  ],
+  events: [],
+  changeNumber: 1,
+  notCached: [],
+};
+
 const SIZES = {
   wall: { width: 1920, height: 1080 },
   desktop: { width: 1440, height: 900 },
@@ -125,7 +140,9 @@ async function open(page, size, path, look = {}, { welcome = false } = {}) {
                   ? []
                   : url === '/api/calendar/search'
                     ? { events: events.slice(6, 10), total: 4, notCached: [], complete: true }
-                    : {};
+                    : url === '/api/ai/ask'
+                      ? ask
+                      : {};
     await route.fulfill({ status: 200, json: body });
   });
   await serveFonts(page);
@@ -246,6 +263,20 @@ for (const look of [looks[0], looks[1]]) {
     await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
     await settle(page);
     await shot(page, `${name}/desktop-shortcuts`);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toHaveCount(0);
+    // Ask's answer, then its free times on the week's grid.
+    await page.keyboard.press('a');
+    const panel = page.getByRole('dialog', { name: 'Ask the calendar' });
+    await panel.getByRole('textbox', { name: 'Your question' }).fill('When are we all free this week?');
+    await panel.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Show all 4 free times' })).toBeVisible();
+    await settle(page);
+    await shot(page, `${name}/desktop-ask`);
+    await panel.getByRole('button', { name: 'Show on calendar' }).click();
+    await expect(page.locator('app-hour-grid .free')).toHaveCount(4);
+    await settle(page);
+    await shot(page, `${name}/desktop-free-times`);
   });
 
   // The design system page's top: the look's colors, people and type, as a desktop window shows it.
@@ -255,6 +286,10 @@ for (const look of [looks[0], looks[1]]) {
     await expect(page.getByRole('group', { name: 'Look' }).getByRole('button', { name: look.theme ?? 'Daylight', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await settle(page);
     await shot(page, `${name}/design`);
+    // The wall's on-screen keyboard, which only the wall's editor shows while a field is typed in.
+    const keyboard = page.getByRole('group', { name: 'On-screen keyboard' });
+    await keyboard.scrollIntoViewIfNeeded();
+    await expect(keyboard).toHaveScreenshot([name, 'design-keyboard.png']);
   });
 
   test(`a phone's panels in ${name}`, async ({ page }) => {

@@ -1,13 +1,16 @@
 import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { CalendarEvent, CalendarStore, colorOf, namesOf, peopleOf, showsOn, spanOf } from '../core/calendar';
 import { Clock } from '../core/clock';
-import { Day, clockText, dayIn, formatDay, timeIn } from '../core/days';
+import { Day, EVENING_MINUTES, addDays, clockText, dayIn, formatDay, minutesIn, timeIn } from '../core/days';
 import { FamilyStore } from '../core/family';
 import { AvatarFace } from '../shared/avatar-face';
 import { Icon } from '../shared/icon';
 
 /** Events that ended longer ago than this fold away on today, behind "N earlier events". */
 const EARLIER_THAN_MS = 60 * 60_000;
+
+/** How many of tomorrow's events a finished evening shows. */
+const TOMORROW_ROWS = 3;
 
 /**
  * One day's events on the phone: all-day ones first, then timed ones in order with their start
@@ -66,6 +69,28 @@ const EARLIER_THAN_MS = 60 * 60_000;
           }
         }
       </ul>
+      @if (agenda.tomorrow; as tomorrow) {
+        <section class="tomorrow" aria-labelledby="agenda-tomorrow">
+          <h2 id="agenda-tomorrow" class="label">{{ tomorrow.heading }}</h2>
+          <ul>
+            @for (row of tomorrow.rows; track row.id) {
+              <li class="event" [style.--member]="row.color" [class.calendar-pending]="row.pending" [attr.aria-busy]="row.pending">
+                <span class="when">
+                  <span class="start">{{ row.start }}</span>
+                  <span class="end">{{ row.end }}</span>
+                </span>
+                <button type="button" (click)="inspect.emit(row.id)">
+                  <span class="title">{{ row.title }}</span>
+                  <span class="meta">
+                    <span class="mark" role="img" [attr.aria-label]="row.who"><app-avatar-face [initial]="row.initial" [avatar]="row.avatar" /></span>
+                    <span class="detail">{{ row.detail }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
       @if (agenda.empty) {
         <div class="empty">
           <span class="icon" aria-hidden="true">
@@ -188,10 +213,12 @@ const EARLIER_THAN_MS = 60 * 60_000;
       gap: var(--space-4);
     }
 
+    /* Wide enough for "12:45 pm" on one line in every look's type. */
     .when {
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
-      width: 62px;
+      width: 70px;
+      white-space: nowrap;
       padding-top: var(--space-6);
       display: flex;
       flex-direction: column;
@@ -257,7 +284,7 @@ const EARLIER_THAN_MS = 60 * 60_000;
     }
 
     .now .time {
-      width: 62px;
+      width: 70px;
       flex-shrink: 0;
       font-size: var(--text-sm);
       font-weight: 700;
@@ -335,6 +362,18 @@ const EARLIER_THAN_MS = 60 * 60_000;
       display: flex;
       align-items: center;
       gap: var(--space-4);
+    }
+
+    /* Late on a finished day, a look at tomorrow's first events. */
+    .tomorrow {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      margin-top: var(--space-6);
+    }
+
+    .tomorrow h2 {
+      margin: 0;
     }
 
     /* While the day loads, faint rows shaped like its events (styles.css .skeleton). */
@@ -440,10 +479,16 @@ export class AgendaList {
       rows.push(this.nowRow(zone, now));
     }
 
+    // Once today's timed events are over in the evening, a look at tomorrow's first few.
+    const evening = isToday && minutesIn(zone, now) >= EVENING_MINUTES;
+    const finished = !events.some((event) => !event.allDay && Date.parse(event.endsAt!) > now.getTime());
+    const tomorrow = evening && finished ? this.tomorrow(addDays(day, 1), zone, describe) : null;
+
     return {
       allDay,
       rows,
       earlier,
+      tomorrow,
       // Why the day is empty, and how sure that is.
       empty:
         events.length > 0
@@ -459,6 +504,25 @@ export class AgendaList {
       unsynced: events.length > 0 ? null : this.calendar.unsyncedSide(day),
     };
   });
+
+  /** Tomorrow's first three events, all-day ones first, as rows beside today's. */
+  private tomorrow(day: Day, zone: string, describe: (event: CalendarEvent) => { id: string; title: string; pending: boolean; color: string; who: string; initial: string; avatar: string | null }) {
+    const events = this.calendar.events().filter((event) => showsOn(event, day, zone));
+    if (events.length === 0) return null;
+    const ordered = [...events.filter((e) => e.allDay || spanOf(e, zone).first !== day), ...events.filter((e) => !e.allDay && spanOf(e, zone).first === day)];
+    const rows = ordered.slice(0, TOMORROW_ROWS).map((event) => {
+      const shown = describe(event);
+      const timed = !event.allDay && spanOf(event, zone).first === day;
+      return {
+        ...shown,
+        start: timed ? short(timeIn(zone, event.startsAt!)) : 'All day',
+        end: timed ? short(timeIn(zone, event.endsAt!)) : '',
+        detail: [shown.who, event.location].filter(Boolean).join(' · '),
+      };
+    });
+    const more = events.length - rows.length;
+    return { heading: `Tomorrow, ${formatDay(day, { weekday: 'long' })}${more > 0 ? ` · ${more} more` : ''}`, rows };
+  }
 
   private nowRow(zone: string, now: Date) {
     return { id: 'now', title: '', pending: false, color: '', who: '', initial: '', avatar: null, start: short(timeIn(zone, now)), end: '', detail: '', folded: false, now: true };

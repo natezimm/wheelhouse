@@ -102,6 +102,17 @@ On a family instance, turning them on sends the family's event titles, places an
 
 To turn them off at once, set `WHEELHOUSE_AI_ENABLED=false` and restart the API. The daily budget (`Ai__DailyUnits`, 2 million units by default) and what each alert means are in the [runbook](../docs/runbook.md#ai-degraded).
 
+## Travel times
+
+"Leave by" times come from Google's Routes API, signed in as the VM's own service account, so there is no key ([ADR 0016](../docs/adr/0016-travel-times-from-google-routes-without-a-key.md)). They are off on a family instance until `WHEELHOUSE_TRAVEL_ENABLED=true`; the demo makes its times up and never calls Google. Once per project, in Cloud Shell:
+
+1. Turn on the API: `gcloud services enable routes.googleapis.com`.
+2. Let the VM's service account use the project's services, so the calls can be billed to the project: `gcloud projects add-iam-policy-binding "$(gcloud config get-value project)" --member="serviceAccount:<the VM's service account email>" --role=roles/serviceusage.serviceUsageConsumer`.
+3. Check the VM's access scopes include `cloud-platform`: `curl -s -H 'Metadata-Flavor: Google' http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/scopes` on the VM. If it does not list `https://www.googleapis.com/auth/cloud-platform`, stop the VM, then `gcloud compute instances set-service-account <vm> --zone <zone> --service-account <the same email> --scopes cloud-platform`, and start it again.
+4. Optional but sensible: in the console under **Google Maps Platform → Quotas**, cap Compute Routes at 160 a day, so a bug can never pass the free 5,000 traffic-aware routes a month.
+
+Then set `WHEELHOUSE_TRAVEL_ENABLED=true` in the family instance's `.env` and `wh up -d api`. To check, open an event with a place in the next week: its details say "Leave by". If they do not, `wh logs api | grep "routes could not"` names the error's type and status (403 usually means step 1, 2 or 3 is missing).
+
 ## Change an instance's domain
 
 An instance can start on one domain, such as a subdomain, and move to another later. Keep the old domain working until everyone has moved.

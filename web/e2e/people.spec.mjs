@@ -82,7 +82,9 @@ test('an event for two people names both, shows in each one’s day and takes an
 
   const editor = page.locator(wall ? 'app-event-dialog [role=dialog]' : 'app-event-sheet [role=dialog]');
   const who = editor.getByRole('group', { name: wall ? 'WHO' : 'Who' });
-  await expect(who.getByRole('button', { name: 'Ben, owner of the calendar' })).toBeDisabled();
+  // The wall's one Who row also chooses the calendar, so its owner can be tapped off; the phone keeps them on.
+  if (wall) await expect(who.getByRole('button', { name: 'Ben, in their calendar' })).toHaveAttribute('aria-pressed', 'true');
+  else await expect(who.getByRole('button', { name: 'Ben, owner of the calendar' })).toBeDisabled();
   await expect(who.getByRole('button', { name: 'Milo', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await who.getByRole('button', { name: 'Tess', exact: true }).click();
   await expect(who.getByRole('button', { name: 'Tess', exact: true })).toHaveAttribute('aria-pressed', 'true');

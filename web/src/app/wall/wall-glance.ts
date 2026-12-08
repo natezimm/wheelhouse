@@ -3,16 +3,16 @@ import { Component, DestroyRef, computed, effect, inject, input, output, signal,
 import { timeout } from 'rxjs';
 import { CalendarEvent, CalendarStore, colorOf, peopleOf, showsOn, whenOn } from '../core/calendar';
 import { Clock } from '../core/clock';
-import { Day, addDays, dayIn, formatDay, minutesIn, timeIn, timeText } from '../core/days';
+import { Day, addDays, dayIn, formatDay, minutesIn, timeIn, timeText, EVENING_MINUTES } from '../core/days';
 import { FamilyStore, Member } from '../core/family';
 import { WeatherStore } from '../core/weather';
+import { TravelStore, leaveByText } from '../core/travel';
+import { Icon } from '../shared/icon';
 import { CountdownStrip } from '../shared/countdown-strip';
 import { ModalFocus } from '../shared/modal-focus';
 import { MemberAvatar } from '../shared/member-avatar';
 import { WeatherIcon } from '../shared/weather-icon';
 
-/** From 6 pm, a day with only all-day events left is done, and the glance looks to tomorrow. */
-export const EVENING_MINUTES = 18 * 60;
 
 /** How long the glance waits before reading its days again after a failed read. */
 export const GLANCE_RETRY_MS = 30_000;
@@ -29,6 +29,8 @@ export interface GlanceItem {
   now: boolean;
   color: string;
   people: Member[];
+  /** The event itself, for what is worked out about it later, such as when to leave. */
+  event?: CalendarEvent;
 }
 
 /**
@@ -47,6 +49,7 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       now: underway,
       color: colorOf(event, members),
       people: peopleOf(event, members),
+      event,
     };
   });
 }
@@ -60,7 +63,7 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
  */
 @Component({
   selector: 'app-wall-glance',
-  imports: [CountdownStrip, MemberAvatar, ModalFocus, WeatherIcon],
+  imports: [CountdownStrip, MemberAvatar, ModalFocus, WeatherIcon, Icon],
   host: {
     role: 'dialog',
     'aria-modal': 'true',
@@ -105,9 +108,12 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
         @if (plan().items.length) {
           <ul class="events">
             @for (item of shown(); track item.id) {
-              <li [style.--member]="item.color" [class.underway]="item.now">
+              <li [style.--member]="item.color" [class.underway]="item.now" [class.leaving]="item.id === leave()?.id">
                 <span class="when">@if (item.now) {<span class="badge">Now</span>}{{ item.when }}</span>
                 <span class="title">{{ item.title }}</span>
+                @if (item.id === leave()?.id) {
+                  <span class="leave"><app-icon name="car" size="lg" />{{ leave()!.text }}</span>
+                }
                 <span class="people">
                   @for (person of item.people; track person.id) {
                     <app-member-avatar [member]="person" />
@@ -355,6 +361,22 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       white-space: nowrap;
     }
 
+    .events li.leaving {
+      grid-template-areas: 'when people' 'title people' 'leave people';
+    }
+
+    /* When to leave for the next event with a place, under its title. */
+    .leave {
+      grid-area: leave;
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      font-size: var(--text-2xl);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--event-quiet);
+    }
+
     .people {
       grid-area: people;
       display: flex;
@@ -406,6 +428,7 @@ export class WallGlance {
   private readonly calendar = inject(CalendarStore);
   private readonly http = inject(HttpClient);
   protected readonly weather = inject(WeatherStore);
+  private readonly travel = inject(TravelStore);
 
   /** Night: dark, dim and down to the essentials. */
   readonly dim = input(false);
@@ -505,5 +528,13 @@ export class WallGlance {
 
   /** At night just the next event; otherwise the first few. */
   protected readonly shown = computed(() => this.plan().items.slice(0, this.dim() ? 1 : GLANCE_EVENTS));
+
+  /** When to leave for the first event still ahead that has a place, the one worth the reminder. */
+  protected readonly leave = computed(() => {
+    const zone = this.family.family()?.timeZone;
+    const next = this.shown().find((item) => !item.now && item.event?.location?.trim() && !item.event.allDay);
+    const travel = zone && next?.event ? this.travel.forEvent(next.event, this.clock.now().getTime()) : null;
+    return next && travel && zone ? { id: next.id, text: `${leaveByText(travel, zone)} · ${travel.minutes} min drive` } : null;
+  });
   protected readonly more = computed(() => (this.dim() ? 0 : Math.max(0, this.plan().items.length - GLANCE_EVENTS)));
 }

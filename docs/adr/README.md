@@ -19,3 +19,4 @@ Short records of the choices that shape Wheelhouse: the context at the time, wha
 | [0013](0013-opentelemetry-without-a-collector.md) | OpenTelemetry, sent straight to a free hosted backend | Accepted |
 | [0014](0014-ai-features-with-a-budget.md) | AI features through Microsoft.Extensions.AI, behind a budget that cannot overspend | Accepted |
 | [0015](0015-sign-in-to-anthropic-without-a-key.md) | Sign in to Anthropic without a key, by workload identity federation | Accepted |
+| [0016](0016-travel-times-from-google-routes-without-a-key.md) | Travel times from Google's Routes API, signed in as the server, from the weather place | Accepted |

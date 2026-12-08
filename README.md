@@ -157,14 +157,14 @@ One server runs any number of instances, such as the public demo and a family's 
 | `tests/Wheelhouse.Api.Tests/` | xUnit integration tests against a real PostgreSQL from Testcontainers |
 | `web/` | Angular app: `/wall` for the wall display, `/` for phones and desktop browsers; Playwright checks in `e2e/` and `e2e-stack/` |
 | `deploy/` | Production Compose file, deploy, backup and restore scripts, and [how to deploy](deploy/README.md) |
-| `docs/` | [Architecture](docs/architecture.md), [decision records](docs/adr/), operating guides, screenshots and the [archive](docs/archive/) of finished and deferred plans |
+| `docs/` | [Architecture](docs/architecture.md), [decision records](docs/adr/), operating guides (including [setting up the wall display](docs/wall-kiosk.md)), screenshots and the [archive](docs/archive/) of finished and deferred plans |
 | `.github/workflows/` | CI on pull requests, releases on `main`, and an on-demand check against a real Google account |
 
 ## Roadmap
 
 Wheelhouse is deliberately calendar-only for now. Chores, shared lists, groceries, meals and recipes were built once and then set aside so the calendar could get a full redesign; their designs are in [docs/archive/](docs/archive/), and their tables are kept so no family loses data ([ADR 0005](docs/adr/0005-calendar-first-scope-keeps-legacy-tables.md)). They come back only as new, scoped features.
 
-Also not built yet: an offline write queue, dimming the wall to a clock at night, child accounts and other calendar providers.
+Also not built yet: an offline write queue, child accounts and other calendar providers.
 
 ## Secrets
 

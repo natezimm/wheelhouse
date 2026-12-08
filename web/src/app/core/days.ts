@@ -57,6 +57,9 @@ export function weekdayOf(day: Day): number {
   return noon(day).getUTCDay();
 }
 
+/** From 6 pm, a day with only all-day events left is done, and the screens look to tomorrow. */
+export const EVENING_MINUTES = 18 * 60;
+
 /** The first day of the week holding <code>day</code>, for a week that starts on Sunday or Monday. */
 export function startOfWeek(day: Day, weekStartsOn: 'Sunday' | 'Monday'): Day {
   const first = weekStartsOn === 'Sunday' ? 0 : 1;
