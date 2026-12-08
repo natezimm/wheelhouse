@@ -41,6 +41,8 @@ const TWO_LANES = 112;
 /** How wide the "+N" beside that one event is, gaps included: a 30 px target, and the event keeps the rest. */
 const STACK = 36;
 const WALL_TOUCH = 56;
+/** On the wall an event narrower than this cuts its title to a word or two, so a fourth folds into "+N" first. */
+const WALL_READABLE = 120;
 
 /** How far a mouse or pen moves before a press becomes a drag, and a finger before a long press gives way to scrolling. */
 const DRAG_SLOP = 6;
@@ -157,7 +159,7 @@ export interface GridMore {
           }
         </div>
         @for (column of grid().columns; track column.key) {
-          <div class="column" role="group" [attr.aria-label]="column.name" [class.today]="column.isToday && tintToday()" [class.adds]="canAdd()" (click)="tapped($event, column.source)">
+          <div class="column" role="group" [attr.aria-label]="column.name" [class.today]="column.isToday && tintToday()" [class.past]="column.isPast" [class.adds]="canAdd()" (click)="tapped($event, column.source)">
             <!-- The now line runs behind events, so it never strikes through a title; its dot stays in front. -->
             @if (column.isToday && grid().now; as now) {
               <span class="now-line" [style.top.px]="now.top" aria-hidden="true"></span>
@@ -184,6 +186,7 @@ export interface GridMore {
                 [class.movable]="block.movable"
                 [class.lifted]="block.id === lifted()"
                 [class.soon]="block.soon !== null"
+                [class.past]="block.past"
                 [attr.aria-busy]="block.pending"
                 [style.--member]="block.color"
                 [style.top.px]="block.top"
@@ -368,6 +371,15 @@ export interface GridMore {
       background-color: var(--today-tint);
     }
 
+    .column.past {
+      background-color: var(--past-day);
+    }
+
+    /* A finished event keeps its words and their contrast, and gives up most of its color. */
+    .event.past:not(.selected) {
+      filter: var(--past-filter);
+    }
+
     .column.adds {
       cursor: pointer;
     }
@@ -436,14 +448,15 @@ export interface GridMore {
       height: calc(16px + var(--grip-below, 0px));
     }
 
-    /* In the event's bottom padding, below its last line of words. */
+    /* In the event's bottom padding, below its last line of words. It shows only on the event
+       that is open, pointed at or focused, so it never crosses a title at rest. */
     :host(.wall) .resize::before {
       bottom: calc(2px + var(--grip-below, 0px));
       height: 3px;
-      opacity: 0.45;
     }
 
     .event:hover .resize::before,
+    .event:focus-visible .resize::before,
     .event.selected .resize::before,
     .resize:hover::before {
       opacity: 0.8;
@@ -1134,18 +1147,22 @@ export class HourGrid {
 
     // A Week day is narrow: past two side by side the rest fold into "+N", so titles stay readable.
     // A day wide enough for three short titles (the wall, a wide desktop window) takes three.
-    // On the wall each of the three must still be a 56 px finger wide, gaps included.
+    // On the wall each of the three must still carry a title readable across the room, gaps included.
     const dayWidth = (this.bodyWidth() - GUTTER) / Math.max(1, columns.length);
-    const threeLanes = layout.reach ? 3 * (WALL_TOUCH + 2 * layout.gap) : THREE_LANES;
+    const threeLanes = layout.reach ? 3 * (WALL_READABLE + 2 * layout.gap) : THREE_LANES;
     // A day too narrow for two readable titles keeps one, with the others behind a slim "+N" beside it.
     const alone = this.variant() === 'week' && !layout.reach && this.bodyWidth() > 0 && dayWidth < TWO_LANES;
     const weekLanes = this.variant() === 'week' ? (alone ? 1 : dayWidth >= threeLanes ? 3 : 2) : 3;
 
-    const across = (lane: number, lanes: number) =>
-      alone && lanes === 2
+    // Where an overlap folds to one event and a "+N", the event keeps most of the day and the stack
+    // is slim: a 30 px target on a tablet, a 56 px finger on the wall.
+    const stack = layout.reach ? WALL_TOUCH + 2 * layout.gap : STACK;
+    const slim = alone || (this.variant() === 'week' && !!layout.reach);
+    const across = (lane: number, lanes: number, folded: boolean) =>
+      slim && folded && lanes === 2
         ? {
-            left: lane ? `calc(100% - ${STACK - layout.gap}px)` : `${layout.gap}px`,
-            width: lane ? `${STACK - 2 * layout.gap}px` : `calc(100% - ${STACK + 2 * layout.gap}px)`,
+            left: lane ? `calc(100% - ${stack - layout.gap}px)` : `${layout.gap}px`,
+            width: lane ? `${stack - 2 * layout.gap}px` : `calc(100% - ${stack + 2 * layout.gap}px)`,
           }
         : {
             left: `calc(${(lane * 100) / lanes}% + ${layout.gap}px)`,
@@ -1199,6 +1216,8 @@ export class HourGrid {
                 adds: firstOfDay && this.canAdd(),
               };
             }),
+          // Days already gone fade back, so what is still to come reads first.
+          isPast: !!today && column.day < today,
           blocks: placed.map((segment) => {
             const event = segment.event;
             // On Day an event shared by several people shows in each one's column, in that person's color.
@@ -1212,7 +1231,7 @@ export class HourGrid {
             const place = this.variant() === 'day' && event.location && height >= 18 + layout.dayTime + 2 * layout.dayLine ? event.location : null;
             const soon = soonIn(event, segment.continuesBefore, now);
             return {
-              ...across(segment.lane, segment.lanes),
+              ...across(segment.lane, segment.lanes, segment.folded),
               id: event.id,
               key: `${event.id}@${column.key}`,
               segment,
@@ -1240,6 +1259,7 @@ export class HourGrid {
                     ? Math.max(1, Math.floor((height - 4) / layout.lineHeight))
                     : Math.max(1, Math.floor((height - layout.titleTop - titleBottom) / layout.lineHeight)),
               soon,
+              past: !event.pending && Date.parse(event.endsAt!) <= now.getTime(),
               time: soon !== null ? `In ${soon} min` : segment.continuesBefore ? `Until ${shortTime(timeIn(zone, event.endsAt!))}` : shortTime(timeIn(zone, event.startsAt!)),
               range: soon !== null ? `In ${soon} min · ${timeRange(event, zone)}` : timeRange(event, zone),
               place,
@@ -1249,7 +1269,7 @@ export class HourGrid {
           more: more.map((block) => {
             const height = Math.max((block.end - block.start) * perMinute - 3, layout.minBlock);
             return {
-              ...across(block.lane, block.lanes),
+              ...across(block.lane, block.lanes, true),
               key: `${column.key}@${block.start}`,
               count: block.events.length,
               events: block.events,
@@ -1568,7 +1588,8 @@ export class HourGrid {
       return 0;
     }
     const starts = this.segments().map((segment) => segment.start);
-    const firstEvent = (starts.length ? Math.min(...starts) : 8 * 60) - 30;
+    // Always on a whole hour, so its label shows at the top and no event there is cut in half.
+    const firstEvent = Math.floor((starts.length ? Math.min(...starts) : 8 * 60) / 60) * 60;
     let minutes: number;
     // Free times from Ask open the grid on the hour before the first of them.
     const free = this.columns().flatMap((column) => freeBandsOn(this.freeTimes.slots(), column.day, family.timeZone));
@@ -1578,8 +1599,8 @@ export class HourGrid {
     }
     if (this.columns().some((column) => column.day === this.today())) {
       const now = minutesIn(family.timeZone, this.clock.now());
-      // Desktop opens a little above the previous whole hour, so the hour's label and its events show from their start.
-      minutes = Math.floor(now / 60) * 60 - (this.layout() === 'desktop' ? 75 : 30);
+      // Desktop opens on the whole hour before the current one, so what just started shows from its start.
+      minutes = Math.floor(now / 60) * 60 - (this.layout() === 'desktop' ? 60 : 0);
       // A tall window that holds both the first event and the next hour opens at the first event, so the
       // morning is not cut off just to show the night below.
       const shown = ((viewHeight - 2 * PAD) / hour) * 60;

@@ -24,8 +24,11 @@ import { slideOnChange } from '../shared/slide-on';
         }
       </div>
     }
-    <app-countdown-strip layout="phone" />
-    <app-calendar-filter class="compact" />
+    <!-- People and countdowns share one row, so the day's events start higher. -->
+    <div class="people">
+      <app-calendar-filter class="compact" [avatars]="true" />
+      <app-countdown-strip layout="phone" />
+    </div>
     <section #agenda [attr.aria-label]="name()">
       <app-agenda-list [day]="focus()" (inspect)="inspect.emit($event)" (add)="add.emit()" />
     </section>
@@ -35,6 +38,28 @@ import { slideOnChange } from '../shared/slide-on';
       display: flex;
       flex-direction: column;
       gap: var(--space-6);
+    }
+
+    .people {
+      display: flex;
+      align-items: center;
+      gap: var(--space-5);
+      min-width: 0;
+    }
+
+    /* A big family's avatars scroll, leaving the countdowns room when there are any. */
+    .people app-calendar-filter {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .people:has(app-countdown-strip li) app-calendar-filter {
+      max-width: calc(100% - 120px);
+    }
+
+    .people app-countdown-strip {
+      flex: 1;
+      min-width: 0;
     }
 
     .strip {
@@ -125,6 +150,12 @@ export class PhoneDay {
     return family ? startOfWeek(this.focus(), family.weekStartsOn) : null;
   });
 
+  private readonly lastDayToday = computed(() => {
+    const family = this.family.family();
+    const start = this.start();
+    return !!family && !!start && this.focus() === addDays(start, 6) && this.focus() === dayIn(family.timeZone, this.clock.now());
+  });
+
   protected readonly strip = computed(() => {
     const family = this.family.family();
     const start = this.start();
@@ -152,11 +183,12 @@ export class PhoneDay {
   constructor() {
     // Another day's list slides in from the side of the day picked; the week's strip stays put.
     slideOnChange(() => this.focus(), () => this.agenda()?.nativeElement);
-    // The whole week, so the strip can mark busy days and moving within it needs no read.
+    // The whole week, so the strip can mark busy days and moving within it needs no read. On the
+    // week's last day, today, the day after it too, so a finished evening can still look at tomorrow.
     effect(() => {
       const start = this.start();
       if (start) {
-        this.calendar.show(start, addDays(start, 7));
+        this.calendar.show(start, addDays(start, this.lastDayToday() ? 8 : 7));
       }
     });
   }

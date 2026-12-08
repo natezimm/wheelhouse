@@ -286,6 +286,10 @@ for (const look of [looks[0], looks[1]]) {
     await expect(page.getByRole('group', { name: 'Look' }).getByRole('button', { name: look.theme ?? 'Daylight', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await settle(page);
     await shot(page, `${name}/design`);
+    // The wall's on-screen keyboard, which only the wall's editor shows while a field is typed in.
+    const keyboard = page.getByRole('group', { name: 'On-screen keyboard' });
+    await keyboard.scrollIntoViewIfNeeded();
+    await expect(keyboard).toHaveScreenshot([name, 'design-keyboard.png']);
   });
 
   test(`a phone's panels in ${name}`, async ({ page }) => {

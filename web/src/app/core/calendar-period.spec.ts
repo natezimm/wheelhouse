@@ -1,4 +1,4 @@
-import { periodOf, stepFrom } from './calendar-period';
+import { periodOf, stepFrom, weekStart } from './calendar-period';
 
 describe('calendar periods', () => {
   const today = '2026-10-22';
@@ -42,5 +42,15 @@ describe('calendar periods', () => {
     expect(stepFrom('week', today, -1)).toBe('2026-10-15');
     expect(stepFrom('month', '2026-01-31', 1)).toBe('2026-02-28');
     expect(stepFrom('month', '2026-03-15', -1)).toBe('2026-02-15');
+  });
+
+  it('rolls the wall’s week from today, keeping the weeks before and after in step with it', () => {
+    const friday = '2026-10-16';
+    expect(weekStart(friday, friday, 'Monday', true)).toBe(friday);
+    expect(weekStart('2026-10-22', friday, 'Monday', true)).toBe('2026-10-16');
+    expect(weekStart('2026-10-23', friday, 'Monday', true)).toBe('2026-10-23');
+    expect(weekStart('2026-10-15', friday, 'Monday', true)).toBe('2026-10-09');
+    expect(weekStart(friday, friday, 'Monday')).toBe('2026-10-12');
+    expect(periodOf('week', friday, friday, 'Monday', true)).toMatchObject({ start: friday, end: '2026-10-23', title: 'October 16 – 22', isCurrent: true });
   });
 });

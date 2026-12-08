@@ -3,6 +3,7 @@ import { Component, input } from '@angular/core';
 /** Every icon the app draws, so each screen uses the same drawing for the same idea. */
 export const ICON_NAMES = [
   'alert',
+  'backspace',
   'bell',
   'calendar',
   'calendar-empty',
@@ -13,6 +14,7 @@ export const ICON_NAMES = [
   'close',
   'expand',
   'hourglass',
+  'keyboard',
   'lock',
   'minus',
   'notes',
@@ -22,6 +24,7 @@ export const ICON_NAMES = [
   'repeat',
   'search',
   'settings',
+  'shift',
   'sparkle',
 ] as const;
 
@@ -44,6 +47,10 @@ export type IconSize = 'sm' | 'md' | 'lg' | 'xl';
         @case ('alert') {
           <circle cx="12" cy="12" r="9"></circle>
           <path d="M12 8v5M12 16.5v.01"></path>
+        }
+        @case ('backspace') {
+          <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"></path>
+          <path d="M12 9l6 6M18 9l-6 6"></path>
         }
         @case ('bell') {
           <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"></path>
@@ -78,6 +85,10 @@ export type IconSize = 'sm' | 'md' | 'lg' | 'xl';
         @case ('hourglass') {
           <path d="M7 3h10M7 21h10M8 3c0 4 8 5 8 9s-8 5-8 9M16 3c0 4-8 5-8 9s8 5 8 9"></path>
         }
+        @case ('keyboard') {
+          <rect x="2.5" y="6" width="19" height="12" rx="2"></rect>
+          <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"></path>
+        }
         @case ('lock') {
           <rect x="5" y="10.5" width="14" height="10" rx="2"></rect>
           <path d="M8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3"></path>
@@ -110,6 +121,9 @@ export type IconSize = 'sm' | 'md' | 'lg' | 'xl';
             d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
           ></path>
           <circle cx="12" cy="12" r="3"></circle>
+        }
+        @case ('shift') {
+          <path d="M12 3.5l8 8.5h-4.5v8h-7v-8H4z"></path>
         }
         @case ('sparkle') {
           <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path>

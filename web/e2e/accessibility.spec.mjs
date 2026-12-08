@@ -177,6 +177,10 @@ for (const look of looks) {
     await expect(page.getByRole('dialog', { name: 'Edit event' })).toBeVisible();
     await check('wall editor', DIALOG);
     const editor = page.getByRole('dialog', { name: 'Edit event' });
+    await editor.getByLabel('LOCATION').click();
+    await expect(editor.getByRole('group', { name: 'On-screen keyboard' })).toBeVisible();
+    await check('wall editor keyboard', DIALOG);
+    await editor.getByRole('button', { name: 'Done', exact: true }).click();
     await editor.getByRole('button', { name: /^Day, / }).click();
     await expect(page.getByRole('grid')).toBeVisible();
     await check('wall editor calendar', 'app-date-field [role=dialog]');
@@ -438,7 +442,7 @@ test('a day opened from the week, or the pairing screen, never leaves the keyboa
   expect((await focused(page)).name).not.toBe('Show today at a glance');
 
   await page.getByRole('button', { name: 'Week', exact: true }).click();
-  await page.getByRole('button', { name: /^2 more events/ }).focus();
+  await page.getByRole('button', { name: /^\d+ more events/ }).first().focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('region', { name: 'Calendar' })).toBeFocused();
 
