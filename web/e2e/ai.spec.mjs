@@ -152,6 +152,8 @@ test('Describe it stays open on this device once opened, until it is hidden', as
   let editor = await newEvent(page, 'desktop');
   await editor.getByRole('button', { name: /^Describe it/ }).click();
   await editor.getByRole('button', { name: 'Close', exact: true }).click();
+  // The closing dialog stays a moment as it leaves; wait so the next one is the only one.
+  await expect(page.getByRole('dialog', { name: 'New event' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Add event', exact: true }).first().click();
   editor = page.getByRole('dialog', { name: 'New event' });
@@ -159,6 +161,8 @@ test('Describe it stays open on this device once opened, until it is hidden', as
   await editor.getByRole('button', { name: 'Hide Describe it' }).click();
   await expect(editor.getByRole('button', { name: /^Describe it/ })).toBeFocused();
   await editor.getByRole('button', { name: 'Close', exact: true }).click();
+  // The closing dialog stays a moment as it leaves; wait so the next one is the only one.
+  await expect(page.getByRole('dialog', { name: 'New event' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Add event', exact: true }).first().click();
   editor = page.getByRole('dialog', { name: 'New event' });
