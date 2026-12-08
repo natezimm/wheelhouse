@@ -88,6 +88,21 @@ public sealed class AiFederationTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task The_registered_provider_takes_a_client_from_the_factory_for_each_token()
+    {
+        var metadata = new MetadataServer();
+        var services = new ServiceCollection().AddLogging().AddAi();
+        services.AddHttpClient(GoogleIdentityToken.ClientName).ConfigurePrimaryHttpMessageHandler(() => metadata);
+        using var provider = services.BuildServiceProvider();
+        var tokens = provider.GetRequiredService<IIdentityTokenProvider>();
+
+        Assert.IsType<GoogleIdentityToken>(tokens);
+        Assert.Equal("eyJhbGciOi.test.token", await tokens.GetIdentityTokenAsync(CancellationToken.None));
+        Assert.Equal("eyJhbGciOi.test.token", await tokens.GetIdentityTokenAsync(CancellationToken.None));
+        Assert.Equal(2, metadata.Requests.Count);
+    }
+
+    [Fact]
     public async Task A_vm_without_a_metadata_server_fails_the_call_not_the_api()
     {
         var token = new GoogleIdentityToken(new HttpClient(new MetadataServer(HttpStatusCode.NotFound)));
