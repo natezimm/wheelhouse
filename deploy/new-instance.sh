@@ -64,6 +64,8 @@ mkdir -p "$dir"
       echo "WHEELHOUSE_PARENT_EMAILS="
       echo "# AI features (docs/adr/0014-ai-features-with-a-budget.md): off on a family instance unless chosen."
       echo "WHEELHOUSE_AI_ENABLED=false"
+      echo "# Travel times (docs/adr/0016-travel-times-from-google-routes-without-a-key.md): see deploy/README.md#travel-times."
+      echo "WHEELHOUSE_TRAVEL_ENABLED=false"
     else
       echo "# AI features (docs/adr/0014-ai-features-with-a-budget.md): on for the demo once it can sign in."
       echo "WHEELHOUSE_AI_ENABLED=true"

@@ -55,6 +55,10 @@ The **calendar is behind Google** alert: `/health`'s `calendar` check has not be
 
 To turn the features off at once, set `WHEELHOUSE_AI_ENABLED=false` in the instance's `.env` and `wh up -d api`; the endpoints then answer 404 and the screens hide the entry points.
 
+## Travel times missing
+
+No alert fires for this: "Leave by" simply stops showing in event details and on the glance. `wh logs api | grep "routes could not"` gives the error's type and status. A 403 means the Routes API is off, the VM's service account lacks `roles/serviceusage.serviceUsageConsumer`, or the VM's scopes lack `cloud-platform` (deploy/README.md, "Travel times"); a 429 means the project's quota cap was reached. The instance also stops itself at `Travel:DailyRoutes` (160) a UTC day, which clears at midnight UTC. To turn travel times off, set `WHEELHOUSE_TRAVEL_ENABLED=false` and `wh up -d api`.
+
 ## Certificate expiring
 
 The **certificate expires soon** alert: the HTTPS certificate expires within 14 days, so certbot's automatic renewal has stopped. On the VM, `sudo certbot renew --dry-run` shows why (usually the domain's DNS no longer points at the VM, or port 80 is blocked), then `sudo certbot renew` and `sudo systemctl reload nginx`.

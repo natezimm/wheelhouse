@@ -80,6 +80,15 @@ When an instance turns on the AI features (`WHEELHOUSE_AI_ENABLED`, [ADR 0014](a
 
 The Anthropic SDK can emit OpenTelemetry spans, but its source is not one `Diagnostics/Telemetry.cs` exports, so no prompt reaches Grafana Cloud.
 
+## Travel times and Google's Routes API
+
+When a family instance turns on travel times (`WHEELHOUSE_TRAVEL_ENABLED`, [ADR 0016](adr/0016-travel-times-from-google-routes-without-a-key.md)), Google's Routes API becomes an outside service the API calls. The demo never calls it.
+
+- **Who may ask.** Anyone signed in to the family, a paired wall included, through `GET /api/travel/{eventId}`, which reads only the family's own events through its query filter. It answers 404 while travel times are off, and no content to a display asking about a private event.
+- **What is sent.** The family's weather place, rounded to about a kilometre, the event's place as typed, which Google Calendar already holds, and a departure time. No title, no people, no notes, no home address. Logs name only an error's type and status, never a place.
+- **Signing in.** As the VM's service account, with an access token from the metadata server, kept in memory until a minute before it expires. No key is stored. Anything that can run code on the VM can ask for the same token, as for Anthropic.
+- **Cost.** At most `Travel:DailyRoutes` (160) routes a UTC day for the whole instance, answers shared for 30 minutes, failures remembered for two, so a 31-day month stays inside the free 5,000 traffic-aware (Compute Routes Pro) routes. A budget alert or quota cap on the project is the outer limit.
+
 ## Google tokens
 
 The family's calendars come from one shared Google account, connected once by a parent. Its refresh token is encrypted with Data Protection (`GoogleTokens`, purpose `Wheelhouse.Calendar.GoogleRefreshToken`) before it is stored, so a copy of the database alone does not reveal it. Access tokens live only in memory. The consent round trip's `state` is time-limited (15 minutes) and names the family, so a code obtained for one family cannot be attached to another. Google's `invalid_grant` marks the connection as needing a reconnect instead of retrying.

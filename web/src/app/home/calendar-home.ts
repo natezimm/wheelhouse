@@ -149,7 +149,10 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
             <app-shortcut-help animate.enter="overlay-in" animate.leave="overlay-out" [ask]="session.canAsk()" (closed)="helping.set(false)" />
           }
           @if (selected(); as id) {
-            <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" [copy]="pickedCopy()" layout="desktop" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
+            <!-- Its own chunk, fetched the first time an event is opened, so a first visit loads less. -->
+            @defer (on immediate) {
+              <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" [copy]="pickedCopy()" layout="desktop" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
+            }
           }
         </section>
         @if (welcoming()) {
@@ -221,7 +224,10 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
 
     @if (!wide()) {
       @if (selected(); as id) {
-        <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" [copy]="pickedCopy()" layout="phone" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
+        <!-- Its own chunk, fetched the first time an event is opened, so a first visit loads less. -->
+            @defer (on immediate) {
+              <app-event-details animate.enter="overlay-in" animate.leave="overlay-out" [eventId]="id" [copy]="pickedCopy()" layout="phone" (closed)="selected.set(null)" (edit)="edit($event)" (remove)="edit($event, true)" (duplicate)="duplicate($event)" />
+            }
       }
     }
 

@@ -7,6 +7,7 @@ export const ICON_NAMES = [
   'bell',
   'calendar',
   'calendar-empty',
+  'car',
   'chevron-left',
   'chevron-right',
   'chevron-up',
@@ -98,6 +99,12 @@ export type IconSize = 'sm' | 'md' | 'lg' | 'xl';
         }
         @case ('notes') {
           <path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"></path>
+        }
+        @case ('car') {
+          <path d="M4 16v-4l2.2-5.2A1.5 1.5 0 0 1 7.6 6h8.8a1.5 1.5 0 0 1 1.4.8L20 12v4z"></path>
+          <path d="M4 12h16"></path>
+          <circle cx="7.5" cy="17.5" r="1.5"></circle>
+          <circle cx="16.5" cy="17.5" r="1.5"></circle>
         }
         @case ('place') {
           <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path>

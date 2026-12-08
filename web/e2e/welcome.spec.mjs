@@ -83,6 +83,7 @@ test('a first demo visit is welcomed once, and the welcome stays closed', async 
   // It steps aside while an event's details are open, so it never covers their buttons.
   await page.getByRole('button', { name: /Swim lesson/ }).first().click();
   await expect(welcome).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: /Swim lesson/ })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(welcome).toBeVisible();
 
