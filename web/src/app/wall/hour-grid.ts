@@ -1512,12 +1512,13 @@ export class HourGrid {
       return 0;
     }
     const starts = this.segments().map((segment) => segment.start);
-    const firstEvent = (starts.length ? Math.min(...starts) : 8 * 60) - 30;
+    // Always on a whole hour, so its label shows at the top and no event there is cut in half.
+    const firstEvent = Math.floor((starts.length ? Math.min(...starts) : 8 * 60) / 60) * 60;
     let minutes: number;
     if (this.columns().some((column) => column.day === this.today())) {
       const now = minutesIn(family.timeZone, this.clock.now());
-      // Desktop opens a little above the previous whole hour, so the hour's label and its events show from their start.
-      minutes = Math.floor(now / 60) * 60 - (this.layout() === 'desktop' ? 75 : 30);
+      // Desktop opens on the whole hour before the current one, so what just started shows from its start.
+      minutes = Math.floor(now / 60) * 60 - (this.layout() === 'desktop' ? 60 : 0);
       // A tall window that holds both the first event and the next hour opens at the first event, so the
       // morning is not cut off just to show the night below.
       const shown = ((viewHeight - 2 * PAD) / hour) * 60;
