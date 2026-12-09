@@ -328,6 +328,23 @@ public sealed class ReminderTests(ApiFactory factory)
         Assert.Equal("brief", message.Tag);
     }
 
+    [Fact]
+    public void A_brief_names_timed_events_carried_over_from_yesterday()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var day = new DateOnly(2026, 12, 7);
+        var offset = TimeSpan.FromHours(-5);
+        MorningBrief.Item Span(string title, DateTimeOffset starts, DateTimeOffset ends) => new(Guid.NewGuid(), title, null, starts, null, [], ends);
+
+        var message = MorningBrief.Compose([
+            Span("Night shift", new DateTimeOffset(2026, 12, 6, 22, 0, 0, offset), new DateTimeOffset(2026, 12, 7, 6, 0, 0, offset)),
+            Span("Road trip", new DateTimeOffset(2026, 12, 5, 9, 0, 0, offset), new DateTimeOffset(2026, 12, 9, 18, 0, 0, offset)),
+            Span("Swim", new DateTimeOffset(2026, 12, 7, 15, 0, 0, offset), new DateTimeOffset(2026, 12, 7, 16, 0, 0, offset)),
+        ], null, day, zone);
+
+        Assert.Equal("All day Road trip\nUntil 6 am Night shift\n3 pm Swim", message.Body);
+    }
+
     [Theory]
     [InlineData(1, "Starting now")]
     [InlineData(15, "In 15 min")]

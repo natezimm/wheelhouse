@@ -34,7 +34,7 @@ public sealed class MorningBrief(WheelhouseDbContext db, WeatherForecasts foreca
     }
 
     /// <summary>One event of the day, as the brief needs it.</summary>
-    public sealed record Item(Guid Id, string Title, string? Location, DateTimeOffset? StartsAt, Guid? Owner, List<Guid> MemberIds);
+    public sealed record Item(Guid Id, string Title, string? Location, DateTimeOffset? StartsAt, Guid? Owner, List<Guid> MemberIds, DateTimeOffset? EndsAt = null);
 
     /// <summary>Today's brief for a browser of the family that follows these people.</summary>
     public async Task<ReminderMessage> ForAsync(Guid familyId, IReadOnlyCollection<Guid> memberIds, DateTimeOffset now, CancellationToken cancellationToken)
@@ -49,9 +49,9 @@ public sealed class MorningBrief(WheelhouseDbContext db, WeatherForecasts foreca
 
         var items = await db.EventInstances.IgnoreQueryFilters()
             .Where(e => e.FamilyId == familyId
-                && ((e.StartDate != null && e.StartDate <= today && e.EndDate > today) || (e.StartsAt >= from && e.StartsAt < to)))
+                && ((e.StartDate != null && e.StartDate <= today && e.EndDate > today) || (e.StartsAt < to && e.EndsAt > from)))
             .Join(db.CalendarSources.IgnoreQueryFilters(), e => e.CalendarSourceId, s => s.Id,
-                (e, s) => new Item(e.Id, e.Title, e.Location, e.StartsAt, s.MemberId, e.MemberIds))
+                (e, s) => new Item(e.Id, e.Title, e.Location, e.StartsAt, s.MemberId, e.MemberIds, e.EndsAt))
             .ToListAsync(cancellationToken);
 
         string? weather = null;
@@ -94,6 +94,8 @@ public sealed class MorningBrief(WheelhouseDbContext db, WeatherForecasts foreca
             .ThenBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
+        var dayStart = Instant(today, zone);
+        var dayEnd = Instant(today.AddDays(1), zone);
         var lines = new List<string>();
         if (weather is not null)
         {
@@ -108,7 +110,7 @@ public sealed class MorningBrief(WheelhouseDbContext db, WeatherForecasts foreca
         foreach (var item in ordered.Take(Named))
         {
             var title = string.IsNullOrWhiteSpace(item.Title) ? "(No title)" : item.Title.Trim();
-            var when = item.StartsAt is { } starts ? ReminderSender.ClockText(TimeZoneInfo.ConvertTime(starts, zone)) : "All day";
+            var when = When(item, dayStart, dayEnd, zone);
             lines.Add(string.IsNullOrWhiteSpace(item.Location) ? $"{when} {title}" : $"{when} {title} · {item.Location.Trim()}");
         }
 
@@ -128,6 +130,25 @@ public sealed class MorningBrief(WheelhouseDbContext db, WeatherForecasts foreca
             string.Join('\n', lines),
             string.Create(CultureInfo.InvariantCulture, $"/?day={today:yyyy-MM-dd}"),
             "brief");
+    }
+
+    /// <summary>
+    /// When an event happens today: its start time, "All day", or for a timed event carried over from
+    /// yesterday "Until 10 am" when it ends today and "All day" when it runs through it.
+    /// </summary>
+    private static string When(Item item, DateTimeOffset dayStart, DateTimeOffset dayEnd, TimeZoneInfo zone)
+    {
+        if (item.StartsAt is not { } starts)
+        {
+            return "All day";
+        }
+
+        if (starts >= dayStart)
+        {
+            return ReminderSender.ClockText(TimeZoneInfo.ConvertTime(starts, zone));
+        }
+
+        return item.EndsAt is { } ends && ends < dayEnd ? $"Until {ReminderSender.ClockText(TimeZoneInfo.ConvertTime(ends, zone))}" : "All day";
     }
 
     private static DateTimeOffset Instant(DateOnly day, TimeZoneInfo zone)
