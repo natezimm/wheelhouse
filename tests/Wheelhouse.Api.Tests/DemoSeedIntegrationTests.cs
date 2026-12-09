@@ -21,7 +21,7 @@ public sealed class DemoSeedIntegrationTests(ApiFactory factory)
         Assert.Equal(0, stored.ChoresChangeNumber);
         Assert.Equal(0, stored.ListsChangeNumber);
         Assert.Equal(0, stored.MealsChangeNumber);
-        Assert.Equal(6, await db.CalendarSources.CountAsync());
+        Assert.Equal(7, await db.CalendarSources.CountAsync());
         Assert.True(await db.EventInstances.AnyAsync());
         Assert.Empty(await db.Chores.ToArrayAsync());
         Assert.Empty(await db.HouseholdLists.ToArrayAsync());
@@ -31,7 +31,7 @@ public sealed class DemoSeedIntegrationTests(ApiFactory factory)
         Assert.Empty(await db.GroceryBatches.ToArrayAsync());
 
         var today = new DemoDateAnchor(stored.ExpiresAt!.Value - DemoCopies.Lifetime, stored.TimeZone).Today;
-        var district = await db.CalendarSources.SingleAsync(c => !c.CanWrite);
+        var district = await db.CalendarSources.SingleAsync(c => c.Name == "Maplewood School District");
         var denied = await visitor.PostAsJsonAsync("/api/calendar/events",
             new EventRequest(district.Id, "Not writable", null, true, today, null, today.AddDays(1), null), ApiFactory.Json);
         Assert.Equal(HttpStatusCode.BadRequest, denied.StatusCode);

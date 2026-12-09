@@ -251,7 +251,7 @@ public sealed class GoogleConnectionTests(ApiFactory factory)
 
         Assert.Equal(new GoogleConnectionResponse(false, null, null), connection);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync("/api/calendar/google/connect")).StatusCode);
-        Assert.Equal(["Clara", "Julian", "Maplewood School District", "Marlowe Household", "Milo — School & Sports", "Nora — Activities"], choices.Select(c => c.Name));
+        Assert.Equal(["Clara", "Holidays in United States", "Julian", "Maplewood School District", "Marlowe Household", "Milo — School & Sports", "Nora — Activities"], choices.Select(c => c.Name));
         Assert.All(choices, c => Assert.True(c.Shown));
         saved.EnsureSuccessStatusCode();
         Assert.Equal(clara, (await ChoicesOf(visitor)).Single(c => c.Name == "Milo — School & Sports").MemberId);

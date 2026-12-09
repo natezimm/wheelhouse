@@ -48,6 +48,10 @@ import { Icon } from '../shared/icon';
             <li class="none">The account has no calendars yet. Make one per person in Google Calendar, then come back.</li>
           }
         </ul>
+        <!-- Holidays are a calendar like any other: Google keeps one per country, read-only. -->
+        <p class="hint holidays">
+          For holidays, add one of Google's holidays calendars to this account in Google Calendar (Other calendars, then Browse calendars of interest), then tick it here.
+        </p>
         <button class="button primary" type="button" [disabled]="saving()" (click)="save()">Save calendars</button>
         <p class="message" role="alert">{{ message() }}</p>
       }

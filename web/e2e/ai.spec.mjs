@@ -100,7 +100,12 @@ for (const where of ['phone', 'desktop']) {
     const editor = await newEvent(page, where);
 
     const card = editor.locator('app-describe-card');
-    await expect(card.getByRole('textbox', { name: 'Describe it' })).toBeVisible();
+    // Folded to one line at first, so the title and times lead; one tap opens it.
+    await expect(card.getByRole('textbox', { name: 'Describe it' })).toHaveCount(0);
+    await expect(card.getByText('sent to Anthropic')).toHaveCount(0);
+    await card.getByRole('button', { name: /^Describe it/ }).click();
+    await expect(card.getByRole('textbox', { name: 'Describe it' })).toBeFocused();
+    await expect(card).toContainText('What you type is sent to Anthropic');
     // The demo offers the Marlowes' own examples; one fills the box and asks.
     await expect(card.getByRole('group', { name: 'Try an example' }).getByRole('button')).toHaveCount(3);
     await card.getByRole('textbox', { name: 'Describe it' }).fill('Nora soccer every Tuesday 5:15 to 6:15 at Riverside Park until June');
@@ -128,6 +133,7 @@ for (const where of ['phone', 'desktop']) {
     const { posted } = await stub(page, { describe: { status: 503, json: { reason: 'Failed' } } });
     const editor = await newEvent(page, where);
 
+    await editor.getByRole('button', { name: /^Describe it/ }).click();
     await editor.getByRole('textbox', { name: 'Describe it' }).fill('lunch with Clara');
     await editor.getByRole('textbox', { name: 'Describe it' }).press('Enter');
     await expect(editor.locator('app-describe-card')).toContainText("Couldn't fill it in just now. Fill in the form yourself");
@@ -139,6 +145,30 @@ for (const where of ['phone', 'desktop']) {
     expect(posted[0].title).toBe('Lunch');
   });
 }
+
+test('Describe it stays open on this device once opened, until it is hidden', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'wall', 'a desktop window, at the wall project size');
+  await stub(page);
+  let editor = await newEvent(page, 'desktop');
+  await editor.getByRole('button', { name: /^Describe it/ }).click();
+  await editor.getByRole('button', { name: 'Close', exact: true }).click();
+  // The closing dialog stays a moment as it leaves; wait so the next one is the only one.
+  await expect(page.getByRole('dialog', { name: 'New event' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Add event', exact: true }).first().click();
+  editor = page.getByRole('dialog', { name: 'New event' });
+  await expect(editor.getByRole('textbox', { name: 'Describe it' })).toBeVisible();
+  await editor.getByRole('button', { name: 'Hide Describe it' }).click();
+  await expect(editor.getByRole('button', { name: /^Describe it/ })).toBeFocused();
+  await editor.getByRole('button', { name: 'Close', exact: true }).click();
+  // The closing dialog stays a moment as it leaves; wait so the next one is the only one.
+  await expect(page.getByRole('dialog', { name: 'New event' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Add event', exact: true }).first().click();
+  editor = page.getByRole('dialog', { name: 'New event' });
+  await expect(editor.getByRole('button', { name: /^Describe it/ })).toBeVisible();
+  await expect(editor.getByRole('textbox', { name: 'Describe it' })).toHaveCount(0);
+});
 
 test('the wall, which has no keyboard, never offers Describe it', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'wall', 'the wall only');
