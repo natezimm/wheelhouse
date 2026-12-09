@@ -1,5 +1,5 @@
 import { CalendarEvent, spanOf } from './calendar';
-import { Day, addDays, dayIn, minutesIn } from './days';
+import { Day, dayIn, minutesIn } from './days';
 import type { ForecastHour, WeatherIcon } from './weather';
 
 /** What an outdoor event says about its weather, with a drawing to go beside it. */
@@ -26,8 +26,7 @@ const DAYTIME = { from: 8, to: 20 };
  */
 export function weatherNote(event: CalendarEvent, hours: readonly ForecastHour[], unit: 'F' | 'C', timeZone: string): WeatherNote | null {
   if (!event.location?.trim() || event.hidden || !hours.length) return null;
-  const wanted = event.allDay ? daytimeOf(event, timeZone) : hoursOf(event, timeZone);
-  const during = hours.filter((hour) => wanted.has(hour.time));
+  const during = hours.filter(event.allDay ? inDaytimeOf(event, timeZone) : inHoursOf(event, timeZone));
   if (!during.length) return null;
 
   const rain = Math.max(...during.map((hour) => hour.rain));
@@ -39,28 +38,32 @@ export function weatherNote(event: CalendarEvent, hours: readonly ForecastHour[]
   return null;
 }
 
-/** The forecast hours ("2026-12-06T15:00") a timed event touches, from the hour it starts to before it ends. */
-function hoursOf(event: CalendarEvent, timeZone: string): Set<string> {
-  const keys = new Set<string>();
-  const end = new Date(event.endsAt!).getTime();
-  // Step an hour at a time from the start's whole hour; a zero-length event still has its hour.
-  let at = new Date(event.startsAt!).getTime();
-  at -= (minutesIn(timeZone, new Date(at)) % 60) * 60_000;
-  do {
-    keys.add(keyOf(dayIn(timeZone, new Date(at)), Math.floor(minutesIn(timeZone, new Date(at)) / 60)));
-    at += 3_600_000;
-  } while (at < end && keys.size < 48);
-  return keys;
+/**
+ * Whether a forecast hour ("2026-12-06T15:00", on the family's clock) falls while a timed event runs:
+ * from the hour it starts through the hour before it ends, and a zero-length event still has its hour.
+ * The forecast itself bounds what is matched, so an event that started days ago still gets today's hours.
+ */
+function inHoursOf(event: CalendarEvent, timeZone: string): (hour: ForecastHour) => boolean {
+  const start = new Date(event.startsAt!).getTime();
+  const last = Math.max(start, new Date(event.endsAt!).getTime() - 1);
+  const from = hourKey(start, timeZone);
+  const to = hourKey(last, timeZone);
+  // Keys of one shape compare as text in time order.
+  return (hour) => hour.time >= from && hour.time <= to;
 }
 
-/** The daytime hours of each day an all-day event covers, at most a week of them. */
-function daytimeOf(event: CalendarEvent, timeZone: string): Set<string> {
-  const keys = new Set<string>();
+/** Whether a forecast hour is in the daytime of a day an all-day event covers. */
+function inDaytimeOf(event: CalendarEvent, timeZone: string): (hour: ForecastHour) => boolean {
   const { first, last } = spanOf(event, timeZone);
-  for (let day = first, n = 0; day <= last && n < 7; day = addDays(day, 1), n++) {
-    for (let hour = DAYTIME.from; hour < DAYTIME.to; hour++) keys.add(keyOf(day, hour));
-  }
-  return keys;
+  return (hour) => {
+    const day = hour.time.slice(0, 10);
+    const at = Number(hour.time.slice(11, 13));
+    return day >= first && day <= last && at >= DAYTIME.from && at < DAYTIME.to;
+  };
+}
+
+function hourKey(instant: number, timeZone: string): string {
+  return keyOf(dayIn(timeZone, new Date(instant)), Math.floor(minutesIn(timeZone, new Date(instant)) / 60));
 }
 
 function keyOf(day: Day, hour: number): string {

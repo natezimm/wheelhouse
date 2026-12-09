@@ -40,6 +40,14 @@ describe('weather for an outdoor event', () => {
     expect(weatherNote(fair, [hour('2026-11-07T06:00', 30)], 'F', zone)).toBeNull();
   });
 
+  it('still reads today’s hours for an event that started days or weeks ago', () => {
+    const camp = { ...soccer, startsAt: '2026-11-02T14:00:00Z', endsAt: '2026-11-10T22:00:00Z' };
+    expect(weatherNote(camp, [hour('2026-11-09T12:00', 50, 90)], 'F', zone)).toEqual({ text: '90% rain', icon: 'Rain' });
+    const festival = { ...soccer, allDay: true, startsAt: null, endsAt: null, startDate: '2026-11-01', endDate: '2026-11-16' };
+    expect(weatherNote(festival, [hour('2026-11-09T12:00', 50, 90)], 'F', zone)).toEqual({ text: '90% rain', icon: 'Rain' });
+    expect(weatherNote(festival, [hour('2026-11-16T12:00', 50, 90)], 'F', zone)).toBeNull();
+  });
+
   it('leaves out an event with no place, a busy-only one, or one past the forecast', () => {
     const wet = [hour('2026-11-07T15:00', 50, 90)];
     expect(weatherNote({ ...soccer, location: null }, wet, 'F', zone)).toBeNull();
