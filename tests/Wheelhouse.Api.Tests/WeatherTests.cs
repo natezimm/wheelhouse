@@ -33,13 +33,14 @@ public sealed class WeatherTests(ApiFactory factory)
 
         var weather = await visitor.GetFromJsonAsync<WeatherResponse>("/api/weather", ApiFactory.Json);
 
-        Assert.Equal(new WeatherResponse(61, "Partly cloudy", WeatherIcon.PartlyCloudy, 66, 48, "F"), weather! with { Days = null });
+        Assert.Equal(new WeatherResponse(61, "Partly cloudy", WeatherIcon.PartlyCloudy, 66, 48, "F"), weather! with { Days = null, Hours = null });
         var asked = Assert.Single(openMeteo.Requests);
         Assert.Contains("latitude=40.73", asked.Query);
         Assert.Contains("longitude=-74.27", asked.Query);
         Assert.Contains("temperature_unit=fahrenheit", asked.Query);
         Assert.Contains("timezone=America%2FNew_York", asked.Query);
         Assert.Contains("forecast_days=7", asked.Query);
+        Assert.Contains("hourly=temperature_2m,precipitation_probability", asked.Query);
     }
 
     [Fact]
@@ -68,6 +69,28 @@ public sealed class WeatherTests(ApiFactory factory)
                 new ForecastDay(new DateOnly(2026, 10, 28), "Clear", WeatherIcon.Sun, 70, 53),
             ],
             weather.Days!);
+    }
+
+    [Fact]
+    public async Task The_forecast_has_each_hour_on_the_familys_clock_with_its_chance_of_rain()
+    {
+        var openMeteo = new FakeOpenMeteo(HttpStatusCode.OK, """
+            {
+              "current": { "temperature_2m": 61.4, "weather_code": 2, "is_day": 1 },
+              "daily": { "temperature_2m_max": [66.2], "temperature_2m_min": [47.6] },
+              "hourly": {
+                "time": ["2026-10-26T14:00", "2026-10-26T15:00", "2026-10-26T16:00", "not a time"],
+                "temperature_2m": [64.6, null, 60.2, 59],
+                "precipitation_probability": [10, 70, null, 5]
+              }
+            }
+            """);
+        using var visitor = await VisitorAsync(openMeteo);
+
+        var weather = (await visitor.GetFromJsonAsync<WeatherResponse>("/api/weather", ApiFactory.Json))!;
+
+        // An hour with no temperature, or a time that cannot be read, is left out; no chance of rain reads as none.
+        Assert.Equal([new ForecastHour("2026-10-26T14:00", 65, 10), new ForecastHour("2026-10-26T16:00", 60, 0)], weather.Hours!);
     }
 
     [Fact]

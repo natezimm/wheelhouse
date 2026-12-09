@@ -1,5 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import type { CalendarEvent } from './calendar';
+import { WeatherNote, weatherNote } from './event-weather';
 import { Family } from './family';
 
 export type WeatherIcon = 'Sun' | 'Moon' | 'PartlyCloudy' | 'Cloud' | 'Fog' | 'Rain' | 'Snow' | 'Storm';
@@ -13,6 +15,13 @@ export interface ForecastDay {
   low: number;
 }
 
+/** One hour of the forecast: its start on the family's clock ("2026-12-06T15:00"), temperature and chance of rain. */
+export interface ForecastHour {
+  time: string;
+  temperature: number;
+  rain: number;
+}
+
 /** Today's weather where the family lives, in its own units, and the coming week's forecast, today first. */
 export interface Weather {
   temperature: number;
@@ -22,6 +31,7 @@ export interface Weather {
   low: number;
   unit: 'F' | 'C';
   days?: ForecastDay[];
+  hours?: ForecastHour[];
 }
 
 /**
@@ -40,6 +50,12 @@ export class WeatherStore {
   /** The forecast for a day of the coming week, if there is one. */
   forecastFor(day: string): ForecastDay | undefined {
     return this.current()?.days?.find((d) => d.date === day);
+  }
+
+  /** "70% rain", "Cold, 34°" or "Hot, 95°" for an outdoor event when the weather matters, or null. */
+  noteFor(event: CalendarEvent, timeZone: string): WeatherNote | null {
+    const weather = this.current();
+    return weather?.hours ? weatherNote(event, weather.hours, weather.unit, timeZone) : null;
   }
 
   /** Shows the weather for the family's place and units. Asking again for the same place does nothing. */

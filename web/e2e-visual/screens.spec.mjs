@@ -90,7 +90,14 @@ const days = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-1
   high: 64 - i,
   low: 47 - i,
 }));
-const weather = { temperature: 61, description: 'Clear', icon: 'Sun', high: 64, low: 47, unit: 'F', days };
+// Each hour of the week, mild, with showers at today's swim lesson and Saturday's game, so their notes show.
+const wet = new Set(['2026-10-12T16:00', '2026-10-12T17:00', '2026-10-17T11:00', '2026-10-17T12:00']);
+const hours = Array.from({ length: 7 * 24 }, (_, i) => {
+  const day = 12 + Math.floor(i / 24);
+  const time = `2026-10-${day}T${String(i % 24).padStart(2, '0')}:00`;
+  return { time, temperature: 55, rain: wet.has(time) ? 70 : 10 };
+});
+const weather = { temperature: 61, description: 'Clear', icon: 'Sun', high: 64, low: 47, unit: 'F', days, hours };
 
 // What Ask answers on the desktop: four free times this week, so the card lists three behind Show all.
 const ask = {

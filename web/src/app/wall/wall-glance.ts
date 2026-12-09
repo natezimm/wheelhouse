@@ -6,6 +6,7 @@ import { Clock } from '../core/clock';
 import { Day, addDays, dayIn, formatDay, minutesIn, timeIn, timeText, EVENING_MINUTES } from '../core/days';
 import { FamilyStore, Member } from '../core/family';
 import { WeatherStore } from '../core/weather';
+import type { WeatherNote } from '../core/event-weather';
 import { TravelStore, leaveByText } from '../core/travel';
 import { Icon } from '../shared/icon';
 import { CountdownStrip } from '../shared/countdown-strip';
@@ -25,6 +26,8 @@ export interface GlanceItem {
   id: string;
   title: string;
   when: string;
+  /** Weather that matters for it, when it is outdoors. */
+  weather?: WeatherNote | null;
   /** Under way now. */
   now: boolean;
   color: string;
@@ -37,7 +40,14 @@ export interface GlanceItem {
  * What is left of a day: its all-day events, then timed events that have not ended yet, in order.
  * An event under way says "Now" and when it ends.
  */
-export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: string, now: Date, members: readonly Member[]): GlanceItem[] {
+export function restOf(
+  events: readonly CalendarEvent[],
+  day: Day,
+  timeZone: string,
+  now: Date,
+  members: readonly Member[],
+  noteOf: (event: CalendarEvent) => WeatherNote | null = () => null,
+): GlanceItem[] {
   const left = events.filter((event) => showsOn(event, day, timeZone) && (event.allDay || new Date(event.endsAt!) > now));
   left.sort((a, b) => Number(b.allDay) - Number(a.allDay) || (a.startsAt ?? '').localeCompare(b.startsAt ?? '') || a.title.localeCompare(b.title));
   return left.map((event) => {
@@ -47,6 +57,7 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       title: event.title,
       when: underway ? `Until ${timeText(timeZone, event.endsAt!)}` : whenOn(event, day, timeZone),
       now: underway,
+      weather: noteOf(event),
       color: colorOf(event, members),
       people: peopleOf(event, members),
       event,
@@ -109,7 +120,7 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
           <ul class="events">
             @for (item of shown(); track item.id) {
               <li [style.--member]="item.color" [class.underway]="item.now" [class.leaving]="item.id === leave()?.id">
-                <span class="when">@if (item.now) {<span class="badge">Now</span>}{{ item.when }}</span>
+                <span class="when">@if (item.now) {<span class="badge">Now</span>}{{ item.when }}@if (item.weather; as weather) {<span class="wx"><app-weather-icon [icon]="weather.icon" />{{ weather.text }}</span>}</span>
                 <span class="title">{{ item.title }}</span>
                 @if (item.id === leave()?.id) {
                   <span class="leave"><app-icon name="car" size="lg" />{{ leave()!.text }}</span>
@@ -351,6 +362,21 @@ export function restOf(events: readonly CalendarEvent[], day: Day, timeZone: str
       font-size: var(--text-xl);
     }
 
+    /* An outdoor event's weather, when it matters, beside its time. */
+    .wx {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-3);
+      color: var(--event-ink);
+      font-weight: 600;
+    }
+
+    .wx app-weather-icon {
+      display: block;
+      width: 1em;
+      height: 1em;
+    }
+
     .title {
       grid-area: title;
       min-width: 0;
@@ -477,10 +503,10 @@ export class WallGlance {
       return { heading: 'Today', items: [] as GlanceItem[], empty: '', loading: true };
     }
     const now = this.clock.now();
-    const rest = restOf(read.events, today, family.timeZone, now, family.members);
+    const rest = restOf(read.events, today, family.timeZone, now, family.members, (event) => this.weather.noteFor(event, family.timeZone));
     const evening = minutesIn(family.timeZone, now) >= EVENING_MINUTES;
     if (rest.some((item) => !evening || item.when !== 'All day')) return { heading: 'Still to come today', items: rest, empty: '' };
-    const next = restOf(read.events, addDays(today, 1), family.timeZone, now, family.members);
+    const next = restOf(read.events, addDays(today, 1), family.timeZone, now, family.members, (event) => this.weather.noteFor(event, family.timeZone));
     if (next.length) return { heading: 'Tomorrow', items: next, empty: '' };
     if (rest.length) return { heading: 'Today', items: rest, empty: '' };
     return { heading: 'Today', items: [], empty: 'Nothing else today.' };

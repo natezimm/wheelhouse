@@ -8,6 +8,8 @@ import { describeRule } from '../core/repeat-rule';
 import { ModalFocus } from './modal-focus';
 import { AvatarFace } from './avatar-face';
 import { Icon } from './icon';
+import { WeatherIcon } from './weather-icon';
+import { WeatherStore } from '../core/weather';
 import { TravelStore, leaveByText } from '../core/travel';
 
 /**
@@ -18,7 +20,7 @@ import { TravelStore, leaveByText } from '../core/travel';
  */
 @Component({
   selector: 'app-event-details',
-  imports: [Icon, AvatarFace, ModalFocus],
+  imports: [Icon, AvatarFace, ModalFocus, WeatherIcon],
   host: { '[class]': 'layout()', '(keydown.escape)': 'closed.emit()' },
   template: `
     @if (shown(); as event) {
@@ -50,6 +52,12 @@ import { TravelStore, leaveByText } from '../core/travel';
             <li>
               <app-icon name="place" size="lg" />
               <span>{{ event.location }}</span>
+            </li>
+          }
+          @if (event.weather; as weather) {
+            <li class="weather">
+              <app-weather-icon [icon]="weather.icon" />
+              <span>{{ weather.text }}</span>
             </li>
           }
           @if (event.travel; as travel) {
@@ -309,6 +317,20 @@ import { TravelStore, leaveByText } from '../core/travel';
       color: var(--muted);
     }
 
+    /* Weather that matters for an outdoor event, drawn as the forecast is. */
+    .facts app-weather-icon {
+      flex-shrink: 0;
+      display: block;
+      width: var(--icon-lg);
+      height: var(--icon-lg);
+      margin-top: 1px;
+    }
+
+    .weather span {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
     .actions {
       margin-top: auto;
       display: flex;
@@ -449,6 +471,7 @@ import { TravelStore, leaveByText } from '../core/travel';
 export class EventDetails {
   private readonly calendar = inject(CalendarStore);
   private readonly family = inject(FamilyStore);
+  private readonly forecast = inject(WeatherStore);
   private readonly travel = inject(TravelStore);
 
   /** The event to show, by id; it follows the calendar as the event changes. */
@@ -497,6 +520,7 @@ export class EventDetails {
         ? peopleOf(event, family.members).map((m) => ({ key: m.id, color: m.color, initial: m.initial, avatar: m.avatar ?? null }))
         : [{ key: 'family', color: FAMILY_COLOR, initial: 'F', avatar: null }],
       location: event.location,
+      weather: this.forecast.noteFor(event, zone),
       travel: this.travelLine(event, zone),
       repeats: event.recurring ? describeRule(event.recurrence, zone) : 'Does not repeat',
       notes: notesText(event.description),

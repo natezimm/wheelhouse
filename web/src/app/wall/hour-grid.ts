@@ -5,9 +5,11 @@ import { TimedSegment, arrange, hourLabel, hourRange } from '../core/calendar-gr
 import { Clock } from '../core/clock';
 import { Day, clockText, dayIn, formatDay, minutesIn, timeIn } from '../core/days';
 import { FamilyStore } from '../core/family';
+import { WeatherStore } from '../core/weather';
 import { FreeTimes, freeBandsOn } from '../core/free-times';
 import { ThemeService } from '../core/theme';
 import { AvatarFace } from '../shared/avatar-face';
+import { WeatherIcon } from '../shared/weather-icon';
 
 /** How many minutes before its start an event shows as about to start. */
 export const SOON_MINUTES = 10;
@@ -138,7 +140,7 @@ export interface GridMore {
  */
 @Component({
   selector: 'app-hour-grid',
-  imports: [AvatarFace],
+  imports: [AvatarFace, WeatherIcon],
   host: {
     '[class]': 'layout() + " " + variant()',
     '[class.dragging]': '!!drag()?.moving',
@@ -213,11 +215,11 @@ export interface GridMore {
                       }
                     }
                   } @else if (block.short) {
-                    <span class="time">{{ block.time }}</span>
+                    <span class="time">{{ block.time }}@if (block.weather; as weather) {<app-weather-icon class="wx" [icon]="weather.icon" />}</span>
                     <span class="title" [class.clamp]="block.narrow" [style.--lines]="block.lines">{{ block.title }}</span>
                   } @else {
                     <span class="top">
-                      <span class="time">{{ block.time }}</span>
+                      <span class="time">{{ block.time }}@if (block.weather; as weather) {<app-weather-icon class="wx" [icon]="weather.icon" />}</span>
                       <span class="marks" aria-hidden="true">
                         <span class="mark"><app-avatar-face [initial]="block.initial" [avatar]="block.avatar" /></span>
                         @for (other of block.also; track other.id) {
@@ -695,6 +697,15 @@ export interface GridMore {
       white-space: nowrap;
     }
 
+    /* An outdoor event's weather, when it matters, as a small drawing after its time. */
+    .time .wx {
+      display: inline-block;
+      width: 1.1em;
+      height: 1.1em;
+      margin-left: var(--space-2);
+      vertical-align: -0.2em;
+    }
+
     .place {
       font-size: var(--text-md);
       font-weight: 500;
@@ -985,6 +996,7 @@ export class HourGrid {
   private readonly calendar = inject(CalendarStore);
   private readonly family = inject(FamilyStore);
   private readonly clock = inject(Clock);
+  private readonly weather = inject(WeatherStore);
   private readonly freeTimes = inject(FreeTimes);
   private readonly theme = inject(ThemeService);
 
@@ -1235,7 +1247,10 @@ export class HourGrid {
             const height = Math.max((segment.end - segment.start) * perMinute - 3, layout.minBlock);
             const short = height < layout.shortBelow;
             // A Day block names its place only when the title, times and place all have a line.
-            const place = this.variant() === 'day' && event.location && height >= 18 + layout.dayTime + 2 * layout.dayLine ? event.location : null;
+            const placed = this.variant() === 'day' && event.location && height >= 18 + layout.dayTime + 2 * layout.dayLine;
+            // Weather that matters for an outdoor event follows its place on Day, and is a small drawing beside the time on Week.
+            const weather = this.weather.noteFor(event, zone);
+            const place = placed ? [event.location, weather?.text].filter(Boolean).join(' · ') : null;
             const soon = soonIn(event, segment.continuesBefore, now);
             return {
               ...across(segment.lane, segment.lanes, segment.folded),
@@ -1266,11 +1281,12 @@ export class HourGrid {
                     ? Math.max(1, Math.floor((height - 4) / layout.lineHeight))
                     : Math.max(1, Math.floor((height - layout.titleTop - titleBottom) / layout.lineHeight)),
               soon,
+              weather: this.variant() === 'week' ? weather : null,
               past: !event.pending && Date.parse(event.endsAt!) <= now.getTime(),
               time: soon !== null ? `In ${soon} min` : segment.continuesBefore ? `Until ${shortTime(timeIn(zone, event.endsAt!))}` : shortTime(timeIn(zone, event.startsAt!)),
               range: soon !== null ? `In ${soon} min · ${timeRange(event, zone)}` : timeRange(event, zone),
               place,
-              label: `${event.title}, ${weekday} ${timeRange(event, zone)}${soon !== null ? `, starts in ${soon} ${soon === 1 ? 'minute' : 'minutes'}` : ''}, ${who}${readOnly ? ', read only' : ''}${event.pending ? ', saving' : ''}`,
+              label: `${event.title}, ${weekday} ${timeRange(event, zone)}${soon !== null ? `, starts in ${soon} ${soon === 1 ? 'minute' : 'minutes'}` : ''}, ${who}${weather ? `, ${weather.text}` : ''}${readOnly ? ', read only' : ''}${event.pending ? ', saving' : ''}`,
             };
           }),
           more: more.map((block) => {

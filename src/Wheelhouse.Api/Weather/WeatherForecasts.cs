@@ -62,7 +62,8 @@ public sealed class WeatherForecasts(OpenMeteo openMeteo, IMemoryCache cache, We
             (int)Math.Round(forecast.Daily.High[0]),
             (int)Math.Round(forecast.Daily.Low[0]),
             family.Units == Units.Metric ? "C" : "F",
-            DaysOf(forecast.Daily));
+            DaysOf(forecast.Daily),
+            HoursOf(forecast.Hourly));
 
         return cache.Set(key, weather, KeepFor);
     }
@@ -82,6 +83,34 @@ public sealed class WeatherForecasts(OpenMeteo openMeteo, IMemoryCache cache, We
             return new ForecastDay(DateOnly.ParseExact(dates[i], "yyyy-MM-dd"), description, icon,
                 (int)Math.Round(daily.High[i]), (int)Math.Round(daily.Low[i]));
         }).ToList();
+    }
+
+    /// <summary>
+    /// Each hour of the forecast on the family's clock, with its temperature and chance of rain, so the screens can
+    /// say when the weather matters for an outdoor event. An hour Open-Meteo left blank is left out.
+    /// </summary>
+    private static IReadOnlyList<ForecastHour> HoursOf(OpenMeteo.Hourly? hourly)
+    {
+        if (hourly is null)
+        {
+            return [];
+        }
+
+        var count = Math.Min(hourly.Times.Length, hourly.Temperature.Length);
+        var hours = new List<ForecastHour>(count);
+        for (var i = 0; i < count; i++)
+        {
+            if (hourly.Temperature[i] is not { } temperature
+                || !DateTime.TryParseExact(hourly.Times[i], "yyyy-MM-dd'T'HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var time))
+            {
+                continue;
+            }
+
+            var rain = hourly.RainChance is { } chances && i < chances.Length && chances[i] is { } chance ? (int)Math.Round(chance) : 0;
+            hours.Add(new ForecastHour(time.ToString("yyyy-MM-dd'T'HH:mm", System.Globalization.CultureInfo.InvariantCulture), (int)Math.Round(temperature), rain));
+        }
+
+        return hours;
     }
 
     /// <summary>Words and an icon for a WMO weather code, as Open-Meteo reports it.</summary>
@@ -119,7 +148,10 @@ public enum WeatherIcon
 /// week by the family's days, today first.
 /// </summary>
 public sealed record WeatherResponse(int Temperature, string Description, WeatherIcon Icon, int High, int Low, string Unit,
-    IReadOnlyList<ForecastDay>? Days = null);
+    IReadOnlyList<ForecastDay>? Days = null, IReadOnlyList<ForecastHour>? Hours = null);
+
+/// <summary>One hour of the forecast: its start on the family's clock, its temperature and its chance of rain in percent.</summary>
+public sealed record ForecastHour(string Time, int Temperature, int Rain);
 
 /// <summary>One day of the forecast: its weather in words and an icon, and its high and low.</summary>
 public sealed record ForecastDay(DateOnly Date, string Description, WeatherIcon Icon, int High, int Low);

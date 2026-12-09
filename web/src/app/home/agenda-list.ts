@@ -1,3 +1,4 @@
+import { WeatherStore } from '../core/weather';
 import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { CalendarEvent, CalendarStore, colorOf, namesOf, peopleOf, showsOn, spanOf } from '../core/calendar';
 import { Clock } from '../core/clock';
@@ -406,6 +407,7 @@ export class AgendaList {
   protected readonly calendar = inject(CalendarStore);
   private readonly family = inject(FamilyStore);
   private readonly clock = inject(Clock);
+  private readonly weather = inject(WeatherStore);
 
   readonly day = input.required<Day>();
 
@@ -470,7 +472,8 @@ export class AgendaList {
         ...shown,
         start: startsToday ? short(timeIn(zone, event.startsAt!)) : 'Until',
         end: short(timeIn(zone, event.endsAt!)),
-        detail: [shown.who, event.location].filter(Boolean).join(' · '),
+        // Weather that matters for an outdoor event follows its place: "Riverside Park · 70% rain".
+        detail: [shown.who, event.location, this.weather.noteFor(event, zone)?.text].filter(Boolean).join(' · '),
         folded,
         now: false,
       });
