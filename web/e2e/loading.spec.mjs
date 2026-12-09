@@ -67,9 +67,13 @@ for (const view of ['Week', 'Day', 'Month']) {
     await expect(page.getByRole('status').filter({ hasText: /^Loading/ }).first()).toBeAttached();
     const shapes = page.locator('.skeleton');
     await expect(shapes.first()).toBeVisible();
-    // Read every shape in one go: one at a time, a shape Angular removes meanwhile (the month before
-    // Previous giving way) is checked detached from its hidden parent and fails.
-    const hidden = await shapes.evaluateAll((elements) => elements.every((element) => element.closest('[aria-hidden="true"]') !== null));
+    // Find and check the shapes in one script in the page. A locator finds them first and checks them
+    // after, so a shape Angular removed in between (the month before Previous giving way) was checked
+    // detached from its hidden parent and failed.
+    const hidden = await page.evaluate(() => {
+      const found = [...document.querySelectorAll('.skeleton')];
+      return found.length > 0 && found.every((element) => element.closest('[aria-hidden="true"]') !== null);
+    });
     expect(hidden).toBe(true);
 
     release();
