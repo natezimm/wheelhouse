@@ -8,12 +8,14 @@ The demo once took five seconds to show a phone its calendar, and nothing notice
 
 | Budget | Today | Warning | Error |
 | --- | --- | --- | --- |
-| Initial files (`initial`: what every screen loads first) | 402 kB | 420 kB | 450 kB |
-| The calendar screen's own chunk (`calendar-home`) | 96 kB | 105 kB | 115 kB |
-| All the JavaScript (`allScript`) | 880 kB | 900 kB | 960 kB |
-| Any one component's styles (`anyComponentStyle`) | 8.7 kB at most | 9 kB | 10 kB |
+| Initial files (`initial`: what every screen loads first) | 378 kB | 420 kB | 450 kB |
+| The calendar screen's own chunk (`calendar-home`) | 89 kB | 105 kB | 115 kB |
+| All the JavaScript (`allScript`) | 927 kB (over the warning) | 900 kB | 960 kB |
+| Any one component's styles (`anyComponentStyle`) | 9.8 kB (`hour-grid`, over the warning) | 9 kB | 10 kB |
 
 The last two were raised when components moved to the size scales (`var(--space-7)` in place of `16px`): that added 14 kB before compression but 0.6 kB after it, since the same few names repeat, so the compressed limits below did not move.
+
+SignalR (75 kB) is not in the initial files: `CalendarLive` imports it when it makes its first connection, after the first screen's code, so the initial files fell from 443 kB to 378 kB in December 2026.
 
 **A first visit, in the `stack` job.** `web/perf/load-budget.mjs` opens `/` on the demo as `docker compose up` runs it, as a new visitor on a 390 × 844 phone, over DevTools' Slow 4G as Lighthouse applies it (562.5 ms round trips, 1.47 Mbit/s down) with the CPU four times slower. One run warms the API and database, then five are measured, each a fresh browser with an empty cache and its own demo copy. It measures until the calendar is on screen: the agenda has its events and the splash has begun to leave.
 

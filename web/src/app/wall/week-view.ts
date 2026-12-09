@@ -2,7 +2,8 @@ import { Component, ElementRef, computed, effect, inject, input, output, viewChi
 import { CalendarEvent, CalendarStore, colorOf, namesOf, peopleOf } from '../core/calendar';
 import { dayBars, endsBefore, timedSegments } from '../core/calendar-grid';
 import { Clock } from '../core/clock';
-import { Day, addDays, dayIn, formatDay, startOfWeek, timeIn } from '../core/days';
+import { Day, addDays, dayIn, formatDay, timeIn } from '../core/days';
+import { weekStart } from '../core/calendar-period';
 import { FamilyStore } from '../core/family';
 import { slideOnChange } from '../shared/slide-on';
 import { GridColumn, GridNote, GridSlot, HourGrid } from './hour-grid';
@@ -404,6 +405,9 @@ export class WeekView {
   /** The wall fits the day's hours on screen; a desktop window scrolls them. */
   readonly layout = input<'wall' | 'desktop'>('wall');
 
+  /** The wall's week starts today, since a family looks ahead; a desktop window keeps the family's weekdays. */
+  readonly rolling = input(false);
+
   /** The event whose details are open, outlined so it can be found on the grid. */
   readonly selected = input<string | null>(null);
 
@@ -431,7 +435,8 @@ export class WeekView {
   protected readonly start = computed(() => {
     const family = this.settings();
     const day = this.focus() ?? this.today();
-    return family && day ? startOfWeek(day, family.weekStartsOn) : null;
+    const today = this.today();
+    return family && day && today ? weekStart(day, today, family.weekStartsOn, this.rolling()) : null;
   });
 
   private readonly days = computed(() => {

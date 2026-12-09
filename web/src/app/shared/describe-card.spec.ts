@@ -4,6 +4,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TimeoutError } from 'rxjs';
 import { aiRefusal, DescribedEvent } from '../core/ai';
+import { DESCRIBE_STORAGE_KEY } from '../core/describe-preference';
 import { DescribeCard, describeHints } from './describe-card';
 
 describe('Describe it', () => {
@@ -13,7 +14,13 @@ describe('Describe it', () => {
     recurrence: null, memberIds: [], unclear: ['repeat', 'time'],
   };
 
-  function setup(examples: string[] | null = null) {
+  beforeEach(() => localStorage.removeItem(DESCRIBE_STORAGE_KEY));
+  afterEach(() => localStorage.removeItem(DESCRIBE_STORAGE_KEY));
+
+  function setup(examples: string[] | null = null, open = true) {
+    if (open) {
+      localStorage.setItem(DESCRIBE_STORAGE_KEY, 'open');
+    }
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()] });
     const fixture = TestBed.createComponent(DescribeCard);
     fixture.componentRef.setInput('examples', examples);
@@ -29,7 +36,55 @@ describe('Describe it', () => {
     input.dispatchEvent(new Event('input'));
   }
 
-  it('sends the words and fills the form, saying what to check', async () => {
+  it('starts folded to one line, and opening it puts the cursor in the words box and is remembered', async () => {
+    const { fixture, el } = setup(null, false);
+    expect(el.querySelector('#describe-text')).toBeNull();
+    const opener = el.querySelector<HTMLButtonElement>('.opener')!;
+    expect(opener.textContent).toContain('Describe it');
+    expect(opener.getAttribute('aria-expanded')).toBe('false');
+    document.body.appendChild(el);
+
+    opener.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(el.querySelector('#describe-text'));
+    expect(el.querySelector('.note')!.textContent).toContain('sent to Anthropic');
+    expect(localStorage.getItem(DESCRIBE_STORAGE_KEY)).toBe('open');
+    el.remove();
+  });
+
+  it('hides again, keeping the words and handing focus to the line that opens it', async () => {
+    const { fixture, el } = setup();
+    document.body.appendChild(el);
+    type(el, 'lunch');
+    fixture.detectChanges();
+
+    el.querySelector<HTMLButtonElement>('.hide')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(el.querySelector('#describe-text')).toBeNull();
+    expect(document.activeElement).toBe(el.querySelector('.opener'));
+    expect(localStorage.getItem(DESCRIBE_STORAGE_KEY)).toBe('closed');
+
+    el.querySelector<HTMLButtonElement>('.opener')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(el.querySelector<HTMLInputElement>('#describe-text')!.value).toBe('lunch');
+    el.remove();
+  });
+
+  it('cannot be hidden while it reads, so its answer never lands unseen', () => {
+    const { fixture, http, el } = setup();
+    type(el, 'lunch');
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.row button')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLButtonElement>('.hide')!.disabled).toBe(true);
+    http.expectOne('/api/ai/describe');
+  });
+
+    it('sends the words and fills the form, saying what to check', async () => {
     const { fixture, http, emitted, el } = setup();
     type(el, 'Nora soccer Tuesday');
     fixture.detectChanges();

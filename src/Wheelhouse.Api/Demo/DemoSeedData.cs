@@ -74,7 +74,9 @@ public static class DemoSeedData
         Julian:   new(Guid.NewGuid(), familyId, MemberId: julianId, Name: "Julian",                 CanWrite: true,  IsSelected: true),
         Milo:     new(Guid.NewGuid(), familyId, MemberId: miloId,   Name: "Milo — School & Sports", CanWrite: true,  IsSelected: true),
         Nora:     new(Guid.NewGuid(), familyId, MemberId: noraId,   Name: "Nora — Activities",      CanWrite: true,  IsSelected: true),
-        District: new(Guid.NewGuid(), familyId, MemberId: null,     Name: "Maplewood School District", CanWrite: false, IsSelected: true));
+        District: new(Guid.NewGuid(), familyId, MemberId: null,     Name: "Maplewood School District", CanWrite: false, IsSelected: true),
+        // Google's own holidays calendar, which a real family chooses in Settings; read-only, like the district's.
+        Holidays: new(Guid.NewGuid(), familyId, MemberId: null,     Name: "Holidays in United States", CanWrite: false, IsSelected: true));
 
     private static IReadOnlyList<DemoEventSeed> BuildEvents(
         DemoDateAnchor anchor,
@@ -85,6 +87,12 @@ public static class DemoSeedData
         var today = anchor.Today;
         // Some events are for more than their calendar's owner, as a hidden tag on the Google event says.
         var (julian, nora) = (calendars.Julian.MemberId!.Value, calendars.Nora.MemberId!.Value);
+
+        // --- HOLIDAYS, across everything the demo's cache reaches (90 days back, 400 ahead) ---
+        foreach (var (date, name) in DemoHolidays.Between(today.AddDays(-90), today.AddDays(401)))
+        {
+            events.Add(anchor.AllDayEvent(familyId, calendars.Holidays.Id, title: name, startDate: date, endDateExclusive: date.AddDays(1)));
+        }
 
         // --- TODAY (Always immediately visible on Phone Today & Wall Day/Week) ---
         events.Add(anchor.TimedEvent(
@@ -610,9 +618,10 @@ public sealed record DemoCalendarSet(
     DemoCalendarSourceSeed Julian,
     DemoCalendarSourceSeed Milo,
     DemoCalendarSourceSeed Nora,
-    DemoCalendarSourceSeed District)
+    DemoCalendarSourceSeed District,
+    DemoCalendarSourceSeed Holidays)
 {
-    public IReadOnlyList<DemoCalendarSourceSeed> All => [Family, Clara, Julian, Milo, Nora, District];
+    public IReadOnlyList<DemoCalendarSourceSeed> All => [Family, Clara, Julian, Milo, Nora, District, Holidays];
 }
 
 public sealed record DemoEventSeed(

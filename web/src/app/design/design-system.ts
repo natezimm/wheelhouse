@@ -4,6 +4,7 @@ import { MEMBER_COLORS, Theme } from '../core/family';
 import { THEMES, ThemeService } from '../core/theme';
 import { AvatarFace } from '../shared/avatar-face';
 import { ICON_NAMES, Icon, IconSize } from '../shared/icon';
+import { TouchKeyboard } from '../shared/touch-keyboard';
 
 const COLORS: readonly { group: string; tokens: readonly { token: string; name: string; filter?: string }[] }[] = [
   {
@@ -94,7 +95,7 @@ const TIMES = ['8:30 am', '10 am', '12:15 pm', '2 pm', '3:30 pm', '4:30 pm', '6 
  */
 @Component({
   selector: 'app-design-system',
-  imports: [AvatarFace, Icon, RouterLink],
+  imports: [AvatarFace, Icon, RouterLink, TouchKeyboard],
   host: {
     '[attr.data-theme]': 'look().toLowerCase()',
     '[attr.data-night]': "night() ? '' : null",
@@ -240,6 +241,14 @@ const TIMES = ['8:30 am', '10 am', '12:15 pm', '2 pm', '3:30 pm', '4:30 pm', '6 
               <option>Does not repeat</option>
             </select>
           </label>
+        </div>
+        <p class="lead">The wall has no keyboard, so its editor draws one under the field being typed in.</p>
+        <div class="card form keyboard-sample">
+          <label class="field">
+            <span>Title on the wall</span>
+            <input #typed type="text" value="Swim lesson" />
+          </label>
+          <app-touch-keyboard [target]="typed" />
         </div>
       </section>
 
@@ -580,6 +589,12 @@ const TIMES = ['8:30 am', '10 am', '12:15 pm', '2 pm', '3:30 pm', '4:30 pm', '6 
 
     .form {
       max-width: 420px;
+    }
+
+    /* The wall's keyboard needs a wall's width, so it gets the page's. */
+    .keyboard-sample {
+      max-width: none;
+      margin-top: var(--space-6);
     }
 
     .states {

@@ -16,6 +16,11 @@ const family = {
     { id: 'm3', displayName: 'Milo', initial: 'M', role: 'Kid', color: '#137A6D' },
     { id: 'm4', displayName: 'Josephine', initial: 'J', role: 'Kid', color: '#8A4FBF' },
     { id: 'm5', displayName: 'Bartholomew', initial: 'B', role: 'Kid', color: '#B8326B' },
+    { id: 'm6', displayName: 'Ada', initial: 'A', role: 'Kid', color: '#2F5FC4' },
+    { id: 'm7', displayName: 'Ezra', initial: 'E', role: 'Kid', color: '#B85A14' },
+    { id: 'm8', displayName: 'Ruth', initial: 'R', role: 'Kid', color: '#137A6D' },
+    { id: 'm9', displayName: 'Otis', initial: 'O', role: 'Kid', color: '#8A4FBF' },
+    { id: 'm10', displayName: 'Iris', initial: 'I', role: 'Kid', color: '#B8326B' },
   ],
 };
 const calendars = [
@@ -24,6 +29,7 @@ const calendars = [
   { id: 'c3', name: 'Milo', memberId: 'm3', canWrite: true },
   { id: 'c4', name: 'Josephine', memberId: 'm4', canWrite: true },
   { id: 'c5', name: 'Bartholomew', memberId: 'm5', canWrite: true },
+  ...['m6', 'm7', 'm8', 'm9', 'm10'].map((memberId) => ({ id: `c-${memberId}`, name: memberId, memberId, canWrite: true })),
   { id: 'c6', name: 'Family', memberId: null, canWrite: true },
 ];
 
@@ -46,13 +52,13 @@ async function stub(page) {
   await page.route('**/hubs/**', (route) => route.fulfill({ status: 503, body: 'Offline' }));
 }
 
-test('the phone’s people chips fade at the edge that has more to show', async ({ page }, testInfo) => {
+test('a big family’s people chips on the phone fade at the edge that has more to show', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'The wall’s chips wrap instead.');
   await stub(page);
   await page.goto('/');
 
   const chips = page.locator('app-phone-day app-calendar-filter');
-  await expect(chips.getByRole('button', { name: /Bartholomew/ })).toBeAttached();
+  await expect(chips.getByRole('button', { name: 'Iris' })).toBeAttached();
   await expect(chips).toHaveAttribute('data-fade', 'end');
   await page.screenshot({ path: testInfo.outputPath('chips-start.png') });
 

@@ -108,7 +108,7 @@ public sealed class OptimisticCalendarTests(ApiFactory factory)
     public async Task A_series_keeps_its_opaque_identifier_when_moved_to_another_calendar()
     {
         using var visitor = await factory.DemoVisitorAsync();
-        var calendars = (await CalendarOf(visitor)).Calendars;
+        var calendars = (await CalendarOf(visitor)).Calendars.Where(c => c.CanWrite).ToList();
         var request = new EventRequest(calendars[0].Id, "Stable series test", null, true, Day, null, Day.AddDays(1), null, EventRepeat.Weekly, Guid.NewGuid());
         var added = await Add(visitor, request);
         var response = await visitor.PutAsJsonAsync($"/api/calendar/events/{added.Id}?series=true", request with { CalendarId = calendars[1].Id }, ApiFactory.Json);

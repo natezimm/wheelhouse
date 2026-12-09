@@ -5,8 +5,11 @@ import { TimedSegment, arrange, hourLabel, hourRange } from '../core/calendar-gr
 import { Clock } from '../core/clock';
 import { Day, clockText, dayIn, formatDay, minutesIn, timeIn } from '../core/days';
 import { FamilyStore } from '../core/family';
+import { WeatherStore } from '../core/weather';
+import { FreeTimes, freeBandsOn } from '../core/free-times';
 import { ThemeService } from '../core/theme';
 import { AvatarFace } from '../shared/avatar-face';
+import { WeatherIcon } from '../shared/weather-icon';
 
 /** How many minutes before its start an event shows as about to start. */
 export const SOON_MINUTES = 10;
@@ -137,7 +140,7 @@ export interface GridMore {
  */
 @Component({
   selector: 'app-hour-grid',
-  imports: [AvatarFace],
+  imports: [AvatarFace, WeatherIcon],
   host: {
     '[class]': 'layout() + " " + variant()',
     '[class.dragging]': '!!drag()?.moving',
@@ -162,6 +165,17 @@ export interface GridMore {
             <!-- The now line runs behind events, so it never strikes through a title; its dot stays in front. -->
             @if (column.isToday && grid().now; as now) {
               <span class="now-line" [style.top.px]="now.top" aria-hidden="true"></span>
+            }
+            <!-- Free times from an answer in Ask, behind the events, each with a way to start an event there. -->
+            @for (band of column.free; track band.key) {
+              <div class="free" [style.top.px]="band.top" [style.height.px]="band.height">
+                <span class="free-label">{{ band.title }} {{ band.range }}</span>
+                @if (band.adds) {
+                  <button type="button" class="free-add" [attr.aria-label]="'Add event here, ' + band.label" (click)="$event.stopPropagation(); create.emit({ day: column.source.day, time: band.time })">
+                    Add event here
+                  </button>
+                }
+              </div>
             }
             @for (block of column.blocks; track block.key) {
               <button
@@ -201,11 +215,11 @@ export interface GridMore {
                       }
                     }
                   } @else if (block.short) {
-                    <span class="time">{{ block.time }}</span>
+                    <span class="time">{{ block.time }}@if (block.weather; as weather) {<app-weather-icon class="wx" [icon]="weather.icon" />}</span>
                     <span class="title" [class.clamp]="block.narrow" [style.--lines]="block.lines">{{ block.title }}</span>
                   } @else {
                     <span class="top">
-                      <span class="time">{{ block.time }}</span>
+                      <span class="time">{{ block.time }}@if (block.weather; as weather) {<app-weather-icon class="wx" [icon]="weather.icon" />}</span>
                       <span class="marks" aria-hidden="true">
                         <span class="mark"><app-avatar-face [initial]="block.initial" [avatar]="block.avatar" /></span>
                         @for (other of block.also; track other.id) {
@@ -683,6 +697,15 @@ export interface GridMore {
       white-space: nowrap;
     }
 
+    /* An outdoor event's weather, when it matters, as a small drawing after its time. */
+    .time .wx {
+      display: inline-block;
+      width: 1.1em;
+      height: 1.1em;
+      margin-left: var(--space-2);
+      vertical-align: -0.2em;
+    }
+
     .place {
       font-size: var(--text-md);
       font-weight: 500;
@@ -835,6 +858,46 @@ export interface GridMore {
       pointer-events: none;
     }
 
+    /* A free time from Ask: a quiet wash of the accent with a dashed edge, under the events. */
+    .free {
+      position: absolute;
+      left: var(--space-1);
+      right: var(--space-1);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+      border-radius: var(--radius-sm);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      color: var(--ink);
+      pointer-events: none;
+    }
+
+    .free-label {
+      font-size: var(--text-xs);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .free-add {
+      min-height: 44px;
+      padding: 0 var(--space-6);
+      border: 0;
+      border-radius: var(--pill);
+      background: var(--primary);
+      color: var(--on-primary);
+      font: inherit;
+      font-size: var(--text-sm);
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
     .now-dot {
       position: absolute;
       z-index: 2;
@@ -933,6 +996,8 @@ export class HourGrid {
   private readonly calendar = inject(CalendarStore);
   private readonly family = inject(FamilyStore);
   private readonly clock = inject(Clock);
+  private readonly weather = inject(WeatherStore);
+  private readonly freeTimes = inject(FreeTimes);
   private readonly theme = inject(ThemeService);
 
   readonly columns = input.required<readonly GridColumn[]>();
@@ -1125,6 +1190,11 @@ export class HourGrid {
     // On the wall the grip that pulls the end takes a finger in the free space below the event, never over the next one.
     const gripBelow = (room: number) => (layout.reach ? Math.min(GRIP_BELOW, Math.max(0, room * perMinute - layout.gap)) : null);
 
+    const free = this.freeTimes.slots();
+    // A free time offers to add once, in the first column it is drawn in.
+    const offered = new Set<string>();
+    const freeFor = (ids: readonly string[]) => members.filter((m) => ids.includes(m.id)).map((m) => m.displayName).join(', ');
+
     return {
       hours: Array.from({ length: last - first + 1 }, (_, i) => ({
         hour: first + i,
@@ -1141,6 +1211,30 @@ export class HourGrid {
           name: column.name,
           source: column,
           isToday: column.day === today,
+          free: freeBandsOn(free, column.day, zone)
+            .filter((band) => band.end > first * 60 && band.start < last * 60)
+            // A free time Ask found for some people shows on Day only in their columns, never as everyone's.
+            .filter((band) => this.variant() !== 'day' || !band.memberIds.length || band.memberIds.includes(column.key))
+            .map((band) => {
+              const start = Math.max(band.start, first * 60);
+              const end = Math.min(band.end, last * 60);
+              const range = freeRange(band.start, band.end);
+              const who = freeFor(band.memberIds);
+              const once = `${column.day}@${band.start}@${band.memberIds.join(',')}`;
+              const adds = !offered.has(once) && this.canAdd();
+              offered.add(once);
+              return {
+                key: `${column.key}@free${band.start}@${band.memberIds.join(',')}`,
+                top: y(start),
+                height: (end - start) * perMinute,
+                time: band.time,
+                range,
+                // On Week the band names whose free time it is, as the answer card did.
+                title: who ? `${who} free` : 'Free',
+                label: `${who ? who + ' ' : ''}free ${weekday} ${range}`,
+                adds,
+              };
+            }),
           // Days already gone fade back, so what is still to come reads first.
           isPast: !!today && column.day < today,
           blocks: placed.map((segment) => {
@@ -1153,7 +1247,10 @@ export class HourGrid {
             const height = Math.max((segment.end - segment.start) * perMinute - 3, layout.minBlock);
             const short = height < layout.shortBelow;
             // A Day block names its place only when the title, times and place all have a line.
-            const place = this.variant() === 'day' && event.location && height >= 18 + layout.dayTime + 2 * layout.dayLine ? event.location : null;
+            const placed = this.variant() === 'day' && event.location && height >= 18 + layout.dayTime + 2 * layout.dayLine;
+            // Weather that matters for an outdoor event follows its place on Day, and is a small drawing beside the time on Week.
+            const weather = this.weather.noteFor(event, zone);
+            const place = placed ? [event.location, weather?.text].filter(Boolean).join(' · ') : null;
             const soon = soonIn(event, segment.continuesBefore, now);
             return {
               ...across(segment.lane, segment.lanes, segment.folded),
@@ -1184,11 +1281,12 @@ export class HourGrid {
                     ? Math.max(1, Math.floor((height - 4) / layout.lineHeight))
                     : Math.max(1, Math.floor((height - layout.titleTop - titleBottom) / layout.lineHeight)),
               soon,
+              weather: this.variant() === 'week' ? weather : null,
               past: !event.pending && Date.parse(event.endsAt!) <= now.getTime(),
               time: soon !== null ? `In ${soon} min` : segment.continuesBefore ? `Until ${shortTime(timeIn(zone, event.endsAt!))}` : shortTime(timeIn(zone, event.startsAt!)),
               range: soon !== null ? `In ${soon} min · ${timeRange(event, zone)}` : timeRange(event, zone),
               place,
-              label: `${event.title}, ${weekday} ${timeRange(event, zone)}${soon !== null ? `, starts in ${soon} ${soon === 1 ? 'minute' : 'minutes'}` : ''}, ${who}${readOnly ? ', read only' : ''}${event.pending ? ', saving' : ''}`,
+              label: `${event.title}, ${weekday} ${timeRange(event, zone)}${soon !== null ? `, starts in ${soon} ${soon === 1 ? 'minute' : 'minutes'}` : ''}, ${who}${weather ? `, ${weather.text}` : ''}${readOnly ? ', read only' : ''}${event.pending ? ', saving' : ''}`,
             };
           }),
           more: more.map((block) => {
@@ -1235,6 +1333,7 @@ export class HourGrid {
       this.anchor();
       const scrolls = this.scrolls();
       this.scrollRequest();
+      this.freeTimes.turn();
       const body = this.body()?.nativeElement;
       if (!body) {
         return;
@@ -1512,12 +1611,19 @@ export class HourGrid {
       return 0;
     }
     const starts = this.segments().map((segment) => segment.start);
-    const firstEvent = (starts.length ? Math.min(...starts) : 8 * 60) - 30;
+    // Always on a whole hour, so its label shows at the top and no event there is cut in half.
+    const firstEvent = Math.floor((starts.length ? Math.min(...starts) : 8 * 60) / 60) * 60;
     let minutes: number;
+    // Free times from Ask open the grid on the hour before the first of them.
+    const free = this.columns().flatMap((column) => freeBandsOn(this.freeTimes.slots(), column.day, family.timeZone));
+    if (free.length) {
+      minutes = Math.floor(Math.min(...free.map((band) => band.start)) / 60) * 60 - 60;
+      return Math.max(0, (minutes - first * 60) * (hour / 60));
+    }
     if (this.columns().some((column) => column.day === this.today())) {
       const now = minutesIn(family.timeZone, this.clock.now());
-      // Desktop opens a little above the previous whole hour, so the hour's label and its events show from their start.
-      minutes = Math.floor(now / 60) * 60 - (this.layout() === 'desktop' ? 75 : 30);
+      // Desktop opens on the whole hour before the current one, so what just started shows from its start.
+      minutes = Math.floor(now / 60) * 60 - (this.layout() === 'desktop' ? 60 : 0);
       // A tall window that holds both the first event and the next hour opens at the first event, so the
       // morning is not cut off just to show the night below.
       const shown = ((viewHeight - 2 * PAD) / hour) * 60;
@@ -1540,6 +1646,13 @@ export class HourGrid {
     const slot = Math.min(Math.max(Math.floor(minutes / 30) * 30, 0), 23 * 60 + 30);
     this.create.emit({ day: column.day, time: `${String(Math.floor(slot / 60)).padStart(2, '0')}:${String(slot % 60).padStart(2, '0')}` });
   }
+}
+
+/** "1:30 – 4 pm", as the screens write a time range, from minutes since midnight. */
+function freeRange(start: number, end: number): string {
+  const from = clockText(clockLabel(clock(start)).toUpperCase());
+  const to = clockText(clockLabel(clock(end % (24 * 60))).toUpperCase());
+  return from.slice(-2) === to.slice(-2) ? `${from.slice(0, -3)} – ${to}` : `${from} – ${to}`;
 }
 
 /** Minutes since midnight as 'HH:mm'. */

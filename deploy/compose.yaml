@@ -59,6 +59,7 @@ services:
       # prepaid credit and auto-reload off. A key wins when both are set. The demo turns them on; a family
       # instance leaves them off unless the family chooses otherwise.
       Ai__Enabled: ${WHEELHOUSE_AI_ENABLED:-false}
+      Travel__Enabled: ${WHEELHOUSE_TRAVEL_ENABLED:-false}
       Ai__AnthropicApiKey: ${WHEELHOUSE_ANTHROPIC_API_KEY:-}
       Ai__Federation__RuleId: ${WHEELHOUSE_ANTHROPIC_FEDERATION_RULE_ID:-}
       Ai__Federation__OrganizationId: ${WHEELHOUSE_ANTHROPIC_ORGANIZATION_ID:-}

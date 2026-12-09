@@ -40,9 +40,14 @@ public sealed class DemoSeedDataTests
         Assert.Equal(created + DemoCopies.Lifetime, family.ExpiresAt);
         Assert.Equal(["Clara", "Julian", "Milo", "Nora"], family.Members.Select(m => m.DisplayName));
         Assert.Equal([MemberRole.Parent, MemberRole.Parent, MemberRole.Kid, MemberRole.Kid], family.Members.Select(m => m.Role));
-        Assert.Equal(6, family.Calendars.Count);
+        Assert.Equal(7, family.Calendars.Count);
         Assert.False(family.Calendars.Single(c => c.Name == "Maplewood School District").CanWrite);
         Assert.Contains(family.Calendars.SelectMany(c => c.Events), e => e.Title == "Product architecture sync");
+        // A read-only holidays calendar, as a real family gets by choosing Google's in Settings.
+        var holidays = family.Calendars.Single(c => c.Name == "Holidays in United States");
+        Assert.False(holidays.CanWrite);
+        Assert.Null(holidays.MemberId);
+        Assert.Contains(holidays.Events, e => e.Title == "Christmas Day" && e.StartDate == new DateOnly(2026, 12, 25) && e.EndDate == new DateOnly(2026, 12, 26));
 
         // Legacy tables remain, but the demo creates no deferred household records.
         Assert.Empty(family.Chores);
@@ -102,5 +107,31 @@ public sealed class DemoSeedDataTests
             var count = days.Count(d => d >= from && d < from.AddDays(7));
             Assert.True(count >= 12, $"The week of {from} has only {count} timed events.");
         }
+    }
+
+    [Fact]
+    public void Holidays_fall_on_the_days_a_United_States_holidays_calendar_marks()
+    {
+        var days = DemoHolidays.InYear(2026).ToDictionary(h => h.Name, h => h.Date);
+
+        Assert.Equal(new DateOnly(2026, 1, 19), days["Martin Luther King Jr. Day"]);
+        Assert.Equal(new DateOnly(2026, 2, 16), days["Presidents' Day"]);
+        Assert.Equal(new DateOnly(2026, 4, 5), days["Easter Sunday"]);
+        Assert.Equal(new DateOnly(2026, 5, 10), days["Mother's Day"]);
+        Assert.Equal(new DateOnly(2026, 5, 25), days["Memorial Day"]);
+        Assert.Equal(new DateOnly(2026, 6, 21), days["Father's Day"]);
+        Assert.Equal(new DateOnly(2026, 9, 7), days["Labor Day"]);
+        Assert.Equal(new DateOnly(2026, 10, 12), days["Indigenous Peoples' Day"]);
+        Assert.Equal(new DateOnly(2026, 11, 26), days["Thanksgiving Day"]);
+        Assert.Equal(new DateOnly(2027, 3, 28), DemoHolidays.InYear(2027).Single(h => h.Name == "Easter Sunday").Date);
+        Assert.Equal(new DateOnly(2027, 5, 31), DemoHolidays.InYear(2027).Single(h => h.Name == "Memorial Day").Date);
+    }
+
+    [Fact]
+    public void Holidays_between_two_days_cross_the_year_in_order()
+    {
+        var between = DemoHolidays.Between(new DateOnly(2026, 12, 20), new DateOnly(2027, 1, 2));
+
+        Assert.Equal(["Christmas Eve", "Christmas Day", "New Year's Eve", "New Year's Day"], between.Select(h => h.Name));
     }
 }

@@ -22,7 +22,7 @@ public sealed class CalendarTests(ApiFactory factory)
         var calendar = await GetCalendarAsync(visitor, today, today.AddDays(1));
 
         var owners = calendar.Calendars.ToDictionary(source => source.Name, source => source.MemberId);
-        Assert.Equal(["Clara", "Julian", "Maplewood School District", "Marlowe Household", "Milo — School & Sports", "Nora — Activities"], owners.Keys);
+        Assert.Equal(["Clara", "Holidays in United States", "Julian", "Maplewood School District", "Marlowe Household", "Milo — School & Sports", "Nora — Activities"], owners.Keys);
         Assert.Equal(family!.Members.Single(member => member.DisplayName == "Milo").Id, owners["Milo — School & Sports"]);
         Assert.Null(owners["Marlowe Household"]);
         Assert.False(calendar.Calendars.Single(c => c.Name == "Maplewood School District").CanWrite);
