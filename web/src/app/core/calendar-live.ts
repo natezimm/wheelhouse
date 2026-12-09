@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+import type { HubConnection } from '@microsoft/signalr';
 import { CalendarStore } from './calendar';
 import { FamilyStore } from './family';
 import { SessionStore } from './session';
@@ -17,17 +17,23 @@ import { SessionStore } from './session';
 export const CALENDAR_EVERY_MS = 30_000;
 export const LIVE_RETRY_MS = 5_000;
 
-/** A factory keeps connection lifecycle tests independent of browser transport details. */
-export const CALENDAR_CONNECTION = new InjectionToken<() => HubConnection>(
+/**
+ * A factory keeps connection lifecycle tests independent of browser transport details. SignalR is
+ * loaded only when the first connection is made, after the first screen's code, so it stays out of
+ * the app's first download.
+ */
+export const CALENDAR_CONNECTION = new InjectionToken<() => HubConnection | Promise<HubConnection>>(
   'Calendar SignalR connection',
   {
     providedIn: 'root',
-    factory: () => () =>
-      new HubConnectionBuilder()
+    factory: () => async () => {
+      const { HubConnectionBuilder, LogLevel } = await import('@microsoft/signalr');
+      return new HubConnectionBuilder()
         .withUrl('/hubs/calendar')
         .withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => LIVE_RETRY_MS })
         .configureLogging(LogLevel.None)
-        .build(),
+        .build();
+    },
   },
 );
 
@@ -116,8 +122,33 @@ export class CalendarLive {
       this.connectionState.set('stopped');
       return;
     }
-    const connection = this.createConnection();
-    this.connection = connection;
+    const current = () => generation === this.generation;
+    this.connectionState.set(restart ? 'reconnecting' : 'connecting');
+    this.check = setInterval(() => {
+      this.refreshSnapshot();
+      // The family itself has no live notification: this picks up a theme, a name or a member
+      // changed on another device, and retries an offline revocation check while SignalR reconnects.
+      this.family.refresh();
+    }, CALENDAR_EVERY_MS);
+    const open = async () => {
+      let connection: HubConnection;
+      try {
+        connection = await this.createConnection();
+      } catch {
+        // SignalR's code could not be fetched (offline, or a new release replaced it): try again.
+        if (!current()) return;
+        this.connectionState.set('reconnecting');
+        this.later(generation, () => void open());
+        return;
+      }
+      if (!current()) return;
+      this.connection = connection;
+      this.subscribe(connection, generation);
+    };
+    void open();
+  }
+
+  private subscribe(connection: HubConnection, generation: number): void {
     const current = () => generation === this.generation;
     connection.on('CalendarChanged', (message: { changeNumber: number }) => {
       if (current() && message) this.calendar.changed(message.changeNumber);
@@ -156,13 +187,6 @@ export class CalendarLive {
         this.later(generation, () => void connect());
       }
     };
-    this.connectionState.set(restart ? 'reconnecting' : 'connecting');
-    this.check = setInterval(() => {
-      this.refreshSnapshot();
-      // The family itself has no live notification: this picks up a theme, a name or a member
-      // changed on another device, and retries an offline revocation check while SignalR reconnects.
-      this.family.refresh();
-    }, CALENDAR_EVERY_MS);
     void connect();
   }
 
