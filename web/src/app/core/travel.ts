@@ -1,6 +1,7 @@
-import { HttpClient, HttpStatusCode } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal, untracked } from '@angular/core';
 import { CalendarEvent } from './calendar';
+import { SessionStore } from './session';
 import { timeText } from './days';
 
 /** When to leave for an event: the drive's minutes and the instant to set off. */
@@ -30,19 +31,20 @@ interface Known {
 /**
  * When to leave for events with a place, asked of `GET /api/travel/{id}` one event at a time as a
  * screen shows it, and kept for a quarter of an hour. Nothing is asked while the instance has
- * travel times off (its first 404 says so), and a failure simply shows nothing.
+ * travel times off (as `/api/session` says), and a failure, or an event that has gone (404),
+ * simply shows nothing.
  */
 @Injectable({ providedIn: 'root' })
 export class TravelStore {
   private readonly http = inject(HttpClient);
   private readonly known = signal<ReadonlyMap<string, Known>>(new Map());
+  private readonly session = inject(SessionStore);
   private readonly asking = new Set<string>();
-  private off = false;
 
   /** When to leave for the event, once known; null when there is nothing to say. Asks for it as needed. */
   forEvent(event: CalendarEvent, now: number = Date.now()): Travel | null {
     // A pending edit's start and place are not the server's yet, so its answer would be for the old event.
-    if (this.off || event.pending || event.allDay || event.hidden || !event.location?.trim() || !event.startsAt || !GUID.test(event.id)) {
+    if (!this.session.hasTravel() || event.pending || event.allDay || event.hidden || !event.location?.trim() || !event.startsAt || !GUID.test(event.id)) {
       return null;
     }
     const start = Date.parse(event.startsAt);
@@ -63,13 +65,8 @@ export class TravelStore {
   private ask(id: string, key: string): void {
     this.http.get<Travel | null>(`/api/travel/${id}`).subscribe({
       next: (travel) => this.keep(id, key, typeof travel?.minutes === 'number' && travel.leaveBy ? travel : null),
-      error: (error) => {
-        if (error?.status === HttpStatusCode.NotFound && !this.known().size) {
-          // Off on this instance: nothing more is worth asking.
-          this.off = true;
-        }
-        this.keep(id, key, null);
-      },
+      // A failure, or an event gone since the screen read it (404), shows nothing and is asked again later.
+      error: () => this.keep(id, key, null),
     });
   }
 

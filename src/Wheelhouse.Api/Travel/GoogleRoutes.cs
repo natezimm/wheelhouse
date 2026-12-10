@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json.Serialization;
 
@@ -9,7 +10,7 @@ namespace Wheelhouse.Api.Travel;
 /// Google service account with an access token from the Compute Engine metadata server, so no key is
 /// stored (ADR 0016). The project the call is billed to is the VM's own, read from the same server.
 /// </summary>
-public sealed class GoogleRoutes(HttpClient http, RoutesCredentials credentials, TimeProvider time)
+public sealed class GoogleRoutes(HttpClient http, RoutesCredentials credentials, TimeProvider time, ILogger<GoogleRoutes> logger)
 {
     public const string ComputeRoutes = "https://routes.googleapis.com/directions/v2:computeRoutes";
 
@@ -22,7 +23,8 @@ public sealed class GoogleRoutes(HttpClient http, RoutesCredentials credentials,
 
     /// <summary>
     /// How long a drive from about the family's place to an address takes when leaving at a time,
-    /// with the traffic Google expects then; null when Google finds no route there.
+    /// with the traffic Google expects then; null when Google finds no route there or will not route
+    /// to that place.
     /// </summary>
     public async Task<TimeSpan?> DriveAsync(double latitude, double longitude, string destination, DateTimeOffset departure,
         CancellationToken cancellationToken)
@@ -45,6 +47,15 @@ public sealed class GoogleRoutes(HttpClient http, RoutesCredentials credentials,
         request.Headers.Add("X-Goog-FieldMask", "routes.duration");
 
         using var response = await http.SendAsync(request, cancellationToken);
+        if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound)
+        {
+            // Google would not route to this place (one it cannot find, say). That is about this place
+            // only, so it is no route here, never a failure that holds up every other event's.
+            // The status only: never the place, which is the family's.
+            logger.LogWarning("Google's routes refused a destination with {Status}", (int)response.StatusCode);
+            return null;
+        }
+
         response.EnsureSuccessStatusCode();
         var found = await response.Content.ReadFromJsonAsync<Found>(cancellationToken);
         var duration = found?.Routes?.FirstOrDefault()?.Duration;

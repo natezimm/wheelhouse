@@ -49,7 +49,10 @@ public sealed class TravelTimes(
     private static DateOnly countedDay;
     private static int countedRoutes;
 
-    public bool On => instance.Value.Mode == InstanceMode.Demo || options.CurrentValue.Enabled;
+    public bool On => IsOn(instance.Value.Mode, options.CurrentValue);
+
+    /// <summary>The demo always says when to leave, from made-up drives; a family instance only once it is turned on.</summary>
+    public static bool IsOn(InstanceMode mode, TravelOptions options) => mode == InstanceMode.Demo || options.Enabled;
 
     /// <summary>Google could not be asked: it failed moments ago, or today's routes are spent.</summary>
     public sealed class UnavailableException(string message) : Exception(message);

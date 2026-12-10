@@ -67,7 +67,9 @@ public static class TravelEndpoints
         {
             return TypedResults.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        // A browser that gave up cancelled the request itself: that is not Google failing.
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested
+            && exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             // Never the place or the family: the exception's type and status are enough to act on.
             logger.LogWarning("Google's routes could not be reached for a travel time: {Error} {Status}",

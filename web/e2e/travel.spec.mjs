@@ -56,7 +56,7 @@ async function stub(page) {
     }
     const body =
       url.pathname === '/api/session'
-        ? { mode: 'Demo', signedIn: true, canSignIn: false }
+        ? { mode: 'Demo', signedIn: true, canSignIn: false, travel: true }
         : url.pathname === '/api/family'
           ? family
           : url.pathname === '/api/calendar'

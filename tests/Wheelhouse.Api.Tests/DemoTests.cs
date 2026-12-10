@@ -208,8 +208,8 @@ public sealed class DemoTests(ApiFactory factory)
         using var visitor = await factory.DemoVisitorAsync();
         using var stranger = factory.CreateClient();
 
-        Assert.Equal(new SessionResponse(InstanceMode.Demo, SignedIn: false, CanSignIn: false, Ai: new AiFeatures(false, false)), await SessionOf(newcomer));
-        Assert.Equal(new SessionResponse(InstanceMode.Demo, SignedIn: true, CanSignIn: false, Ai: new AiFeatures(false, false)), await SessionOf(visitor));
+        Assert.Equal(new SessionResponse(InstanceMode.Demo, SignedIn: false, CanSignIn: false, Ai: new AiFeatures(false, false), Travel: true), await SessionOf(newcomer));
+        Assert.Equal(new SessionResponse(InstanceMode.Demo, SignedIn: true, CanSignIn: false, Ai: new AiFeatures(false, false), Travel: true), await SessionOf(visitor));
         Assert.Equal(new SessionResponse(InstanceMode.Family, SignedIn: false, CanSignIn: false, Ai: new AiFeatures(false, false)), await SessionOf(stranger));
     }
 

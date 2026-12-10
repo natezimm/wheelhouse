@@ -12,6 +12,8 @@ export interface Session {
   isDisplay?: boolean;
   /** The AI features this instance offers a parent (off unless the instance turns them on). */
   ai?: { describe: boolean; ask: boolean };
+  /** Whether this instance says when to leave for events with a place. */
+  travel?: boolean;
 }
 
 /**
@@ -41,6 +43,10 @@ export class SessionStore {
   private readonly http = inject(HttpClient);
   private readonly current = signal<SessionState>({ status: 'unknown' });
   private readonly ai = signal<{ describe: boolean; ask: boolean }>({ describe: false, ask: false });
+  private readonly travel = signal(false);
+
+  /** Whether to ask when to leave for events: the demo always, a family instance once it is turned on. */
+  readonly hasTravel = this.travel.asReadonly();
 
   /** Describe it: a parent's words fill in a new event. Never for a display, which has no keyboard. */
   readonly canDescribe = computed(() => this.ai().describe && !this.isDisplay());
@@ -79,6 +85,7 @@ export class SessionStore {
     try {
       const session = await firstValueFrom(this.http.get<Session>('/api/session').pipe(timeout(START_TIMEOUT_MS)));
       this.ai.set({ describe: !!session.ai?.describe, ask: !!session.ai?.ask });
+      this.travel.set(!!session.travel);
       if (session.mode !== 'Demo') {
         this.current.set({
           status: 'family',

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { timed } from '../testing/calendar';
+import { SessionStore } from './session';
 import { TravelStore, leaveByText } from './travel';
 
 const ID = '7d9f8a2e-1b3c-4d5e-8f60-112233445566';
@@ -12,8 +13,13 @@ describe('TravelStore', () => {
   let http: HttpTestingController;
   let travel: TravelStore;
 
+  let travelOn = true;
+
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    travelOn = true;
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: SessionStore, useValue: { hasTravel: () => travelOn } }],
+    });
     http = TestBed.inject(HttpTestingController);
     travel = TestBed.inject(TravelStore);
   });
@@ -54,13 +60,23 @@ describe('TravelStore', () => {
     expect(travel.forEvent(moved, now)?.leaveBy).toBe('2026-10-12T21:35:00Z');
   });
 
-  it('stops asking once the instance says travel times are off', async () => {
+  it('asks nothing while the instance has travel times off', async () => {
+    travelOn = false;
+    expect(travel.forEvent(soccer, now)).toBeNull();
+    await settle();
+    http.expectNone(() => true);
+  });
+
+  it('keeps asking about other events after one has gone', async () => {
     travel.forEvent(soccer, now);
     await settle();
     http.expectOne(`/api/travel/${ID}`).flush(null, { status: 404, statusText: 'Not Found' });
+    expect(travel.forEvent(soccer, now)).toBeNull();
 
-    travel.forEvent({ ...soccer, id: '0a1b2c3d-4e5f-4a6b-9c7d-8e9fa0b1c2d3' }, now);
+    const other = '0a1b2c3d-4e5f-4a6b-9c7d-8e9fa0b1c2d3';
+    travel.forEvent({ ...soccer, id: other }, now);
     await settle();
-    http.expectNone(() => true);
+    http.expectOne(`/api/travel/${other}`).flush({ minutes: 12, leaveBy: '2026-10-12T19:45:00Z' });
+    expect(travel.forEvent({ ...soccer, id: other }, now)?.minutes).toBe(12);
   });
 });
