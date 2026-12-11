@@ -50,4 +50,38 @@ describe('TouchKeyboard', () => {
     await press('Done');
     expect(fixture.componentInstance.done()).toBe(true);
   });
+
+  it('deletes a whole emoji, and offers a new line only in notes', async () => {
+    const { fixture, input, press, key } = await setUp();
+    expect(key('return')).toBeUndefined();
+    input.value = 'Hi 👍🏽';
+    input.setSelectionRange(input.value.length, input.value.length);
+    await press('Delete');
+    expect(fixture.componentInstance.typed()).toBe('Hi ');
+  });
+});
+
+@Component({
+  imports: [TouchKeyboard],
+  template: `<textarea #field (input)="typed.set(field.value)"></textarea><app-touch-keyboard [target]="field" />`,
+})
+class NotesHost {
+  readonly typed = signal('');
+}
+
+describe('TouchKeyboard in notes', () => {
+  it('starts a new line, with a capital after it', async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(NotesHost);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const key = (label: string) =>
+      Array.from(root.querySelectorAll<HTMLButtonElement>('app-touch-keyboard button')).find((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === label);
+    for (const label of ['O', 'k', 'return']) {
+      key(label)!.click();
+      await fixture.whenStable();
+    }
+    expect(fixture.componentInstance.typed()).toBe('Ok\n');
+    expect(key('B')).toBeTruthy();
+  });
 });
