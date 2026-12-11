@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FamilyStore } from '../core/family';
-import { LEAD_CHOICES, ReminderError, ReminderSettings, ReminderStore } from '../core/reminders';
+import { BRIEF_CHOICES, LEAD_CHOICES, ReminderError, ReminderSettings, ReminderStore } from '../core/reminders';
 import { AvatarFace } from '../shared/avatar-face';
 
 /** "15 min", "1 hour", "2 hours". */
@@ -8,9 +8,17 @@ export function leadText(minutes: number): string {
   return minutes < 60 ? `${minutes} min` : minutes === 60 ? '1 hour' : `${minutes / 60} hours`;
 }
 
+/** "6 am", "6:30 am": a brief's time, minutes after midnight, before noon. */
+export function briefText(minutes: number): string {
+  const hour = Math.floor(minutes / 60) % 12 || 12;
+  const half = minutes < 720 ? 'am' : 'pm';
+  return minutes % 60 === 0 ? `${hour} ${half}` : `${hour}:${String(minutes % 60).padStart(2, '0')} ${half}`;
+}
+
 /**
  * Settings' Reminders: this phone gets a notification before its people's events start. Each
- * phone chooses for itself, so a parent can be reminded of their own events and a kid's.
+ * phone chooses for itself, so a parent can be reminded of their own events and a kid's. It can
+ * also have a morning brief: the day's weather and events, once a day at a time it chooses.
  */
 @Component({
   selector: 'app-reminder-settings',
@@ -70,6 +78,19 @@ export function leadText(minutes: number): string {
               </div>
               <span class="hint">Events for the whole family always come too.</span>
             </div>
+          }
+          <label class="field">
+            Morning brief
+            <select [disabled]="busy()" (change)="setBrief($any($event.target).value)">
+              <option value="" [selected]="chosen().briefMinutes === null">Off</option>
+              @for (minutes of briefs; track minutes) {
+                <option [value]="minutes" [selected]="minutes === chosen().briefMinutes">{{ brief(minutes) }}</option>
+              }
+            </select>
+            <span class="hint">The day’s weather and events for these people, once each morning.</span>
+          </label>
+          @if (on() && chosen().briefMinutes !== null) {
+            <button class="button" type="button" [disabled]="busy()" (click)="sendBrief()">Send today’s brief now</button>
           }
           @if (on()) {
             <div class="pair">
@@ -181,10 +202,12 @@ export class ReminderSettingsCard {
 
   protected readonly leads = LEAD_CHOICES;
   protected readonly lead = leadText;
+  protected readonly briefs = BRIEF_CHOICES;
+  protected readonly brief = briefText;
   protected readonly members = this.family.members;
   protected readonly busy = signal(false);
   protected readonly message = signal('');
-  /** What to remind of before reminders are on: 15 minutes, everyone. */
+  /** What to remind of before reminders are on: 15 minutes, everyone, a brief at 7 am. */
   private readonly draft = signal<ReminderSettings | null>(null);
 
   protected readonly on = computed(() => this.reminders.state().status === 'on');
@@ -192,7 +215,7 @@ export class ReminderSettingsCard {
   protected readonly chosen = computed<ReminderSettings>(() => {
     const state = this.reminders.state();
     if (state.status === 'on') return state.settings;
-    return this.draft() ?? { leadMinutes: 15, memberIds: this.members().map((m) => m.id) };
+    return this.draft() ?? { leadMinutes: 15, memberIds: this.members().map((m) => m.id), briefMinutes: 420 };
   });
 
   constructor() {
@@ -201,6 +224,10 @@ export class ReminderSettingsCard {
 
   protected setLead(leadMinutes: number): void {
     this.change({ ...this.chosen(), leadMinutes });
+  }
+
+  protected setBrief(value: string): void {
+    this.change({ ...this.chosen(), briefMinutes: value === '' ? null : +value });
   }
 
   protected toggle(id: string): void {
@@ -230,6 +257,10 @@ export class ReminderSettingsCard {
 
   protected test(): void {
     void this.run(() => this.reminders.test(), 'Sent. It should show on this phone in a moment.');
+  }
+
+  protected sendBrief(): void {
+    void this.run(() => this.reminders.brief(), 'Sent. Today’s brief should show on this phone in a moment.');
   }
 
   private async run(action: () => Promise<void>, done: string): Promise<void> {
