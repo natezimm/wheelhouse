@@ -33,6 +33,27 @@ def run(*args, **kwargs):
     return result.stdout
 
 
+# Docker Hub sometimes answers a 5xx, a rate limit or a dropped connection for a moment.
+# These are worth asking again; a missing image or a refused login is not.
+TRANSIENT_PULL = re.compile(r"unexpected HTTP status: (5\d\d|429)|toomanyrequests|timeout|"
+                            r"connection reset|EOF|temporary failure|service unavailable", re.IGNORECASE)
+
+
+def pull(*images, attempts=5, pause=5):
+    """Pull images, asking again with a growing pause when the registry briefly fails."""
+    for image in images:
+        for attempt in range(1, attempts + 1):
+            try:
+                run("docker", "pull", "--quiet", image)
+                break
+            except RuntimeError as error:
+                if attempt == attempts or not TRANSIENT_PULL.search(str(error)):
+                    raise
+                delay = pause * 2 ** (attempt - 1)
+                print(f"Pulling {image} failed ({attempt}/{attempts}); trying again in {delay} s", flush=True)
+                time.sleep(delay)
+
+
 def wait(container, user, database):
     for _ in range(90):
         result = subprocess.run(["docker", "exec", container, "pg_isready", "-h", "127.0.0.1",
@@ -111,7 +132,7 @@ def migrate(args):
     cutover = False
     successful = False
     try:
-        run("docker", "pull", TARGET_IMAGE)
+        pull(TARGET_IMAGE)
         run("docker", "start", source)
         wait(source, user, database)
         # Only stop this project's currently running writers. Other stacks and

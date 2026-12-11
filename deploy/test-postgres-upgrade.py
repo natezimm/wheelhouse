@@ -11,6 +11,9 @@ spec = importlib.util.spec_from_file_location('upgrade', source)
 u = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(u)
 os.umask(0o077)
+# Pull first, with retries, so a brief Docker Hub failure does not fail the rehearsal; Compose
+# and the migration then find both images already here.
+u.pull('postgres:17.11-bookworm', u.TARGET_IMAGE)
 for fail_cutover in (False, True):
     name = 'workspace-pg18-rehearsal-' + uuid.uuid4().hex[:8]
     with tempfile.TemporaryDirectory(prefix=name) as temp:
