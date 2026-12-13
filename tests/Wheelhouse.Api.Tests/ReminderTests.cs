@@ -301,6 +301,9 @@ public sealed class ReminderTests(ApiFactory factory)
         var choosing = await (await visitor.PostAsJsonAsync("/api/reminders/current", new ReminderEndpointRequest(some.Endpoint), ApiFactory.Json))
             .Content.ReadFromJsonAsync<ReminderResponse>(ApiFactory.Json);
         Assert.Equal([clara], choosing!.MemberIds);
+    }
+
+    [Fact]
     public void The_briefs_weather_is_the_days_forecast_and_the_current_words_only_without_one()
     {
         var today = new DateOnly(2026, 12, 13);
