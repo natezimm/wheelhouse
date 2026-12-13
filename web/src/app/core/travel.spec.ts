@@ -40,8 +40,10 @@ describe('TravelStore', () => {
     expect(leaveByText(travel.forEvent(soccer, now)!, 'America/New_York')).toBe('Leave by 3:35 pm');
   });
 
-  it('asks nothing about an event with no place, a past one, or one still being created', async () => {
+  it('asks nothing about an event with no place, Home, an online meeting, a past one, or one still being created', async () => {
     travel.forEvent({ ...soccer, location: null }, now);
+    travel.forEvent({ ...soccer, location: 'Home' }, now);
+    travel.forEvent({ ...soccer, location: 'Zoom' }, now);
     travel.forEvent(soccer, Date.parse('2026-10-12T20:30:00Z'));
     travel.forEvent({ ...soccer, id: 'temp-1' }, now);
     await settle();

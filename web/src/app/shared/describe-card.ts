@@ -65,7 +65,8 @@ export function describeHints(unclear: readonly string[]): string[] {
             placeholder="What, when, who"
             [attr.aria-describedby]="filled() || problem() ? 'describe-status' : 'describe-note describe-status'"
             [value]="text()"
-            [disabled]="reading()"
+            [readOnly]="reading()"
+            [attr.aria-busy]="reading()"
             (input)="text.set($any($event.target).value)"
             (keydown.enter)="$event.preventDefault(); fill()"
           />
@@ -200,6 +201,9 @@ export function describeHints(unclear: readonly string[]): string[] {
     /* Stays open while it reads, so its answer never lands in a form the parent has moved on to. */
     .hide:disabled { opacity: 0.45; cursor: default; }
 
+    /* While it reads, the words stay put and keep the keyboard, rather than a disabled box that drops focus. */
+    .row input[readonly] { color: var(--muted); }
+
     .note {
       margin: 0;
       font-size: var(--text-xs);
@@ -225,6 +229,7 @@ export class DescribeCard implements OnDestroy {
   private readonly ai = inject(AiService);
   private readonly preference = inject(DescribePreference);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('opener');
   private readonly words = viewChild<ElementRef<HTMLInputElement>>('words');
 
@@ -260,6 +265,12 @@ export class DescribeCard implements OnDestroy {
     const text = this.text().trim();
     if (!text || this.reading()) {
       return;
+    }
+    // Fill in turns off and the examples go while it reads: the keyboard waits in the words box
+    // instead of falling to the page, and is still there when the form has been filled.
+    const words = this.words()?.nativeElement;
+    if (words && this.host.nativeElement.contains(words.ownerDocument.activeElement)) {
+      words.focus();
     }
     this.reading.set(true);
     this.problem.set(null);

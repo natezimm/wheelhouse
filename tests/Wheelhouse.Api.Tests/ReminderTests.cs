@@ -272,7 +272,7 @@ public sealed class ReminderTests(ApiFactory factory)
         var message = browser.Read(Assert.Single(push.To(browser)).Body);
         Assert.Equal($"{local:dddd}: 1 event", message.GetProperty("title").GetString());
         var lines = message.GetProperty("body").GetString()!.Split('\n');
-        Assert.Equal("Partly cloudy, high 66°, low 48°", lines[0]);
+        Assert.Equal("Rain, high 66°, low 48°", lines[0]);
         Assert.EndsWith(" Brief swim · Pool", lines[1]);
         Assert.Equal(2, lines.Length);
         Assert.Equal($"/?day={local:yyyy-MM-dd}", message.GetProperty("url").GetString());
@@ -301,6 +301,15 @@ public sealed class ReminderTests(ApiFactory factory)
         var choosing = await (await visitor.PostAsJsonAsync("/api/reminders/current", new ReminderEndpointRequest(some.Endpoint), ApiFactory.Json))
             .Content.ReadFromJsonAsync<ReminderResponse>(ApiFactory.Json);
         Assert.Equal([clara], choosing!.MemberIds);
+    public void The_briefs_weather_is_the_days_forecast_and_the_current_words_only_without_one()
+    {
+        var today = new DateOnly(2026, 12, 13);
+        var forecast = new WeatherResponse(38, "Clear", WeatherIcon.Moon, 50, 36, "F",
+            [new ForecastDay(today.AddDays(-1), "Snow", WeatherIcon.Snow, 30, 20), new ForecastDay(today, "Rain", WeatherIcon.Rain, 52, 37)]);
+
+        Assert.Equal("Rain, high 52°, low 37°", MorningBrief.Weather(forecast, today));
+        Assert.Equal("Clear, high 50°, low 36°", MorningBrief.Weather(forecast with { Days = null }, today));
+        Assert.Equal("Clear, high 50°, low 36°", MorningBrief.Weather(forecast, today.AddDays(5)));
     }
 
     [Fact]
@@ -319,8 +328,8 @@ public sealed class ReminderTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NoContent, (await visitor.PostAsJsonAsync("/api/reminders/brief", new ReminderEndpointRequest(browser.Endpoint), ApiFactory.Json)).StatusCode);
 
         var message = browser.Read(Assert.Single(push.To(browser)).Body);
-        Assert.EndsWith(": a clear day", message.GetProperty("title").GetString());
-        Assert.Equal("Partly cloudy, high 66°, low 48°\nNothing on the calendar today.", message.GetProperty("body").GetString());
+        Assert.EndsWith(": nothing planned", message.GetProperty("title").GetString());
+        Assert.Equal("Rain, high 66°, low 48°\nNothing on the calendar today.", message.GetProperty("body").GetString());
     }
 
     [Theory]
@@ -396,19 +405,26 @@ public sealed class ReminderTests(ApiFactory factory)
             services.AddHttpClient<OpenMeteo>().ConfigurePrimaryHttpMessageHandler(() => new PartlyCloudy());
         }));
 
-    /// <summary>Open-Meteo's answer for a partly cloudy day.</summary>
+    /// <summary>
+    /// Open-Meteo's answer for a morning that is partly cloudy now, on a day forecast to rain: the brief
+    /// says the day's forecast, not the sky as it goes out.
+    /// </summary>
     private sealed class PartlyCloudy : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var zone = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query)["timezone"]!;
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById(zone)).DateTime);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("""
+                Content = new StringContent($$"""
                     {
                       "current": { "temperature_2m": 61.4, "weather_code": 2, "is_day": 1 },
-                      "daily": { "temperature_2m_max": [66.2], "temperature_2m_min": [47.6] }
+                      "daily": { "time": ["{{today:yyyy-MM-dd}}"], "weather_code": [63], "temperature_2m_max": [66.2], "temperature_2m_min": [47.6] }
                     }
                     """, Encoding.UTF8, "application/json"),
             });
+        }
     }
 
     /// <summary>
