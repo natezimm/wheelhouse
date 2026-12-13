@@ -8,12 +8,14 @@ The demo once took five seconds to show a phone its calendar, and nothing notice
 
 | Budget | Today | Warning | Error |
 | --- | --- | --- | --- |
-| Initial files (`initial`: what every screen loads first) | 378 kB | 420 kB | 450 kB |
+| Initial files (`initial`: what every screen loads first) | 376 kB | 420 kB | 450 kB |
 | The calendar screen's own chunk (`calendar-home`) | 89 kB | 105 kB | 115 kB |
-| All the JavaScript (`allScript`) | 927 kB (over the warning) | 900 kB | 960 kB |
-| Any one component's styles (`anyComponentStyle`) | 9.8 kB (`hour-grid`, over the warning) | 9 kB | 10 kB |
+| All the JavaScript (`allScript`) | 933 kB | 980 kB | 1045 kB |
+| Any one component's styles (`anyComponentStyle`) | 8.9 kB (`hour-grid`) | 9 kB | 10 kB |
 
 The last two were raised when components moved to the size scales (`var(--space-7)` in place of `16px`): that added 14 kB before compression but 0.6 kB after it, since the same few names repeat, so the compressed limits below did not move.
+
+In December 2026 `allScript` was set again by the rule above (5% and 12% over its 933 kB), having sat over its warning since the size scales, and `hour-grid` came back under its warning when the This event / All events question moved into its own component (`wall/series-chooser.ts`). The largest saving left in `allScript` is `@angular/forms` (49 kB), used only by three Settings forms.
 
 SignalR (75 kB) is not in the initial files: `CalendarLive` imports it when it makes its first connection, after the first screen's code, so the initial files fell from 443 kB to 378 kB in December 2026.
 
