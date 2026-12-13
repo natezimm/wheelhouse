@@ -1,4 +1,5 @@
-const HOME = /^home\b/i;
+/** "Home", "At home", "Home office", or one with a note after a separator; never Home Depot. */
+const HOME = /^(at\s+)?home(\s+office)?\s*([/,·(\-–—].*)?$/i;
 const LINK = /:\/\/|^www\./i;
 const ONLINE = /\b(zoom|meet|google meet|microsoft teams|teams meeting|webex|facetime|skype|online|virtual)\b/i;
 

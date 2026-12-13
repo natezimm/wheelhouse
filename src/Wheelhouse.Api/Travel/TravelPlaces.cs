@@ -21,7 +21,9 @@ public static partial class TravelPlaces
         return !Home().IsMatch(name) && !Link().IsMatch(name) && !Online().IsMatch(name);
     }
 
-    [GeneratedRegex(@"^home\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // "Home", "At home", "Home office", or one of those with a note after a separator ("Home / Meet",
+    // "Home (garage)"), never a business or place whose name only starts with the word: Home Depot.
+    [GeneratedRegex(@"^(at\s+)?home(\s+office)?\s*([/,·(\-–—].*)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Home();
 
     [GeneratedRegex(@"://|^www\.", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
