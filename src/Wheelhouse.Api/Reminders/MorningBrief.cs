@@ -60,7 +60,7 @@ public sealed class MorningBrief(WheelhouseDbContext db, WeatherForecasts foreca
             try
             {
                 var forecast = await forecasts.GetAsync(family, cancellationToken);
-                weather = Weather(forecast);
+                weather = Weather(forecast, today);
             }
             catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
@@ -79,8 +79,18 @@ public sealed class MorningBrief(WheelhouseDbContext db, WeatherForecasts foreca
         return people.Count == 0 || people.Any(memberIds.Contains);
     }
 
-    /// <summary>"Sunny, high 72°, low 55°": today's weather in words, then the high and low.</summary>
-    public static string Weather(WeatherResponse forecast) => $"{forecast.Description}, high {forecast.High}°, low {forecast.Low}°";
+    /// <summary>
+    /// "Rain, high 72°, low 55°": the day's forecast in words, then its high and low. The forecast for
+    /// the day, never the weather outside as the brief goes out, which at 7 am says little about the
+    /// afternoon; only a forecast without its days falls back to the current words.
+    /// </summary>
+    public static string Weather(WeatherResponse forecast, DateOnly today)
+    {
+        var day = forecast.Days?.FirstOrDefault(d => d.Date == today);
+        return day is null
+            ? $"{forecast.Description}, high {forecast.High}°, low {forecast.Low}°"
+            : $"{day.Description}, high {day.High}°, low {day.Low}°";
+    }
 
     /// <summary>
     /// The notification: the day as its title, then the weather and the day's events, all-day ones
@@ -121,7 +131,8 @@ public sealed class MorningBrief(WheelhouseDbContext db, WeatherForecasts foreca
 
         var count = ordered.Count switch
         {
-            0 => "a clear day",
+            // Never "a clear day", which reads as the weather and can say the opposite of the line below.
+            0 => "nothing planned",
             1 => "1 event",
             _ => $"{ordered.Count} events",
         };

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal, untracked } from '@angular/core';
 import { CalendarEvent } from './calendar';
+import { isSomewhereToGo } from './places';
 import { SessionStore } from './session';
 import { timeText } from './days';
 
@@ -44,7 +45,7 @@ export class TravelStore {
   /** When to leave for the event, once known; null when there is nothing to say. Asks for it as needed. */
   forEvent(event: CalendarEvent, now: number = Date.now()): Travel | null {
     // A pending edit's start and place are not the server's yet, so its answer would be for the old event.
-    if (!this.session.hasTravel() || event.pending || event.allDay || event.hidden || !event.location?.trim() || !event.startsAt || !GUID.test(event.id)) {
+    if (!this.session.hasTravel() || event.pending || event.allDay || event.hidden || !isSomewhereToGo(event.location) || !event.startsAt || !GUID.test(event.id)) {
       return null;
     }
     const start = Date.parse(event.startsAt);

@@ -48,10 +48,12 @@ describe('weather for an outdoor event', () => {
     expect(weatherNote(festival, [hour('2026-11-16T12:00', 50, 90)], 'F', zone)).toBeNull();
   });
 
-  it('leaves out an event with no place, a busy-only one, or one past the forecast', () => {
+  it('leaves out an event with no place, Home or an online meeting, a busy-only one, or one past the forecast', () => {
     const wet = [hour('2026-11-07T15:00', 50, 90)];
     expect(weatherNote({ ...soccer, location: null }, wet, 'F', zone)).toBeNull();
     expect(weatherNote({ ...soccer, location: '  ' }, wet, 'F', zone)).toBeNull();
+    expect(weatherNote({ ...soccer, location: 'Home' }, wet, 'F', zone)).toBeNull();
+    expect(weatherNote({ ...soccer, location: 'https://zoom.us/j/1' }, wet, 'F', zone)).toBeNull();
     expect(weatherNote({ ...soccer, hidden: true }, wet, 'F', zone)).toBeNull();
     expect(weatherNote(soccer, [hour('2026-11-20T15:00', 50, 90)], 'F', zone)).toBeNull();
   });
