@@ -74,6 +74,27 @@ describe('Describe it', () => {
     el.remove();
   });
 
+  it('keeps the keyboard in the words box while it reads, from Fill in or an example, and after', () => {
+    const { fixture, http, el } = setup(['Milo dentist next Thursday at 3']);
+    document.body.appendChild(el);
+    const words = el.querySelector<HTMLInputElement>('#describe-text')!;
+
+    const example = el.querySelector<HTMLButtonElement>('.example')!;
+    example.focus();
+    example.click();
+    fixture.detectChanges();
+    expect(words.readOnly).toBe(true);
+    expect(words.disabled).toBe(false);
+    expect(words.getAttribute('aria-busy')).toBe('true');
+    expect(document.activeElement).toBe(words);
+
+    http.expectOne('/api/ai/describe').flush(described);
+    fixture.detectChanges();
+    expect(words.readOnly).toBe(false);
+    expect(document.activeElement).toBe(words);
+    el.remove();
+  });
+
   it('cannot be hidden while it reads, so its answer never lands unseen', () => {
     const { fixture, http, el } = setup();
     type(el, 'lunch');
