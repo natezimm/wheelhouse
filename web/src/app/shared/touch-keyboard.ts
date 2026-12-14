@@ -49,6 +49,9 @@ const SYMBOLS = ['1234567890', "-/:;()&@'\"", '.,?!#+='];
         <button type="button" class="key wide" tabindex="-1" aria-label="Numbers and symbols" (click)="symbols.set(true)">123</button>
       }
       <button type="button" class="key space" tabindex="-1" (click)="type(' ')">space</button>
+      @if (multiline()) {
+        <button type="button" class="key wide" tabindex="-1" (click)="newLine()">return</button>
+      }
       <button type="button" class="key wide done" tabindex="-1" (click)="done.emit()">Done</button>
     </div>
   `,
@@ -126,8 +129,11 @@ export class TouchKeyboard {
     const field = this.target();
     if (!field) return false;
     const before = field.value.slice(0, field.selectionStart ?? field.value.length);
-    return before.trim() === '' || /[.!?]\s+$/.test(before);
+    return before.trim() === '' || /[.!?]\s+$/.test(before) || /\n\s*$/.test(before);
   });
+
+  /** Notes take more than one line; a title or a place takes one. */
+  protected readonly multiline = computed(() => this.target() instanceof HTMLTextAreaElement);
 
   protected readonly rows = computed(() =>
     (this.symbols() ? SYMBOLS : LETTERS).map((row) => [...row].map((key) => (this.upper() && !this.symbols() ? key.toUpperCase() : key))),
@@ -145,11 +151,15 @@ export class TouchKeyboard {
     if (this.shift() !== null && text.trim()) this.shift.set(null);
   }
 
+  protected newLine(): void {
+    this.type('\n');
+  }
+
   protected erase(): void {
     const field = this.target();
     if (!field || field.disabled || field.readOnly) return;
     const end = field.selectionEnd ?? field.value.length;
-    const start = field.selectionStart === end ? Math.max(0, end - 1) : (field.selectionStart ?? end);
+    const start = field.selectionStart === end ? lastCharacter(field.value, end) : (field.selectionStart ?? end);
     if (start === end) return;
     field.setRangeText('', start, end, 'end');
     this.changed(field);
@@ -159,4 +169,13 @@ export class TouchKeyboard {
     field.dispatchEvent(new Event('input', { bubbles: true }));
     this.typed.update((n) => n + 1);
   }
+}
+
+/** Where the last character before <code>end</code> starts, a whole emoji or accented letter included. */
+function lastCharacter(text: string, end: number): number {
+  if (end <= 0) return 0;
+  if (typeof Intl.Segmenter !== 'function') return end - 1;
+  let start = end - 1;
+  for (const { index } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text.slice(0, end))) start = index;
+  return start;
 }

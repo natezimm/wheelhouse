@@ -91,7 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-      # Today's date, so the web image's Alpine upgrade runs again each day instead of coming from the cache.
+      # Today's date, so the images pick up OS package fixes each day instead of coming from the cache.
       - id: day
         run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -101,7 +101,9 @@ jobs:
           load: true
           tags: wheelhouse-${{ matrix.name }}:scan
           cache-from: type=gha,scope=${{ matrix.name }}
-          build-args: APK_REFRESH=${{ steps.day.outputs.date }}
+          build-args: |
+            APK_REFRESH=${{ steps.day.outputs.date }}
+            OS_REFRESH=${{ steps.day.outputs.date }}
       - id: scan
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:

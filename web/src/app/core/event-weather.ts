@@ -1,5 +1,6 @@
 import { CalendarEvent, spanOf } from './calendar';
 import { Day, dayIn, minutesIn } from './days';
+import { isSomewhereToGo } from './places';
 import type { ForecastHour, WeatherIcon } from './weather';
 
 /** What an outdoor event says about its weather, with a drawing to go beside it. */
@@ -20,12 +21,13 @@ const DAYTIME = { from: 8, to: 20 };
 
 /**
  * A short note when the weather matters for an outdoor event: "70% rain", "Cold, 34°" or "Hot, 95°",
- * from the forecast's hours while it runs, or null. An event counts as outdoor when it has a place;
+ * from the forecast's hours while it runs, or null. An event counts as outdoor when it has a place
+ * to go to (not Home, a link or an online meeting: `isSomewhereToGo`);
  * a busy-only event, one with no forecast for its hours, or mild weather gets no note, so most
  * events show nothing.
  */
 export function weatherNote(event: CalendarEvent, hours: readonly ForecastHour[], unit: 'F' | 'C', timeZone: string): WeatherNote | null {
-  if (!event.location?.trim() || event.hidden || !hours.length) return null;
+  if (!isSomewhereToGo(event.location) || event.hidden || !hours.length) return null;
   const during = hours.filter(event.allDay ? inDaytimeOf(event, timeZone) : inHoursOf(event, timeZone));
   if (!during.length) return null;
 

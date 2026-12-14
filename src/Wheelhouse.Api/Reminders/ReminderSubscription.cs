@@ -37,6 +37,15 @@ public sealed class ReminderSubscription : IFamilyOwned
     /// <summary>Whose events to remind about; whole-family events always come too.</summary>
     public List<Guid> MemberIds { get; set; } = [];
 
+    /// <summary>
+    /// When this browser hears about the day, in minutes after the family's midnight, or null for
+    /// never (<see cref="MorningBrief"/>).
+    /// </summary>
+    public int? BriefMinutes { get; set; }
+
+    /// <summary>The family day this browser last had its brief, so it gets one a day.</summary>
+    public DateOnly? BriefSentOn { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 

@@ -31,8 +31,14 @@ public static class AiSetup
         services.AddScoped<DescribeEvent>();
         services.AddScoped<AskCalendar>();
         // Used only when the instance signs in by federation; the tests put their own in its place.
-        services.AddHttpClient<GoogleIdentityToken>(http => http.Timeout = GoogleIdentityToken.Timeout);
-        services.TryAddSingleton<IIdentityTokenProvider>(provider => provider.GetRequiredService<GoogleIdentityToken>());
+        // The SDK keeps the provider for the life of the model, so it takes a client from the factory for
+        // each token rather than holding one typed client (and its handler) forever.
+        services.AddHttpClient(GoogleIdentityToken.ClientName, http => http.Timeout = GoogleIdentityToken.Timeout);
+        services.TryAddSingleton<IIdentityTokenProvider>(provider =>
+        {
+            var clients = provider.GetRequiredService<IHttpClientFactory>();
+            return new GoogleIdentityToken(() => clients.CreateClient(GoogleIdentityToken.ClientName));
+        });
 
         services.AddKeyedSingleton<IChatClient>(ModelKey, (provider, _) =>
         {

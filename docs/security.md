@@ -127,7 +127,7 @@ Telemetry is off unless an instance's `.env` sets `OTEL_EXPORTER_OTLP_ENDPOINT` 
 - Deploy secrets (`GCP_SSH_KEY`, `GCP_HOST`, `GCP_USER`, `GCP_KNOWN_HOSTS`) are used only by `release.yml` on `main` or a manual run. The server's host key is pinned in `GCP_KNOWN_HOSTS`.
 - Container images are built in CI and pushed to GitHub Container Registry; the server only pulls them. Each carries an SPDX SBOM and SLSA provenance, and a provenance attestation signed with the release workflow's GitHub identity: `gh attestation verify oci://ghcr.io/natezimm/wheelhouse-api:<version> --owner natezimm` proves an image came from this repository's CI.
 - Every action in the workflows is pinned to a commit SHA, its version in a comment, so a moved tag cannot change what runs; Dependabot updates both.
-- The API image is Ubuntu's chiseled .NET image (no shell or package manager). In `deploy/compose.yaml` no container can gain privileges, the API has no Linux capabilities and a read-only root filesystem, and nginx keeps only `CHOWN`, `SETUID`, `SETGID` and `NET_BIND_SERVICE`.
+- The API image combines Microsoft's ASP.NET runtime with Ubuntu's chiseled-extra package slices (no shell or package manager). Release and scan builds refresh those slices daily from Ubuntu's archive so security fixes can ship before Microsoft rebuilds its runtime image. In `deploy/compose.yaml` no container can gain privileges, the API has no Linux capabilities and a read-only root filesystem, and nginx keeps only `CHOWN`, `SETUID`, `SETGID` and `NET_BIND_SERVICE`.
 - Dependabot (`.github/dependabot.yml`) proposes monthly, grouped updates for npm, NuGet, Actions and the Dockerfiles.
 
 ### Security scanning

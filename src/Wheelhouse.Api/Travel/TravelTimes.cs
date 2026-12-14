@@ -63,7 +63,7 @@ public sealed class TravelTimes(
         var now = time.GetUtcNow();
         if (family.Latitude is not { } latitude || family.Longitude is not { } longitude
             || occurrence.StartsAt is not { } start || start <= now || start - now > LooksAhead
-            || string.IsNullOrWhiteSpace(occurrence.Location))
+            || !TravelPlaces.IsSomewhereToGo(occurrence.Location))
         {
             return null;
         }
@@ -129,11 +129,12 @@ public sealed class TravelTimes(
     /// </summary>
     public static TimeSpan? DemoDrive(string place)
     {
-        var name = place.ToLowerInvariant();
-        if (name == "home" || name.StartsWith("home ", StringComparison.Ordinal) || name.Contains("meet") || name.Contains("zoom"))
+        if (!TravelPlaces.IsSomewhereToGo(place))
         {
             return null;
         }
+
+        var name = place.ToLowerInvariant();
 
         var hash = 0;
         foreach (var c in name)

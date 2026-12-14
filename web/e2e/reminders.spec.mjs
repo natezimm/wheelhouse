@@ -89,7 +89,7 @@ async function stub(page, saved) {
       saved.push({ path: url.pathname, method: request.method(), body: request.postDataJSON() });
       const key = 'B' + 'A'.repeat(86);
       if (url.pathname === '/api/reminders/key') return route.fulfill({ json: { publicKey: key } });
-      if (url.pathname === '/api/reminders') return route.fulfill({ json: { leadMinutes: request.postDataJSON().leadMinutes, memberIds: request.postDataJSON().memberIds } });
+      if (url.pathname === '/api/reminders') return route.fulfill({ json: { leadMinutes: request.postDataJSON().leadMinutes, memberIds: request.postDataJSON().memberIds, briefMinutes: request.postDataJSON().briefMinutes } });
       return route.fulfill({ status: 204 });
     }
     const body =
@@ -145,6 +145,7 @@ test('a phone turns reminders on from Settings, sends itself a test and turns th
     auth: 'secret',
     leadMinutes: 30,
     memberIds: ['m1', 'm2'],
+    briefMinutes: 420,
   });
   // The service worker that shows the reminders is in charge of the page.
   expect(await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.active?.scriptURL))).toMatch(/\/push-worker\.js$/);
@@ -154,6 +155,12 @@ test('a phone turns reminders on from Settings, sends itself a test and turns th
   await card.getByRole('button', { name: 'Send a test' }).click();
   await expect(card.getByRole('status')).toHaveText('Sent. It should show on this phone in a moment.');
   expect(saved.at(-1)).toEqual({ path: '/api/reminders/test', method: 'POST', body: { endpoint: 'https://fcm.googleapis.com/fcm/send/e2e' } });
+
+  // The morning brief, on by default at 7 am, can be sent now to see what it says.
+  await expect(card.getByLabel('Morning brief')).toHaveValue('420');
+  await card.getByRole('button', { name: 'Send today’s brief now' }).click();
+  await expect(card.getByRole('status')).toHaveText('Sent. Today’s brief should show on this phone in a moment.');
+  expect(saved.at(-1)).toEqual({ path: '/api/reminders/brief', method: 'POST', body: { endpoint: 'https://fcm.googleapis.com/fcm/send/e2e' } });
 
   await card.getByRole('button', { name: 'Turn off' }).click();
   await expect(card.getByRole('button', { name: 'Turn on reminders' })).toBeVisible();

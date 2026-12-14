@@ -9,7 +9,7 @@ namespace Wheelhouse.Api.Reminders;
 public sealed record PushKeyResponse(string PublicKey);
 
 /// <summary>A browser's push subscription and what it wants to be reminded of.</summary>
-public sealed record ReminderRequest(string Endpoint, string P256dh, string Auth, int LeadMinutes, List<Guid>? MemberIds)
+public sealed record ReminderRequest(string Endpoint, string P256dh, string Auth, int LeadMinutes, List<Guid>? MemberIds, int? BriefMinutes = null)
 {
     public Dictionary<string, string[]> Validate()
     {
@@ -29,6 +29,11 @@ public sealed record ReminderRequest(string Endpoint, string P256dh, string Auth
             errors["leadMinutes"] = [$"Choose {string.Join(", ", ReminderSubscription.LeadChoices)} minutes."];
         }
 
+        if (BriefMinutes is { } brief && !MorningBrief.Choices.Contains(brief))
+        {
+            errors["briefMinutes"] = ["Choose a time from 6 to 9 am, on the hour or half hour."];
+        }
+
         if (MemberIds is { Count: > 50 })
         {
             errors["memberIds"] = ["Choose at most 50 people."];
@@ -41,9 +46,9 @@ public sealed record ReminderRequest(string Endpoint, string P256dh, string Auth
 /// <summary>Names a browser's subscription by its endpoint, which only that browser knows.</summary>
 public sealed record ReminderEndpointRequest(string Endpoint);
 
-public sealed record ReminderResponse(int LeadMinutes, List<Guid> MemberIds)
+public sealed record ReminderResponse(int LeadMinutes, List<Guid> MemberIds, int? BriefMinutes)
 {
-    public static ReminderResponse From(ReminderSubscription subscription) => new(subscription.LeadMinutes, subscription.MemberIds);
+    public static ReminderResponse From(ReminderSubscription subscription) => new(subscription.LeadMinutes, subscription.MemberIds, subscription.BriefMinutes);
 }
 
 public static class ReminderEndpoints
@@ -54,6 +59,7 @@ public static class ReminderEndpoints
         services.AddSingleton<VapidKeys>();
         services.AddHttpClient<WebPush>(client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddScoped<ReminderSender>();
+        services.AddScoped<MorningBrief>();
         services.AddHostedService<ReminderService>();
         return services;
     }
@@ -70,6 +76,7 @@ public static class ReminderEndpoints
         reminders.MapPost("current", Current);
         reminders.MapPost("remove", Remove);
         reminders.MapPost("test", Test);
+        reminders.MapPost("brief", Brief);
         return app;
     }
 
@@ -118,6 +125,7 @@ public static class ReminderEndpoints
             db.ReminderSubscriptions.Add(subscription);
         }
 
+        subscription.BriefMinutes = request.BriefMinutes;
         subscription.LeadMinutes = request.LeadMinutes;
         subscription.P256dh = request.P256dh;
         subscription.Auth = request.Auth;
@@ -165,6 +173,34 @@ public static class ReminderEndpoints
                 return TypedResults.NotFound();
             default:
                 return TypedResults.Problem("The push service did not take the reminder. Try again in a moment.", statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    /// <summary>Sends today's brief now, whatever time this phone chose, so a parent can see what it says.</summary>
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> Brief(
+        ReminderEndpointRequest request,
+        WheelhouseDbContext db,
+        WebPush push,
+        MorningBrief brief,
+        TimeProvider time,
+        CancellationToken cancellationToken)
+    {
+        if (await db.ReminderSubscriptions.SingleOrDefaultAsync(s => s.Endpoint == request.Endpoint, cancellationToken) is not { } subscription)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var message = await brief.ForAsync(subscription.FamilyId, subscription.MemberIds, time.GetUtcNow(), cancellationToken);
+        switch (await push.SendAsync(new PushTarget(subscription.Endpoint, subscription.P256dh, subscription.Auth), message, subscription.Site, cancellationToken))
+        {
+            case PushOutcome.Sent:
+                return TypedResults.NoContent();
+            case PushOutcome.Gone:
+                db.ReminderSubscriptions.Remove(subscription);
+                await db.SaveChangesAsync(cancellationToken);
+                return TypedResults.NotFound();
+            default:
+                return TypedResults.Problem("The push service did not take the brief. Try again in a moment.", statusCode: StatusCodes.Status502BadGateway);
         }
     }
 

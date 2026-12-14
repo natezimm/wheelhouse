@@ -167,6 +167,42 @@ public sealed class TravelTests(ApiFactory factory)
         Assert.Equal(2, google.Routes.Count);
     }
 
+    [Theory]
+    [InlineData("Home")]
+    [InlineData("home office")]
+    [InlineData("https://zoom.us/j/123456789")]
+    [InlineData("Zoom")]
+    [InlineData("Google Meet")]
+    [InlineData("meet.google.com/abc-defg-hij")]
+    [InlineData("Microsoft Teams Meeting")]
+    [InlineData("www.example.com/webinar")]
+    [InlineData("Online")]
+    public async Task A_family_instance_never_spends_a_route_on_home_or_an_online_meeting(string place)
+    {
+        var google = new FakeGoogle("""{ "routes": [ { "duration": "1450s" } ] }""");
+        var (travel, clock) = FamilyTravel(google);
+
+        Assert.Null(await travel.GetAsync(Maplewood, Occurrence(clock.GetUtcNow().AddHours(5), place), CancellationToken.None));
+        Assert.Empty(google.Routes);
+    }
+
+    [Theory]
+    [InlineData("Memorial Park Field 2", true)]
+    [InlineData("Homestead Farm", true)]
+    [InlineData("Home Depot, 123 Main St", true)]
+    [InlineData("Home Park Stadium", true)]
+    [InlineData("At home", false)]
+    [InlineData("Home (garage)", false)]
+    [InlineData("Riverside Rec Center, Teams Room", true)]
+    [InlineData("Home", false)]
+    [InlineData("Home office / Meet", false)]
+    [InlineData("Webex", false)]
+    [InlineData("Virtual", false)]
+    [InlineData("  ", false)]
+    [InlineData(null, false)]
+    public void Somewhere_to_go_is_a_place_not_home_a_link_or_a_meeting(string? place, bool expected) =>
+        Assert.Equal(expected, TravelPlaces.IsSomewhereToGo(place));
+
     private static readonly Family Maplewood = new() { Name = "Test", TimeZone = "America/New_York", Latitude = 40.7312, Longitude = -74.2733 };
 
     private static EventInstance Occurrence(DateTimeOffset start, string place) => new()

@@ -8,8 +8,16 @@ namespace Wheelhouse.Api.Ai;
 /// it is always fresh. <c>format=full</c> puts the account's email in the token, which the federation
 /// rule matches together with its numeric id.
 /// </summary>
-public sealed class GoogleIdentityToken(HttpClient http) : IIdentityTokenProvider
+public sealed class GoogleIdentityToken(Func<HttpClient> client) : IIdentityTokenProvider
 {
+    /// <summary>The named HttpClient it asks with, a fresh one from the factory each time.</summary>
+    public const string ClientName = nameof(GoogleIdentityToken);
+
+    /// <summary>Asks with one client throughout, as the tests do.</summary>
+    public GoogleIdentityToken(HttpClient http) : this(() => http)
+    {
+    }
+
     /// <summary>The audience Anthropic expects, and the federation rule pins.</summary>
     public const string Audience = "https://api.anthropic.com";
 
@@ -25,7 +33,7 @@ public sealed class GoogleIdentityToken(HttpClient http) : IIdentityTokenProvide
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, Url);
         request.Headers.Add("Metadata-Flavor", "Google");
-        using var response = await http.SendAsync(request, cancellationToken);
+        using var response = await client().SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadAsStringAsync(cancellationToken)).Trim();
     }

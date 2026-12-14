@@ -89,20 +89,24 @@ test('details arrive with motion, leave after a moment, and hand focus back', as
     })
     .toEqual({ names: [wall ? 'motion-drawer' : 'motion-sheet'], travelling: true });
 
-  // Watch the panel as it goes: it is still on the page for a moment, taking no taps, and then gone.
+  // Watch the panel as it goes: it is still on the page for a moment, taking no taps, hidden from
+  // screen readers and the keyboard, and then gone.
   await page.locator('app-event-details').evaluate((host) => {
     window.leaving = new Promise((done) => {
       const watch = new MutationObserver(() => {
         if (host.classList.contains('overlay-out')) {
           watch.disconnect();
-          done({ taps: getComputedStyle(host).pointerEvents, onPage: host.isConnected });
+          const taps = getComputedStyle(host).pointerEvents;
+          const onPage = host.isConnected;
+          const dialog = host.querySelector('[role=dialog]');
+          queueMicrotask(() => done({ taps, onPage, inert: dialog.inert, hidden: dialog.getAttribute('aria-hidden') }));
         }
       });
       watch.observe(host, { attributes: true, attributeFilter: ['class'] });
     });
   });
   await page.keyboard.press('Escape');
-  expect(await page.evaluate(() => window.leaving)).toEqual({ taps: 'none', onPage: true });
+  expect(await page.evaluate(() => window.leaving)).toEqual({ taps: 'none', onPage: true, inert: true, hidden: 'true' });
   await expect(page.locator('app-event-details')).toHaveCount(0);
   await expect(eventButton(page)).toBeFocused();
 });

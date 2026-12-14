@@ -5,6 +5,7 @@ using Wheelhouse.Api.Auth;
 using Wheelhouse.Api.Data;
 using Wheelhouse.Api.Instance;
 using Wheelhouse.Api.Calendar;
+using Wheelhouse.Api.Reminders;
 
 namespace Wheelhouse.Api.Families;
 
@@ -155,6 +156,22 @@ public static class FamilyEndpoints
             SortOrder = (await db.Members.MaxAsync(m => (int?)m.SortOrder, cancellationToken) ?? 0) + 1,
         };
         db.Members.Add(member);
+
+        // A phone reminded of everyone's events keeps hearing about everyone: the newcomer joins every
+        // browser that followed each member until now, reminders and morning brief alike. One that
+        // chose some people keeps its choice.
+        var everyone = await db.Members.Select(m => m.Id).ToListAsync(cancellationToken);
+        if (everyone.Count > 0)
+        {
+            foreach (var subscription in await db.ReminderSubscriptions.ToListAsync(cancellationToken))
+            {
+                if (everyone.All(subscription.MemberIds.Contains))
+                {
+                    subscription.MemberIds = [.. subscription.MemberIds, member.Id];
+                }
+            }
+        }
+
         await db.SaveChangesAsync(cancellationToken);
 
         return TypedResults.Created($"/api/family/members/{member.Id}", MemberResponse.From(member));

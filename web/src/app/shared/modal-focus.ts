@@ -62,6 +62,10 @@ export class ModalFocus implements OnDestroy {
   ngOnDestroy(): void {
     const opener = openers.get(this.panel) ?? null;
     handoff = opener;
+    // A panel that fades out stays on the page for a moment: hide it from screen readers and the
+    // keyboard at once, so only the next dialog, if one opens, is announced as open.
+    this.panel.inert = true;
+    this.panel.setAttribute('aria-hidden', 'true');
     // Only if nothing else has taken focus meanwhile, such as the editor that Edit opens.
     queueMicrotask(() => {
       if (handoff === opener) {
