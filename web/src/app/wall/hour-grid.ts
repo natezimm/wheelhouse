@@ -10,6 +10,7 @@ import { FreeTimes, freeBandsOn } from '../core/free-times';
 import { ThemeService } from '../core/theme';
 import { AvatarFace } from '../shared/avatar-face';
 import { WeatherIcon } from '../shared/weather-icon';
+import { SeriesChooser } from './series-chooser';
 
 /** How many minutes before its start an event shows as about to start. */
 export const SOON_MINUTES = 10;
@@ -140,7 +141,7 @@ export interface GridMore {
  */
 @Component({
   selector: 'app-hour-grid',
-  imports: [AvatarFace, WeatherIcon],
+  imports: [AvatarFace, WeatherIcon, SeriesChooser],
   host: {
     '[class]': 'layout() + " " + variant()',
     '[class.dragging]': '!!drag()?.moving',
@@ -260,22 +261,18 @@ export interface GridMore {
                   </span>
                 </div>
                 @if (choosing()) {
-                  <div
+                  <app-series-chooser
                     class="chooser"
-                    role="dialog"
-                    [attr.aria-label]="preview.resizing ? 'Change a repeating event' : 'Move a repeating event'"
+                    [label]="preview.resizing ? 'Change a repeating event' : 'Move a repeating event'"
+                    [ask]="(preview.resizing ? 'Change which events to' : preview.sameDay ? 'Move which events to' : 'Move this event to') + ' ' + preview.when + '?'"
+                    [offerAll]="preview.sameDay"
+                    [compact]="layout() === 'desktop'"
                     [class.end]="preview.end"
                     [class.above]="preview.above"
                     [style.top.px]="preview.above ? preview.top - 8 : preview.top + preview.height + 8"
-                    (pointerdown)="$event.stopPropagation()"
-                  >
-                    <span class="ask">{{ preview.resizing ? 'Change which events to' : preview.sameDay ? 'Move which events to' : 'Move this event to' }} {{ preview.when }}?</span>
-                    <button type="button" (click)="drop(false)">This event</button>
-                    @if (preview.sameDay) {
-                      <button type="button" (click)="drop(true)">All events</button>
-                    }
-                    <button type="button" class="cancel" (click)="cancel()">Cancel</button>
-                  </div>
+                    (chose)="drop($event)"
+                    (cancelled)="cancel()"
+                  />
                 }
               }
             }
@@ -546,7 +543,6 @@ export interface GridMore {
     :host(.desktop) .mark {
       width: 18px;
       height: 18px;
-      border-radius: 50%;
       font-size: var(--text-2xs);
     }
 
@@ -611,7 +607,6 @@ export interface GridMore {
 
     :host(.desktop) .short .content {
       padding: 0 var(--space-4);
-      gap: var(--space-3);
     }
 
     :host(.desktop) .time {
@@ -775,70 +770,6 @@ export interface GridMore {
 
     .preview.short .content {
       flex-direction: row;
-    }
-
-    /* A repeating event asks whether the move is for it alone or for every event of its series. */
-    .chooser {
-      position: absolute;
-      left: var(--gap);
-      z-index: 4;
-      width: max-content;
-      max-width: 300px;
-      box-sizing: border-box;
-      padding: var(--space-6);
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-4);
-      background: var(--surface);
-      border: var(--card-border);
-      border-radius: var(--card-radius);
-      box-shadow: var(--dialog-shadow);
-      color: var(--ink);
-    }
-
-    .chooser.end {
-      left: auto;
-      right: var(--gap);
-    }
-
-    .chooser.above {
-      transform: translateY(-100%);
-    }
-
-    .ask {
-      font-size: var(--text-base);
-      font-weight: 600;
-      line-height: 1.3;
-    }
-
-    .chooser button {
-      min-height: 56px;
-      padding: 0 var(--space-8);
-      border: 0;
-      border-radius: var(--pill);
-      background: var(--primary);
-      color: var(--on-primary);
-      font: 700 var(--text-lg) var(--font-body);
-      cursor: pointer;
-    }
-
-    .chooser .cancel {
-      background: var(--soft);
-      color: var(--ink);
-    }
-
-    :host(.desktop) .chooser {
-      padding: var(--space-5);
-    }
-
-    :host(.desktop) .ask {
-      font-size: var(--text-sm);
-    }
-
-    :host(.desktop) .chooser button {
-      min-height: 44px;
-      border-radius: var(--pill);
-      font-size: var(--text-md);
     }
 
     .selected {

@@ -279,6 +279,31 @@ public sealed class ReminderTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_new_member_joins_the_phones_that_followed_everyone_and_not_the_others()
+    {
+        var push = new FakePushService();
+        await using var host = HostWith(push);
+        using var visitor = await VisitorAsync(host);
+        var family = await FamilyOf(visitor);
+        var everyone = family.Members.Select(m => m.Id).ToList();
+        var clara = family.Members.Single(m => m.DisplayName == "Clara").Id;
+        var all = new FakeBrowser();
+        var some = new FakeBrowser();
+        (await visitor.PutAsJsonAsync("/api/reminders", all.Subscribe(15, everyone) with { BriefMinutes = 420 }, ApiFactory.Json)).EnsureSuccessStatusCode();
+        (await visitor.PutAsJsonAsync("/api/reminders", some.Subscribe(15, [clara]), ApiFactory.Json)).EnsureSuccessStatusCode();
+
+        var added = await visitor.PostAsJsonAsync("/api/family/members", new MemberRequest("Ada", "#7243B8", MemberRole.Kid), ApiFactory.Json);
+        var ada = (await added.Content.ReadFromJsonAsync<MemberResponse>(ApiFactory.Json))!.Id;
+
+        var following = await (await visitor.PostAsJsonAsync("/api/reminders/current", new ReminderEndpointRequest(all.Endpoint), ApiFactory.Json))
+            .Content.ReadFromJsonAsync<ReminderResponse>(ApiFactory.Json);
+        Assert.Equal([.. everyone, ada], following!.MemberIds);
+        var choosing = await (await visitor.PostAsJsonAsync("/api/reminders/current", new ReminderEndpointRequest(some.Endpoint), ApiFactory.Json))
+            .Content.ReadFromJsonAsync<ReminderResponse>(ApiFactory.Json);
+        Assert.Equal([clara], choosing!.MemberIds);
+    }
+
+    [Fact]
     public void The_briefs_weather_is_the_days_forecast_and_the_current_words_only_without_one()
     {
         var today = new DateOnly(2026, 12, 13);
