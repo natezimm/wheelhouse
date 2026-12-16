@@ -26,9 +26,9 @@
   <link rel="manifest" href="site.webmanifest">
   <!-- Daylight's fonts, served by this site (public/fonts: Google Fonts' Latin files, each one
        variable font for every weight), so neither the build nor a first visit asks Google for them.
-       The other themes' fonts come from Google Fonts once a family uses them (core/theme.ts). -->
-  <link rel="preload" href="fonts/outfit-v15-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/figtree-v9-latin.woff2" as="font" type="font/woff2" crossorigin>
+       The other themes' fonts come from Google Fonts once a family uses them (core/theme.ts). Not
+       preloaded: on a slow phone they would take bandwidth from the app's code, and with swap the
+       text shows at once in the fallback font. -->
   <style>
     @font-face {
       font-family: 'Outfit';

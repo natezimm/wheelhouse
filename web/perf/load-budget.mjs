@@ -148,7 +148,7 @@ const summary = [
   '| --- | --- | --- | --- |',
   ...rows.map(([name, value, limit, ok]) => `| ${name} | ${value} | ${limit} | ${ok ? 'within' : '**over**'} |`),
   '',
-  `Each run: ${results.map((result) => `${result.readyMs} ms`).join(', ')}. Not budgeted: the API's answers (${largest('apiKb')} kB, which change with the demo's week) web fonts (${largest('fontKb')} kB) and anything else from other sites (${largest('otherOriginKb')} kB).`,
+  `Each run: ${results.map((result) => `${result.readyMs} ms`).join(', ')}. Not budgeted: the API's answers (${largest('apiKb')} kB, which change with the demo's week), web fonts (${largest('fontKb')} kB) and anything else from other sites (${largest('otherOriginKb')} kB).`,
   '',
 ].join('\n');
 console.log(summary);
