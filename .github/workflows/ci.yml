@@ -44,8 +44,7 @@ jobs:
         run: python3 scripts/coverage-floor.py "$RUNNER_TEMP"/coverage/*/coverage.cobertura.xml Wheelhouse.Api=0.94
 
   web:
-    # Playwright cannot install Chromium on the newer image ubuntu-latest moved to; pin until it can.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
       run:
@@ -86,7 +85,7 @@ jobs:
   # Playwright's own Linux image, as `npm run test:visual` does locally, so type renders the same.
   # On a failure the report artifact shows each expected, actual and difference picture.
   screens:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
@@ -113,7 +112,7 @@ jobs:
   # The whole app as `docker compose up` builds it, real API and database included, so a change
   # that breaks the API and web together fails here rather than after a release deploys it.
   stack:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
