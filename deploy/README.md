@@ -453,7 +453,7 @@ installation fails, the release stops before interrupting services.
 
 Defaults:
 
-- Backups become eligible for permanent removal **14 days after the UTC creation time
+- Backups become eligible for permanent removal **7 days after the UTC creation time
   in their directory name**, and are removed by the next cleanup. This applies to
   successful, failed and incomplete release snapshots, even the newest/last snapshot.
   Recovery beyond that window requires a separately retained/off-server backup.
@@ -475,7 +475,7 @@ To change the limits, create/edit `~/wheelhouse/storage-policy.json` on the VM:
 
 ```json
 {
-  "retention_days": 14,
+  "retention_days": 7,
   "minimum_free_gib": 2
 }
 ```

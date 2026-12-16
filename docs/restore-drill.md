@@ -27,7 +27,7 @@ The Data Protection keys matter as much as the database: they decrypt the refres
 | **RTO**, one instance broken, server fine | 30 minutes | `restore.sh` from a release snapshot or a downloaded nightly backup takes a few minutes; the rest is reading the logs and deciding. |
 | **RTO**, server lost | 4 hours | A new VM, its setup, DNS and HTTPS are manual steps ([On a new server](../deploy/README.md#restore-from-the-bucket)); the restore itself is minutes. |
 | **Detection** of backups that stopped | 2 days | Each release warns when no nightly backup has succeeded for two days. |
-| **Retention** | 30 days in the bucket, 14 days of release snapshots on the server | The bucket's lifecycle rule and `storage-policy.json`. |
+| **Retention** | 30 days in the bucket, 7 days of release snapshots on the server | The bucket's lifecycle rule and `storage-policy.json`. |
 
 During an outage the family still has every event in Google Calendar on their phones, which is why hours rather than minutes are acceptable for losing the server. The drill measures the parts it can: how old the newest backup is (the real RPO that night) and how long a restore takes (the floor of the RTO).
 

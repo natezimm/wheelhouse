@@ -16,7 +16,7 @@ REPOS = {'ghcr.io/natezimm/wheelhouse-api', 'ghcr.io/natezimm/wheelhouse-web'}
 GIB = 1024 ** 3
 
 def policy(root):
-    settings = {'retention_days': 14, 'minimum_free_gib': 2}
+    settings = {'retention_days': 7, 'minimum_free_gib': 2}
     path = root / 'storage-policy.json'
     if path.exists():
         supplied = json.loads(path.read_text())
