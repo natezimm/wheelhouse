@@ -9,6 +9,7 @@ const types = {
   '.css': 'text/css',
   '.ico': 'image/x-icon',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
 };
 createServer(async (request, response) => {
   const path = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
