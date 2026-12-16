@@ -208,8 +208,7 @@ jobs:
   deploy:
     needs: [prepare, images]
     if: needs.prepare.outputs.release == 'true'
-    # Playwright cannot install Chromium on the newer image ubuntu-latest moved to; pin until it can.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
