@@ -91,14 +91,19 @@ async function visit(browser) {
         .filter((entry) => entry.responseEnd <= ready)
         .map((entry) => ({ url: new URL(entry.name), bytes: entry.transferSize }));
       const own = entries.filter(({ url }) => url.origin === location.origin);
-      const isApp = ({ url }) => !/^\/(api|hubs)\//.test(url.pathname);
+      // Web fonts are reported, not budgeted, whichever site serves them: Daylight's come from
+      // this one (public/fonts), the other themes' from Google Fonts.
+      const isFont = ({ url }) => url.pathname.endsWith('.woff2');
+      const isApi = ({ url }) => /^\/(api|hubs)\//.test(url.pathname);
+      const isApp = (entry) => !isApi(entry) && !isFont(entry);
       const kb = (list) => Math.round(list.reduce((total, entry) => total + entry.bytes, 0) / 102.4) / 10;
       return {
         readyMs: Math.round(ready),
         appKb: kb(own.filter(isApp)),
         scriptKb: kb(own.filter((entry) => isApp(entry) && entry.url.pathname.endsWith('.js'))),
-        apiKb: kb(own.filter((entry) => !isApp(entry))),
-        otherOriginKb: kb(entries.filter(({ url }) => url.origin !== location.origin)),
+        apiKb: kb(own.filter(isApi)),
+        fontKb: kb(entries.filter(isFont)),
+        otherOriginKb: kb(entries.filter((entry) => entry.url.origin !== location.origin && !isFont(entry))),
         requests: entries.length,
       };
     });
@@ -143,7 +148,7 @@ const summary = [
   '| --- | --- | --- | --- |',
   ...rows.map(([name, value, limit, ok]) => `| ${name} | ${value} | ${limit} | ${ok ? 'within' : '**over**'} |`),
   '',
-  `Each run: ${results.map((result) => `${result.readyMs} ms`).join(', ')}. Not budgeted: the API's answers (${largest('apiKb')} kB, which change with the demo's week) and web fonts from other sites (${largest('otherOriginKb')} kB).`,
+  `Each run: ${results.map((result) => `${result.readyMs} ms`).join(', ')}. Not budgeted: the API's answers (${largest('apiKb')} kB, which change with the demo's week), web fonts (${largest('fontKb')} kB) and anything else from other sites (${largest('otherOriginKb')} kB).`,
   '',
 ].join('\n');
 console.log(summary);

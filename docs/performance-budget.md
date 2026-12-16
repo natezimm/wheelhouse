@@ -27,7 +27,7 @@ SignalR (75 kB) is not in the initial files: `CalendarLive` imports it when it m
 | The app's own files downloaded by then (HTML, script, styles, pictures), compressed | the largest run, at most 215 kB | the same on every run, so it can be held tightly |
 | Of those, JavaScript | at most 200 kB | the part a phone's CPU also has to run |
 
-The answers from `/api` and `/hubs` (they change with the demo's week) and the fonts from Google Fonts are reported but not budgeted. The weather may fail without failing the check, since it comes from another service; any other failed request, or an error in the page, fails it.
+The answers from `/api` and `/hubs` (they change with the demo's week) and the web fonts (Daylight's from the site itself, the other themes' from Google Fonts) are reported but not budgeted. The weather may fail without failing the check, since it comes from another service; any other failed request, or an error in the page, fails it.
 
 Before the visits, the same step asks for the app's `main` script over HTTP/1.0, as the server's nginx forwards it, and fails if it does not arrive compressed: the cause of the five-second load.
 

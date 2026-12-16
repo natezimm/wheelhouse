@@ -1,6 +1,7 @@
-// Saves every web font the app asks Google Fonts for, so the screenshot checks draw real type
-// without the network. Run it again (`node e2e-visual/fetch-fonts.mjs`) when index.html or a
-// theme's fonts change; the checks fail on a font request they have no copy of.
+// Saves every web font the app asks Google Fonts for (the themes beyond Daylight, whose fonts the
+// app serves itself from public/fonts), so the screenshot checks draw real type without the
+// network. Run it again (`node e2e-visual/fetch-fonts.mjs`) when a theme's fonts change; the
+// checks fail on a font request they have no copy of.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
