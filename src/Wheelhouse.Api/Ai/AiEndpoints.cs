@@ -20,7 +20,7 @@ public static class AiEndpoints
     }
 
     private static async Task<Results<Ok<EventDraftResponse>, ValidationProblem, NotFound>> Describe(
-        DescribeRequest request, DescribeEvent describe, CancellationToken cancellationToken)
+        DescribeRequest request, DescribeEvent describe, AiBudget budget, CancellationToken cancellationToken)
     {
         var text = request.Text?.Trim() ?? "";
         if (text.Length is 0 or > DescribeEvent.MaxText)
@@ -31,13 +31,14 @@ public static class AiEndpoints
             });
         }
 
+        await budget.CountAsync(AiFeature.Describe, cancellationToken);
         return await describe.DescribeAsync(text, cancellationToken) is { } draft
             ? TypedResults.Ok(draft)
             : TypedResults.NotFound();
     }
 
     private static async Task<Results<Ok<AskResponse>, ValidationProblem, NotFound>> Ask(
-        AskRequest request, AskCalendar ask, CancellationToken cancellationToken)
+        AskRequest request, AskCalendar ask, AiBudget budget, CancellationToken cancellationToken)
     {
         var question = request.Question?.Trim() ?? "";
         if (question.Length is 0 or > AskCalendar.MaxQuestion)
@@ -48,6 +49,7 @@ public static class AiEndpoints
             });
         }
 
+        await budget.CountAsync(AiFeature.Ask, cancellationToken);
         return await ask.AskAsync(question, cancellationToken) is { } answer
             ? TypedResults.Ok(answer)
             : TypedResults.NotFound();

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using Anthropic.Exceptions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -79,6 +80,32 @@ public sealed class AiPlumbingTests(ApiFactory factory)
         Assert.Equal(before + 300 + 5 * 40, await SpentAsync(host.Services));
         using var client = host.CreateClient();
         Assert.Equal("Healthy", await AiHealthAsync(client));
+    }
+
+    private static async Task<(int Describes, int Asks)> CountsAsync(IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<Wheelhouse.Api.Data.WheelhouseDbContext>();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var row = await db.AiUsage.AsNoTracking().Where(u => u.Day == today).Select(u => new { u.Describes, u.Asks }).FirstOrDefaultAsync();
+        return row is null ? (0, 0) : (row.Describes, row.Asks);
+    }
+
+    [Fact]
+    public async Task Each_feature_counts_its_requests_on_the_day()
+    {
+        var model = new FakeChatClient();
+        await using var host = factory.WithAi(model);
+        using var client = host.CreateClient();
+        (await client.PostAsync("/api/demo/visit", content: null)).EnsureSuccessStatusCode();
+        var before = await CountsAsync(host.Services);
+
+        (await client.PostAsJsonAsync("/api/ai/describe", new DescribeRequest("Dentist Thursday at 3"), ApiFactory.Json)).EnsureSuccessStatusCode();
+        await client.PostAsJsonAsync("/api/ai/ask", new AskRequest("When is the dentist?"), ApiFactory.Json);
+        // Words that fail validation never reach the model, so they are not counted.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/ai/describe", new DescribeRequest(" "), ApiFactory.Json)).StatusCode);
+
+        Assert.Equal((before.Describes + 1, before.Asks + 1), await CountsAsync(host.Services));
     }
 
     [Fact]
