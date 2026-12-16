@@ -78,8 +78,11 @@ jobs:
               };
               const labelsOf = (pulls) => pulls.flatMap((pull) => pull.labels.map((label) => label.name));
               const message = context.payload.head_commit?.message ?? '';
-              if (/\[no release\]/i.test(message) || labelsOf(await pullsOf(context.sha)).includes('release:hold')) {
-                await hold('This merge is held: its pull request has the release:hold label or its commit says [no release]. The next release will include it.');
+              // A merge commit's message is only "Merge pull request #N", so the pull request's title counts too.
+              const merged = await pullsOf(context.sha);
+              const saysHold = (text) => /\[no release\]/i.test(text ?? '');
+              if (saysHold(message) || merged.some((pull) => saysHold(pull.title)) || labelsOf(merged).includes('release:hold')) {
+                await hold('This merge is held: its pull request has the release:hold label, or its commit or title says [no release]. The next release will include it.');
                 return null;
               }
 
