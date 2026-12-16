@@ -7,7 +7,10 @@ export default defineConfig({
   outputDir: './stack-results',
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  use: { baseURL: process.env.STACK_URL ?? 'http://127.0.0.1:8080', trace: 'retain-on-failure' },
+  // As in playwright.config.mjs: one retry on CI, with a trace, and the retried tests named.
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['dot'], ['./e2e/flaky-summary.mjs']] : 'list',
+  use: { baseURL: process.env.STACK_URL ?? 'http://127.0.0.1:8080', trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure' },
   projects: [
     { name: 'wall', use: { viewport: { width: 1920, height: 1080 } } },
     { name: 'phone', use: { viewport: { width: 390, height: 844 } } },
