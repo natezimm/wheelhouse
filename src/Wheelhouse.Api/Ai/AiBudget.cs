@@ -18,6 +18,19 @@ public sealed class AiUsage
 
     /// <summary>Calls to the model, each step of a tool loop counted.</summary>
     public int Calls { get; set; }
+
+    /// <summary>Describe it requests that passed validation and the rate limits, one per typed description.</summary>
+    public int Describes { get; set; }
+
+    /// <summary>Ask the calendar questions that passed validation and the rate limits, one per question however many tool steps it took.</summary>
+    public int Asks { get; set; }
+}
+
+/// <summary>The AI feature a request used, for <see cref="AiUsage"/>'s daily counts.</summary>
+public enum AiFeature
+{
+    Describe,
+    Ask,
 }
 
 /// <summary>
@@ -54,6 +67,23 @@ public sealed class AiBudget(WheelhouseDbContext db, TimeProvider time, IOptions
             $"""
             INSERT INTO "AiUsage" ("Day", "Units", "Calls") VALUES ({today}, {units}, 1)
             ON CONFLICT ("Day") DO UPDATE SET "Units" = "AiUsage"."Units" + EXCLUDED."Units", "Calls" = "AiUsage"."Calls" + 1
+            """,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Counts one request to a feature on today's row, so the table says how many people used each one
+    /// as well as what the model cost. Counted once per request, before the model is called, so a
+    /// question that fails or is refused by the budget still shows someone tried.
+    /// </summary>
+    public async Task CountAsync(AiFeature feature, CancellationToken cancellationToken)
+    {
+        var today = Today();
+        var (describes, asks) = feature == AiFeature.Describe ? (1, 0) : (0, 1);
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "AiUsage" ("Day", "Units", "Calls", "Describes", "Asks") VALUES ({today}, 0, 0, {describes}, {asks})
+            ON CONFLICT ("Day") DO UPDATE SET "Describes" = "AiUsage"."Describes" + EXCLUDED."Describes", "Asks" = "AiUsage"."Asks" + EXCLUDED."Asks"
             """,
             cancellationToken);
     }

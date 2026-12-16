@@ -17,7 +17,7 @@ partial class WheelhouseDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206050717_AddMorningBrief";
+    public override string LastMigrationId => "20261216161619_AddAiFeatureCounts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -33,7 +33,13 @@ partial class WheelhouseDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateOnly>("Day")
                     .HasColumnType("date");
 
+                b.Property<int>("Asks")
+                    .HasColumnType("integer");
+
                 b.Property<int>("Calls")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Describes")
                     .HasColumnType("integer");
 
                 b.Property<long>("Units")
