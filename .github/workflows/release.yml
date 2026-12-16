@@ -78,8 +78,11 @@ jobs:
               };
               const labelsOf = (pulls) => pulls.flatMap((pull) => pull.labels.map((label) => label.name));
               const message = context.payload.head_commit?.message ?? '';
-              if (/\[no release\]/i.test(message) || labelsOf(await pullsOf(context.sha)).includes('release:hold')) {
-                await hold('This merge is held: its pull request has the release:hold label or its commit says [no release]. The next release will include it.');
+              // A merge commit's message is only "Merge pull request #N", so the pull request's title counts too.
+              const merged = await pullsOf(context.sha);
+              const saysHold = (text) => /\[no release\]/i.test(text ?? '');
+              if (saysHold(message) || merged.some((pull) => saysHold(pull.title)) || labelsOf(merged).includes('release:hold')) {
+                await hold('This merge is held: its pull request has the release:hold label, or its commit or title says [no release]. The next release will include it.');
                 return null;
               }
 
@@ -251,8 +254,22 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
         working-directory: web
-      - run: npx playwright install --with-deps chromium
+      # The same browser cache as ci.yml's browser checks; its system libraries are not cached.
+      - name: Playwright version
+        id: playwright
         working-directory: web
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: web
+        run: npx playwright install-deps chromium
 
       - name: Copy the stack definition
         run: |

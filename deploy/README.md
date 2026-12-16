@@ -157,8 +157,9 @@ Merges that arrive while a release runs wait for it. If several wait, only the n
 runs, and its release includes the others (and their labels).
 
 **Holding a release.** To merge without releasing, add the `release:hold` label to the pull
-request before merging, or put `[no release]` in its title (the merge commit carries the
-title) or in the message of a commit pushed straight to `main`. The tests still run, and
+request before merging, or put `[no release]` in its title (the release reads the merged
+pull request's title, since a merge commit's message is only "Merge pull request #N") or in
+the message of a commit pushed straight to `main`. The tests still run, and
 the next merge that is not held releases everything since the last version. To pause all
 automatic releases, for example before a busy family weekend, set the repository variable
 `AUTO_RELEASE` to `off` under **Settings → Secrets and variables → Actions → Variables**,
@@ -453,7 +454,7 @@ installation fails, the release stops before interrupting services.
 
 Defaults:
 
-- Backups become eligible for permanent removal **14 days after the UTC creation time
+- Backups become eligible for permanent removal **7 days after the UTC creation time
   in their directory name**, and are removed by the next cleanup. This applies to
   successful, failed and incomplete release snapshots, even the newest/last snapshot.
   Recovery beyond that window requires a separately retained/off-server backup.
@@ -475,7 +476,7 @@ To change the limits, create/edit `~/wheelhouse/storage-policy.json` on the VM:
 
 ```json
 {
-  "retention_days": 14,
+  "retention_days": 7,
   "minimum_free_gib": 2
 }
 ```

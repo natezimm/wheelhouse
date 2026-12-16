@@ -42,3 +42,7 @@ smoke-results/
 .postgres-upgrade.lock
 .env.postgres-upgrade
 artifacts/
+
+# Agent session notes and local Claude Code settings
+PROGRESS.md
+.claude/settings.local.json

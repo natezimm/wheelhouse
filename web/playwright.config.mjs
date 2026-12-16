@@ -3,7 +3,11 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
-  use: { baseURL: 'http://127.0.0.1:8123', trace: 'retain-on-failure' },
+  // On CI a failed test runs once more, with a trace, and the reporter names any test that needed
+  // it. Locally a failure is a failure.
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['dot'], ['./e2e/flaky-summary.mjs']] : 'list',
+  use: { baseURL: 'http://127.0.0.1:8123', trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure' },
   projects: [
     { name: 'wall', use: { viewport: { width: 1920, height: 1080 } } },
     { name: 'phone', use: { viewport: { width: 390, height: 844 } } },

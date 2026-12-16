@@ -19,27 +19,19 @@ ahead, and delete them afterwards; a failed run's leftovers are deleted by the n
 
 ## Running it
 
-The workflow `.github/workflows/live-google.yml` runs on demand from the Actions tab (**Live Google
-check**, **Run workflow**), for example before a release that changes how events are read or
-written. It has no schedule yet, so it does not fail every night while its four secrets are unset.
-Once they are set, add a schedule to run it nightly:
-
-```yaml
-on:
-  schedule:
-    - cron: '17 9 * * *'
-  workflow_dispatch:
-```
-
-A run fails until its four secrets are set.
-
-Locally, set the same four variables and run:
+Set the four variables from [Setting it up](#setting-it-up) and run:
 
 ```sh
 dotnet test --filter "Category=LiveGoogle"
 ```
 
-Without them the tests are skipped, so `dotnet test` and pull requests never call Google.
+for example before a release that changes how events are read or written. Without them the tests
+are skipped, so `dotnet test` and pull requests never call Google.
+
+There is no workflow for it in CI: `live-google.yml` ran it from the Actions tab until December
+2026, but its secrets were never set, so it was removed. To run it in CI again, nightly for example,
+bring that file back from the history (`git log --diff-filter=D -- .github/workflows/live-google.yml`)
+and add the four values as repository secrets.
 
 ## Setting it up
 
@@ -59,18 +51,16 @@ Use a Google account made for this, never a family's.
    tick **Use your own OAuth credentials** and enter the client id and secret. Authorize the scope
    `https://www.googleapis.com/auth/calendar` signed in as the test account, then **Exchange
    authorization code for tokens** and copy the refresh token.
-5. In the repository's **Settings > Secrets and variables > Actions**, add:
+5. Keep these four values somewhere safe and set them as environment variables to run the check:
 
-   | Secret | Value |
+   | Variable | Value |
    | --- | --- |
    | `LIVE_GOOGLE_CLIENT_ID` | the client id from step 2 |
    | `LIVE_GOOGLE_CLIENT_SECRET` | its secret |
    | `LIVE_GOOGLE_REFRESH_TOKEN` | the refresh token from step 4 |
    | `LIVE_GOOGLE_CALENDAR_ID` | the calendar id from step 1 |
 
-6. Run **Live Google check** from the Actions tab once to see it pass.
-7. To run it nightly, add the schedule shown above. GitHub emails the person who last changed the
-   workflow's schedule when a scheduled run fails.
+6. Run the check once to see it pass.
 
 ## When it fails
 

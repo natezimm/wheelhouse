@@ -48,6 +48,9 @@ class StorageTests(unittest.TestCase):
         self.assertTrue((outside/'data').exists())
         self.assertTrue(unknown.exists())
 
+    def test_default_policy_keeps_a_week_of_release_backups(self):
+        self.assertEqual(storage.policy(self.root),{'retention_days':7,'minimum_free_gib':2})
+
     def test_policy_is_configurable_and_rejects_invalid_values(self):
         policy = self.root/'storage-policy.json'
         policy.write_text('{"retention_days":7,"minimum_free_gib":3}')
