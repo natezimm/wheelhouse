@@ -15,7 +15,7 @@ A family calendar for the kitchen wall and every phone in the house, built on th
 
 - **A wall display** (a 1920 × 1080 touch screen in kiosk mode) with Day, Week and Month views, each person's events in their own color, today's weather and countdown chips for big days. Tap a person to see only their week, and left alone it shows today at a glance: a large clock, the forecast and what is left of the day.
 - **A phone and desktop calendar** at `/`: a Settings button beside the view switch on a phone, a side rail from 768 px, keyboard shortcuts on a desktop, and search across every event by title or place.
-- **Edit from anywhere.** Add, change, duplicate and delete events, drag them to another time or day, pull an edge to change the length, and set repeats from "every weekday" to "the second Tuesday, ten times". Undo for ten seconds after changing or deleting one event.
+- **Edit from anywhere.** Add, change, duplicate and delete events, drag them to another time or day, pull an edge to change the length, and set repeats such as "every weekday" or "the second Tuesday, ten times". Undo for ten seconds after changing or deleting one event.
 - **Live everywhere.** A change on one screen appears on every other within a second or two, and edits made in Google's own apps arrive within two minutes.
 - **Reminders on your phone.** Each phone chooses how early (5 minutes to 2 hours) and whose events, and any event can have its own time instead, such as an hour before soccer or a day before a trip. Tapping a notification opens the event. On an iPhone, add Wheelhouse to the Home Screen first.
 - **Describe it.** Type a new event in plain words, such as "Nora soccer every Tuesday 5:15 to 6:15 at Riverside Park until June", and Claude Haiku fills in the editor: title, place, times, people and the repeat rule. Nothing is saved until you check it and press Save. On in the demo, off on a family's instance unless they choose it.
@@ -158,17 +158,17 @@ One server runs any number of instances, such as the public demo and a family's 
 | `web/` | Angular app: `/wall` for the wall display, `/` for phones and desktop browsers; Playwright checks in `e2e/` and `e2e-stack/` |
 | `deploy/` | Production Compose file, deploy, backup and restore scripts, and [how to deploy](deploy/README.md) |
 | `docs/` | [Architecture](docs/architecture.md), [decision records](docs/adr/), operating guides (including [setting up the wall display](docs/wall-kiosk.md)), screenshots and the [archive](docs/archive/) of finished and deferred plans |
-| `.github/workflows/` | CI on pull requests, releases on `main`, and an on-demand check against a real Google account |
+| `.github/workflows/` | CI on pull requests, releases on `main`, security scans, and an AI evaluation run by hand |
 
 ## Roadmap
 
-Wheelhouse is deliberately calendar-only for now. Chores, shared lists, groceries, meals and recipes were built once and then set aside so the calendar could get a full redesign; their designs are in [docs/archive/](docs/archive/), and their tables are kept so no family loses data ([ADR 0005](docs/adr/0005-calendar-first-scope-keeps-legacy-tables.md)). They come back only as new, scoped features.
+Wheelhouse is calendar-only for now. Chores, shared lists, groceries, meals and recipes were built once and then set aside so the calendar could get a full redesign; their designs are in [docs/archive/](docs/archive/), and their tables are kept so no family loses data ([ADR 0005](docs/adr/0005-calendar-first-scope-keeps-legacy-tables.md)). They come back only as new, scoped features.
 
 Also not built yet: an offline write queue, child accounts and other calendar providers.
 
 ## Secrets
 
-Nothing secret belongs in this repository. The only password in it is the local development database default. Real credentials (the database password, Google's OAuth client and, where the AI features are on, the Anthropic key) live in each server instance's `.env`, outside git. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+Nothing secret belongs in this repository. The only password in it is the local development database default. Real credentials, such as the database password and Google's OAuth client, live in each server instance's `.env`, outside git. The AI features sign in to Anthropic as the server, with no key. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## License
 

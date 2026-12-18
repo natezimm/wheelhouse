@@ -30,7 +30,7 @@ public sealed record AskContext(
 
 /// <summary>
 /// The tools Ask's model reads the calendar through, and a record of everything they showed it, so
-/// <see cref="AnswerChecks"/> can hold the answer to what is really there. They read through the
+/// <see cref="AnswerChecks"/> can hold the answer to what is there. They read through the
 /// request's <see cref="CalendarReader"/>, so the family query filter decides whose events these are;
 /// none takes a family. Events go to the model under per-question aliases (<c>e1</c>, <c>s1</c>), never
 /// with an id, a note or, for a private event, its title or place. A bad argument gets an error line

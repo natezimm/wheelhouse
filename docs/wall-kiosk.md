@@ -88,5 +88,5 @@ Go through this with the monitor on the desk, where it's easy to plug in a keybo
   0 4 * * 0 /sbin/reboot
   ```
 
-- **Screen off at night** (optional, not tried yet). The glance already dims during night hours. To turn the panel off completely, find the output's name with `wlr-randr` and add two cron entries for your user, such as `0 23 * * * WAYLAND_DISPLAY=wayland-0 wlr-randr --output HDMI-A-1 --off` and the same with `--on` for the morning. Check that a touch still wakes it, or the wall stays dark until morning.
+- **Screen off at night** (optional, not tried yet). The glance already dims during night hours. To turn the panel off, find the output's name with `wlr-randr` and add two cron entries for your user, such as `0 23 * * * WAYLAND_DISPLAY=wayland-0 wlr-randr --output HDMI-A-1 --off` and the same with `--on` for the morning. Check that a touch still wakes it, or the wall stays dark until morning.
 - **When something's wrong**, the [runbook](runbook.md) covers a wall that stops updating or says it's signed out. The wall also sends its errors to the API's log, tagged with its device id.

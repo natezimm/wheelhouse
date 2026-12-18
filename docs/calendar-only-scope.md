@@ -5,8 +5,8 @@
 ## Active capabilities
 
 - Phone Today and Calendar, wall Day/Week/Month, family/member and display settings.
-- Google Calendar connection, event create/edit/delete, optimistic writes, calendar SignalR, reconnection, synchronization and weather.
-- Separate, date-relative calendar-only fictional demo copies.
+- The Google Calendar connection, adding, changing and deleting events, optimistic writes, calendar SignalR, reconnecting, sync and weather.
+- Separate fictional demo copies with calendar data only, dated relative to the day each is made.
 
 ## Deferred backlog
 
@@ -14,7 +14,7 @@
 - Named shared lists and grocery shopping.
 - Meal planning, saved recipes, and meals-to-groceries.
 
-Keep the previous feature specifications and the historical roadmap in [archive/](archive/) for future design decisions. They are not deployed promises.
+The earlier feature specifications and the historical roadmap stay in [archive/](archive/) for future design decisions. Nothing in them is a shipped feature.
 
 ## Retired now
 
@@ -25,8 +25,8 @@ Keep the previous feature specifications and the historical roadmap in [archive/
 
 ## Non-destructive migration policy
 
-Existing PostgreSQL records **must not be deleted**. Retain historical EF Core domain entities, DbSets, navigation properties, tracking metadata, model snapshot, and every migration for now. This keeps the runtime model consistent with the deployed schema and maintains demo-copy cascade cleanup. These persistence-only definitions do not mean the deferred features are usable. Do **not** scaffold or apply a drop-table migration in this scope. A future data-retention plan can explicitly decide whether to archive/export and safely remove unused tables.
+Existing PostgreSQL records **must not be deleted**. Keep the historical EF Core entities, DbSets, navigation properties, tracking metadata, model snapshot and every migration for now. They keep the runtime model matching the deployed schema, and demo-copy cleanup still cascades through them. Keeping these definitions does not make the deferred features usable. Do **not** scaffold or apply a migration that drops a table in this scope. A future data-retention plan can decide whether to archive or export the unused tables and then remove them.
 
 ## Next
 
-Follow the Skylight-inspired [calendar redesign plan](archive/calendar-redesign-plan.md) separately: weekly-first wall, clear Day/Week/Month navigation, responsive phone agenda and polished event workflows. Keep schema cleanup out of that visual PR.
+Follow the Skylight-inspired [calendar redesign plan](archive/calendar-redesign-plan.md) separately: a wall that opens on Week, Day, Week and Month switching, a phone agenda that fits every width, and event details before editing. Keep schema cleanup out of that visual PR.

@@ -1,7 +1,7 @@
 # Deploying Wheelhouse
 
-Existing PostgreSQL 17 instances must complete the [PostgreSQL 18 migration](postgres-upgrade.md)
-before the next release. New installations start directly on PostgreSQL 18.
+An instance still on PostgreSQL 17 must finish the [PostgreSQL 18 migration](postgres-upgrade.md)
+before the next release. A new instance starts on PostgreSQL 18.
 
 One server can run any number of Wheelhouse instances, for example a public demo and a family's private one. Each instance is a folder under `~/wheelhouse` with its own `.env`, database and domain. Instances share only the image version.
 
@@ -45,7 +45,7 @@ Parents sign in to a family instance with their own Google accounts. Google is u
 Once, in the [Google Cloud console](https://console.cloud.google.com/), in a project of your choosing:
 
 1. Under **Google Auth Platform**, configure the consent screen: an **External** app with the instance's name and your support email. The only scopes it needs are `openid`, `email` and `profile`, which need no Google review.
-2. Add each parent's Google address and the shared calendar account under **Audience → Test users** while the app is in **Testing**. Testing expires Google's grants after 7 days, which is fine for sign-in but not for the Calendar connection, so publish the app once Calendar is set up (see [Google Calendar](#google-calendar)).
+2. Add each parent's Google address and the shared calendar account under **Audience > Test users** while the app is in **Testing**. Testing expires Google's grants after 7 days, which is fine for sign-in but not for the Calendar connection, so publish the app once Calendar is set up (see [Google Calendar](#google-calendar)).
 3. Under **Clients**, create an OAuth client of type **Web application**. Add `https://<the instance's domain>/api/auth/google/callback` and `https://<the instance's domain>/api/calendar/google/callback` as authorized redirect URIs. Add the same two paths on `http://localhost:8080` too if you want to try them locally.
 
 Then fill in the client and the parents' addresses in the instance's `.env` on the server (`~/wheelhouse/<name>/.env`), and re-run the latest release to apply them. Only the addresses listed can sign in, and removing one signs that parent out on their next request.
@@ -64,12 +64,12 @@ The family's calendars live in one shared Google account, with a calendar for ea
 
 Once, in the same Google Cloud project as sign-in:
 
-1. Under **APIs & Services → Library**, enable the **Google Calendar API**.
-2. Under **Google Auth Platform → Data Access**, add the scope `https://www.googleapis.com/auth/calendar`.
+1. Under **APIs & Services > Library**, enable the **Google Calendar API**.
+2. Under **Google Auth Platform > Data Access**, add the scope `https://www.googleapis.com/auth/calendar`.
 3. Under **Branding**, set the app's home page to `https://<the instance's domain>/` and its privacy policy to `https://<the instance's domain>/privacy`.
 4. Under **Audience**, **Publish app**. In Testing, Google expires the Calendar grant after 7 days and the wall stops updating. A published app that asks for Calendar access but has not been verified by Google shows a warning on its consent screen and is limited to 100 accounts, which a family never reaches. To go on past the warning, choose **Advanced**, then the link to continue.
 
-Then, signed in as a parent, open **Settings → Calendars → Connect Google Calendar** on a phone, pick the shared account, and allow calendar access. Choose which calendars show and whose each one is. If Google later stops accepting the connection (its password changed, or access was removed in the account), Settings says so and offers to connect again.
+Then, signed in as a parent, open **Settings > Calendars > Connect Google Calendar** on a phone, pick the shared account, and allow calendar access. Choose which calendars show and whose each one is. If Google later stops accepting the connection (its password changed, or access was removed in the account), Settings says so and offers to connect again.
 
 ## AI features
 
@@ -88,7 +88,7 @@ The API signs in as the VM's Google service account by workload identity federat
    gcloud iam service-accounts describe <that email> --format='value(uniqueId)'
    ```
 
-2. In the Claude Console, open **Settings → Workload identity → Connect workload** and choose **Google Cloud**. Keep the issuer `https://accounts.google.com`. Make the rule match the audience `https://api.anthropic.com` and the claims `sub` (the numeric id) and `email` (the account's address); never a `subject_prefix`, which would match accounts in other projects. Choose the workspace from the first step and name the service account (for example `wheelhouse-demo`). Note the rule id (`fdrl_…`), the service account id (`svac_…`) and the organization id (under **Settings → Organization**).
+2. In the Claude Console, open **Settings > Workload identity > Connect workload** and choose **Google Cloud**. Keep the issuer `https://accounts.google.com`. Make the rule match the audience `https://api.anthropic.com` and the claims `sub` (the numeric id) and `email` (the account's address); never a `subject_prefix`, which would match accounts in other projects. Choose the workspace from the first step and name the service account (for example `wheelhouse-demo`). Note the rule id (`fdrl_…`), the service account id (`svac_…`) and the organization id (under **Settings > Organization**).
 3. In the instance's `.env`, fill in `WHEELHOUSE_ANTHROPIC_FEDERATION_RULE_ID`, `WHEELHOUSE_ANTHROPIC_ORGANIZATION_ID` and `WHEELHOUSE_ANTHROPIC_SERVICE_ACCOUNT_ID`, and leave `WHEELHOUSE_ANTHROPIC_API_KEY` empty, since a key wins. Add `WHEELHOUSE_ANTHROPIC_WORKSPACE_ID` only if the rule covers more than one workspace. None of these is a secret.
 4. Restart that instance's API with `wh up -d api` (the helper in [the runbook](../docs/runbook.md#first-look)), or wait for the next release. `/health`'s `ai` check says `enabled: true`, and the Console's wizard sees the first exchange once someone uses Describe it.
 
@@ -109,7 +109,7 @@ To turn them off at once, set `WHEELHOUSE_AI_ENABLED=false` and restart the API.
 1. Turn on the API: `gcloud services enable routes.googleapis.com`.
 2. Let the VM's service account use the project's services, so the calls can be billed to the project: `gcloud projects add-iam-policy-binding "$(gcloud config get-value project)" --member="serviceAccount:<the VM's service account email>" --role=roles/serviceusage.serviceUsageConsumer`.
 3. Check the VM's access scopes include `cloud-platform`: `curl -s -H 'Metadata-Flavor: Google' http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/scopes` on the VM. If it does not list `https://www.googleapis.com/auth/cloud-platform`, stop the VM, then `gcloud compute instances set-service-account <vm> --zone <zone> --service-account <the same email> --scopes cloud-platform`, and start it again.
-4. Optional but sensible: in the console under **Google Maps Platform → Quotas**, cap Compute Routes at 160 a day, so a bug can never pass the free 5,000 traffic-aware routes a month.
+4. Optionally, in the console under **Google Maps Platform > Quotas**, cap Compute Routes at 160 a day, so a bug can never pass the free 5,000 traffic-aware routes a month.
 
 Then set `WHEELHOUSE_TRAVEL_ENABLED=true` in the family instance's `.env` and `wh up -d api`. To check, open an event with a place in the next week: its details say "Leave by". If they do not, `wh logs api | grep "routes could not"` names the error's type and status (403 usually means step 1, 2 or 3 is missing).
 
@@ -137,7 +137,7 @@ Nothing in the instance's `.env` names its domain, so no release is needed.
 
 ### Automatically, on each merge (the usual way)
 
-Every push to `main`, which is every merged pull request, runs **Actions → Release**:
+Every push to `main`, which is every merged pull request, runs **Actions > Release**:
 
 1. The CI jobs test the merged commit. A failure stops here and nothing is released.
 2. The next version is tagged on that commit. It is the last `vX.Y.Z` tag with the patch
@@ -162,7 +162,7 @@ pull request's title, since a merge commit's message is only "Merge pull request
 the message of a commit pushed straight to `main`. The tests still run, and
 the next merge that is not held releases everything since the last version. To pause all
 automatic releases, for example before a busy family weekend, set the repository variable
-`AUTO_RELEASE` to `off` under **Settings → Secrets and variables → Actions → Variables**,
+`AUTO_RELEASE` to `off` under **Settings > Secrets and variables > Actions > Variables**,
 and delete it or set it to `on` to resume.
 
 To retry a failed release, re-run its failed jobs; re-running all its jobs deploys the same
@@ -170,17 +170,17 @@ version again. A held or superseded commit is never released on its own.
 
 ### By hand from GitHub
 
-Open **Actions → Release → Run workflow**, choose branch **main** and enter a new version
+Open **Actions > Release > Run workflow**, choose branch **main** and enter a new version
 such as **v0.8.0**. The run tests that exact commit, creates its tag, builds both images and
-deploys like an automatic release. The version must match `vMAJOR.MINOR.PATCH`, optionally
-with a prerelease suffix. Existing tags are never moved; choose a new version if a tag
-belongs to another commit. A tag created by the workflow token does not start a second
-tag-triggered run: the manual run performs the complete release itself.
+deploys like an automatic release. The version must match `vMAJOR.MINOR.PATCH`, with or
+without a prerelease suffix. Existing tags are never moved; choose a new version if a tag
+belongs to another commit. A tag that the workflow's token creates does not start a second
+run, so the manual run does the whole release itself.
 
 Watch the test, prepare, images and deploy jobs. The deploy job runs the browser smoke
-checks and must finish successfully before the release is live. Reload each site
-afterwards, and verify Today and Calendar; open `/wall` for the wall layout. A private
-family instance still requires Google sign-in and a calendar connection for real events.
+checks, and the release is live only once it passes. Then reload each site and check Today
+and Calendar, and open `/wall` for the wall layout. A family instance still needs Google
+sign-in and a calendar connection before it shows real events.
 
 ### From a local checkout
 
@@ -224,33 +224,32 @@ Google emails the address once to confirm it. Running the script again, for exam
 ## Backups and release recovery
 
 Before any new API starts, the server pulls the candidate images, stops each existing
-instance's web/API writers, and saves a custom-format PostgreSQL dump, Data Protection
-keys (with ownership), its previous Compose file and its complete environment.
-All existing instances must finish backup and archive validation before any migration
-can run. This causes a short maintenance window. PostgreSQL stays running.
-A failed backup resumes the old services without applying migrations.
+instance's web and API containers, and saves a custom-format PostgreSQL dump, the Data
+Protection keys with their ownership, the previous Compose file and the whole environment.
+No migration runs until every existing instance has finished its backup and the archive
+checks pass. The sites are down for this short window, while PostgreSQL keeps running.
+If a backup fails, the old services start again and no migration runs.
 
 The release log prints a recovery directory under `~/wheelhouse/backups/`. Each instance
 has a subfolder with checksums and a `COMPLETE` marker. A first deployment without an
-existing database has `FIRST_DEPLOY` instead and is not restorable.
-These files contain credentials and family data: permissions are private, they stay on
-the server, and they are never uploaded as Actions artifacts. Backups and old images
-are subject to the retention policy below. These local snapshots do not survive losing
-the server; [nightly off-server backups](#nightly-off-server-backups) do.
+existing database has `FIRST_DEPLOY` instead, and there is nothing to restore.
+These files hold credentials and family data. Their permissions are private, they stay on
+the server, and they are never uploaded as Actions artifacts. The retention policy below
+removes old backups and images. These local snapshots do not survive losing the server;
+[nightly off-server backups](#nightly-off-server-backups) do.
 
-A startup or health failure stops the affected API/web so migration retries cannot
-continue. Instances that have not yet attempted migration resume their old versions.
-Instances already successfully updated remain updated. The release fails and identifies
-the snapshot to use. A browser smoke failure also fails the release, while leaving
-healthy services available for investigation.
+If an API fails to start or fails its health check, the release stops that instance's API
+and web, so a migration cannot be retried halfway. Instances that have not reached their
+migration go back to their old versions. Instances that already updated stay updated. The
+release fails and names the snapshot to use. A failed browser smoke check also fails the
+release, but leaves healthy services running so you can look at them.
 
 ### Restore one instance
 
-Do not simply restart an older image on a migrated database. Review the printed
-snapshot path and stop family use of the instance first. Restoring deliberately
-discards all database writes made after that snapshot, including changes written
-through Google sync. Google itself is not rolled back. Its current calendar state is
-imported again after reconnect/sync.
+Do not restart an older image on a migrated database. Read the printed snapshot path and
+stop the family from using the instance first. A restore discards every database write
+made after that snapshot, including changes the Google sync wrote. Google itself is not
+rolled back: the next sync after reconnecting reads its current calendars again.
 
 On the server, substitute the instance name and its matching snapshot directory:
 
@@ -258,17 +257,17 @@ On the server, substitute the instance name and its matching snapshot directory:
 bash ~/wheelhouse/restore.sh demo ~/wheelhouse/backups/<run>/demo --confirm-data-loss
 ```
 
-The command verifies the checksums, pulls the old images before stopping services,
-recreates that instance's database from the dump, restores its encryption keys and
-environment, then starts the old version and checks health. It holds the same operations
-lock as deployment. A failed restore leaves writers stopped until recovery is resolved.
+The command checks the checksums and pulls the old images before it stops anything. It
+then recreates that instance's database from the dump, restores its encryption keys and
+environment, starts the old version and checks health. It holds the same operations lock
+as a deployment. A failed restore leaves the web and API stopped until someone fixes it.
 It never drops another instance's database or deletes a Docker volume.
-Use the restored instance's `recovery-compose.yaml` for manual Compose commands until
-the next release; deployment automatically preserves that file in its next snapshot.
-Run the browser check again and manually verify private sign-in/calendar access.
+Use the restored instance's `recovery-compose.yaml` for Compose commands by hand until
+the next release, which keeps that file in its next snapshot.
+Run the browser check again, and sign in and open the calendar yourself on a family instance.
 
-Automatic database restoration is intentionally excluded: it could silently erase new
-family edits or compound a partial migration. Recovery always requires the explicit
+Nothing restores a database by itself, because a restore could erase new family edits
+or make a partial migration worse without anyone noticing. Every restore needs the
 `--confirm-data-loss` flag.
 
 ## Nightly off-server backups
@@ -407,30 +406,31 @@ sign their cookies are part of the backup.
 
 ## Post-deployment browser smoke checks
 
-The release runner installs Chromium and reaches every deployed instance through a
-short-lived SSH loopback tunnel. No public domain names or new secrets are required.
-This checks the application behind nginx; it does not check public DNS, certificates
-or the server's external nginx routing.
+The release runner installs Chromium and reaches each deployed instance through a
+short-lived SSH tunnel to its loopback port, so it needs no public domain names or new
+secrets. It checks the app behind nginx. It does not check public DNS, certificates or
+the server's own nginx routing.
 
-- Demo: checks Today content, phone navigation to Calendar, then
-  verifies that an event returned by the real demo API appears in the wall layout.
-  The visitor gets a separate expiring demo copy; existing visitors are untouched.
-- Family: checks health, private mode, denied anonymous family access and the Google
-  sign-in screen in a fresh browser. It never signs in or reads private family content.
-- Runtime errors and core API server errors fail the check. Only successful fictional
-  demo wall screenshots are retained for seven days; no private screenshots, browser
-  traces or response bodies are uploaded.
+- Demo: checks Today's content and the phone's way to Calendar, then checks that an
+  event the real demo API returns appears in the wall layout. The check gets its own
+  expiring demo copy and leaves other visitors' copies alone.
+- Family: checks health, private mode, that a signed-out visitor sees no family data,
+  and the Google sign-in screen in a fresh browser. It never signs in or reads private
+  family content.
+- A runtime error or an API server error fails the check. The release keeps only
+  screenshots of a passing demo wall, for seven days. It uploads no private screenshots,
+  browser traces or response bodies.
 
-A release is successful only after the browser checks pass. To run a check manually
-from a machine with this checkout, install `web/` dependencies and Playwright Chromium,
+A release succeeds only once the browser checks pass. To run a check by hand from a
+machine with this checkout, install the `web/` dependencies and Playwright's Chromium,
 open an SSH tunnel to the instance's loopback port, then run:
 
 ```bash
 SMOKE_URL=http://127.0.0.1:18080 SMOKE_MODE=Demo node deploy/smoke.mjs
 ```
 
-Use `Family` for a private instance. An authenticated private-family smoke check is
-outside this workflow; verify real sign-in and Google Calendar access yourself.
+Use `Family` for a private instance. No check here signs in to a family instance, so
+check real sign-in and Google Calendar access yourself.
 
 ## Check release tooling
 
@@ -439,40 +439,40 @@ python3 -m unittest discover -s deploy -p 'test_*.py' -v
 node --test deploy/test-smoke.mjs
 ```
 
-The operations tests exercise the real Bash scripts against disposable command
-doubles, including failure ordering, integrity checks and restore sequencing.
-The browser harness runs the real smoke script against small HTTP fixtures to verify
-both success and rejection of missing content; the release itself uses the live API.
+The operations tests run the real Bash scripts against stand-in commands that can be
+thrown away. They cover the order of steps when one fails, the checksum checks and the
+order of a restore. The smoke script's tests run it against small HTTP fixtures and
+check that it passes a good page and fails one with content missing; the release itself
+runs it against the live API.
 
 ## Storage limits and backup expiration
 
-The next release installs `wheelhouse-storage.timer` on the VM using the deploy user's
-existing passwordless sudo access. It runs daily (with up to 15 minutes of jitter),
-including after reboot, as that user rather than root. Cleanup also runs after a
-successful release's browser checks. No cron installation is needed. If timer
-installation fails, the release stops before interrupting services.
+Each release installs `wheelhouse-storage.timer` on the VM through the deploy user's
+passwordless `sudo`. It runs daily, up to 15 minutes late at random, and after a reboot,
+as that user rather than root. Cleanup also runs after a release's browser checks pass.
+No cron entry is needed. If the timer cannot be installed, the release stops before it
+stops any service.
 
-Defaults:
+The defaults:
 
-- Backups become eligible for permanent removal **7 days after the UTC creation time
-  in their directory name**, and are removed by the next cleanup. This applies to
-  successful, failed and incomplete release snapshots, even the newest/last snapshot.
-  Recovery beyond that window requires a separately retained/off-server backup.
-- Before pulling images and again before stopping any writer, deployment requires
+- Each backup can be deleted **7 days after the UTC time in its directory name**, and
+  the next cleanup deletes it. That holds for release snapshots that passed, failed or
+  never finished, the newest one included. Recovery from further back needs a backup
+  kept elsewhere, such as the off-server bucket.
+- Before it pulls images, and again before it stops any service, a deployment needs
   **2 GiB free plus twice the current database sizes and 64 MiB per instance**.
-  It refuses deployment if that reserve is unavailable. It never expands the disk or
-  buys storage automatically; image-pull failure also aborts before stopping services.
-- Image cleanup removes only versioned `wheelhouse-api`/`wheelhouse-web` image tags
-  unused by all containers (including stopped containers), current instance versions
-  and every retained backup. It never force-removes images, prunes volumes or touches
-  another application's images.
+  Without that much it refuses to deploy. It never grows the disk or buys storage, and
+  a failed image pull also stops it before any service is stopped.
+- Image cleanup removes only versioned `wheelhouse-api` and `wheelhouse-web` tags that
+  no container uses, stopped ones included, and that no current instance or kept backup
+  names. It never force-removes an image, prunes volumes or touches another app's images.
 
-Cleanup shares deployment/recovery's lock and defers while either is running. Unknown
-backup-directory names and symlinked directories are left untouched. Daily cleanup
-does not create backups and never touches the off-server bucket, whose own lifecycle rule
-expires nightly backups.
+Cleanup takes the same lock as deployment and recovery, and waits while either runs.
+It leaves directories it does not recognize, and symlinked ones, alone. Daily cleanup
+makes no backups and never touches the off-server bucket, whose own lifecycle rule
+deletes nightly backups.
 
-To change the limits, create/edit `~/wheelhouse/storage-policy.json` on the VM:
+To change the limits, create or edit `~/wheelhouse/storage-policy.json` on the VM:
 
 ```json
 {
@@ -481,10 +481,10 @@ To change the limits, create/edit `~/wheelhouse/storage-policy.json` on the VM:
 }
 ```
 
-Both values must be positive integers. A shorter retention window reduces recovery
-history. Changes take effect on the next cleanup/preflight without a new release.
+Both values must be positive whole numbers. A shorter window keeps fewer backups to
+recover from. A change applies from the next cleanup or deploy check, with no new release.
 
-Inspect the timer or run cleanup immediately:
+Check the timer or run cleanup now:
 
 ```bash
 systemctl status wheelhouse-storage.timer
@@ -492,8 +492,8 @@ sudo journalctl -u wheelhouse-storage.service --no-pager -n 30
 python3 ~/wheelhouse/storage.py cleanup
 ```
 
-If the free-space guard blocks a release, run cleanup, inspect `df -h` and
-`docker system df`, then retry. If stopped containers protect obsolete images,
-review and remove those specific obsolete containers yourself; cleanup deliberately
-keeps their images. Backups created within the retention window are not deleted just
-to force a release through.
+If the free-space check blocks a release, run cleanup, look at `df -h` and
+`docker system df`, then try again. If stopped containers still use old images, check
+those containers and remove the ones you no longer need yourself; cleanup keeps their
+images on purpose. Cleanup never deletes a backup inside the retention window to make
+room for a release.

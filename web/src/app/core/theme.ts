@@ -118,7 +118,7 @@ export class ThemeService {
     });
   }
 
-  /** Keeps the family's look for the next start's splash. A browser that keeps nothing just starts in Daylight. */
+  /** Keeps the family's look for the next start's splash. A browser that keeps nothing starts in Daylight. */
   private save(family: Family): void {
     const look: SavedLook = {
       theme: family.theme.toLowerCase(),

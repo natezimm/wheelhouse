@@ -25,7 +25,7 @@ export class ViewPreferences {
     try {
       localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({ ...this.read(), [context]: view }));
     } catch {
-      // Private windows and full or blocked storage: the view just isn't remembered.
+      // Private windows and full or blocked storage: the view isn't remembered.
     }
   }
 

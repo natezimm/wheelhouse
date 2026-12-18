@@ -7,7 +7,7 @@ using Wheelhouse.Api.Diagnostics;
 namespace Wheelhouse.Api.Ai;
 
 /// <summary>
-/// Sits just outside the model, inside the tool loop, so every call to Anthropic, each step of a loop
+/// Sits between the tool loop and the model, so every call to Anthropic, each step of a loop
 /// included, passes the breaker and the day's budget first and is charged its usage after. Any failure
 /// of the model becomes an <see cref="AiUnavailableException"/>, so endpoints answer one way to all of
 /// them. Nothing here logs or tags a prompt, an answer or a family's text (AGENTS.md).

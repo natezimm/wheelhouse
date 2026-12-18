@@ -13,7 +13,7 @@ public sealed record GoogleIdentity(string Subject, string Email, bool EmailVeri
 /// <summary>
 /// Decides whether a Google account may sign in to this family instance, and as which parent.
 /// Only verified addresses on the instance's parent list get in. A parent's first sign-in links
-/// their account to a parent member, creating the family itself if this is the very first.
+/// their account to a parent member, creating the family itself if this is the first.
 /// </summary>
 public sealed class ParentSignIn(
     WheelhouseDbContext db,

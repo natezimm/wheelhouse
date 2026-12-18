@@ -39,7 +39,7 @@ import { SessionStore } from '../core/session';
   `,
 })
 export class DemoNotice {
-  /** Just "Demo", for the desktop rail. */
+  /** Only "Demo", for the desktop rail. */
   readonly short = input(false);
   protected readonly session = inject(SessionStore);
 }

@@ -2,7 +2,7 @@
 
 Lists pins a protected Grocery list first. Both layouts keep text-only quick-add, with expandable optional quantity/unit/category fields. Remaining groceries group by editable category order; checked items collapse below them. Moves work within a category and checked state. Similar entries stay separate.
 
-Manage categories supports adding, renaming, removing and moving up/down, with 1–16 unique names. Other stays last and cannot be renamed or removed. Removing a category moves its items into Other. A list version guards the whole configuration, including concurrent shopping changes.
+Manage categories supports adding, renaming, removing and moving up/down, with 1 to 16 unique names. Other stays last and cannot be renamed or removed. Removing a category moves its items into Other. A list version guards the whole configuration, including concurrent shopping changes.
 
 Clear checked previews a count and exact item names, then sends only their IDs and versions. Reopened or edited reviewed items conflict atomically; newly checked items never enter an old confirmation. Deleted targets are already satisfied. A lost reply checks the reviewed items' absence before retrying the frozen request. Clear batches contain at most 500 items, shown explicitly in the UI.
 

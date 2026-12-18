@@ -10,11 +10,11 @@ One database serves many families: every demo visitor is a family of their own, 
 
 Every table that holds a family's data implements `IFamilyOwned`, and [`WheelhouseDbContext`](../../src/Wheelhouse.Api/Data/WheelhouseDbContext.cs) gives each of them a global query filter on `CurrentFamilyId`. That id comes only from the signed-in principal's `wheelhouse:family` claim, through `ICurrentFamily`.
 
-Outside a request there is no current family, so filtered queries return nothing. Code that legitimately runs across families, such as the demo seeder, cleanup and the sync worker, opts out with `IgnoreQueryFilters()` by name.
+Outside a request there is no current family, so filtered queries return nothing. Code that has to run across families, such as the demo seeder, cleanup and the sync worker, opts out with `IgnoreQueryFilters()` by name.
 
 ## Consequences
 
 - The safe behavior is the default. A query that forgets about families returns nothing instead of everything.
 - Cross-family code is easy to find and review: search for `IgnoreQueryFilters`.
 - Tests check the boundary directly, for example `A_family_sees_only_its_own_rows`, and each test acts in its own fresh demo copy so tests cannot see each other's data.
-- Background work has to set or bypass the family deliberately, which is a little more code in the sync and live-notification services.
+- Background work has to set or bypass the family in code, which adds a few lines to the sync and live-notification services.

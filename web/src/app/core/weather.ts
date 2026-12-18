@@ -47,7 +47,7 @@ export interface Weather {
 /**
  * Today's weather, for the wall's header and the phone's Today screen. There is none until a
  * parent sets where the family lives, and none while the forecast cannot be reached, so the
- * screens simply leave it out. A forecast older than half an hour is read again whenever the screen
+ * screens leave it out. A forecast older than half an hour is read again whenever the screen
  * is shown, comes back online or every few minutes while it stays open.
  */
 @Injectable({ providedIn: 'root' })
@@ -63,7 +63,7 @@ export class WeatherStore {
 
   constructor() {
     // Every screen, not only the wall's check-in: a phone brought back from the background, a tab
-    // shown again, coming back online or simply staying open reads a stale forecast again.
+    // shown again, coming back online or staying open reads a stale forecast again.
     const freshen = () => {
       if (this.document.visibilityState !== 'hidden') this.refreshIfStale();
     };

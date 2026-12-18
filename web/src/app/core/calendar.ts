@@ -316,7 +316,7 @@ export class CalendarStore {
     const state = this.current();
     return state.status === 'ready' ? { ...state, events: this.project(state) } : state;
   });
-  /** The revision actually represented by the last accepted snapshot, never a notification. */
+  /** The revision of the last accepted snapshot, never one a notification named. */
   readonly changeNumber = this.accepted.asReadonly();
   readonly refreshing = this.fetching.asReadonly();
   /** A failed background refresh retains the snapshot, but must still offer a visible retry. */

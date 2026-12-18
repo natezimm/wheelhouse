@@ -44,7 +44,7 @@ public static class AskKinds
 }
 
 /// <summary>
-/// Holds the model's answer to what the tools really showed it. An answer citing an event or a free
+/// Holds the model's answer to what the tools showed it. An answer citing an event or a free
 /// time no tool returned is not trusted at all, nor is "nothing found" when no tool was called. A sentence naming a time, weekday or date that none of
 /// what it cites (or, when nothing was found, none of the days asked about) has is replaced by one
 /// written here from the same data, so a wrong sentence costs wording, never correctness.
@@ -302,7 +302,7 @@ public static class AnswerChecks
 
     /// <summary>
     /// Whether a clock time the sentence names is one of the data's: with am or pm it must be that
-    /// very time, so 10 pm never passes for a 10 am event; without, either half of the day will do.
+    /// exact time, so 10 pm never passes for a 10 am event; without, either half of the day will do.
     /// </summary>
     private static bool Names(HashSet<(int, int)> times, int hour, int minute, Group meridiem)
     {

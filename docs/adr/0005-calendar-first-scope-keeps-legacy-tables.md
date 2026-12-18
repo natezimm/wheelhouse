@@ -4,7 +4,7 @@
 
 ## Context
 
-Wheelhouse once had chores, shared lists, groceries, meals and recipes alongside the calendar. Each half-finished feature spread the wall and phone thin, and the calendar, which the family uses every day, needed a full redesign. Those features also left tables and real records in deployed databases.
+Wheelhouse once had chores, shared lists, groceries, meals and recipes alongside the calendar. Each half-finished feature crowded the wall and phone, and the calendar, which the family uses every day, needed a full redesign. Those features also left tables and real records in deployed databases.
 
 ## Decision
 

@@ -12,7 +12,7 @@ Guidance for coding agents working in this repository. The README covers what Wh
 - **Constraints:** the rules below and anything the request rules out.
 - **done_when:** the command whose result proves the work, such as a named test that fails now and will pass.
 
-**Prove it; don't predict it.**
+**Prove it with a check.**
 
 1. Write a test that fails on the current code, run it, and show the failure. For docs-only work, done_when is the check that covers the files (`python3 scripts/check_agent_rules.py`).
 2. Make the change.

@@ -48,4 +48,4 @@ Run it from the repository root after `npm ci` in `web/`. `LOAD_RUNS` changes th
 2. **Make it smaller if you can.** Load it lazily (`loadComponent`, a dynamic `import()`), drop the dependency, or keep the first screen from waiting for it.
 3. **Otherwise raise the limit on purpose.** When the growth is worth it, raise the limit in the same pull request (`BUDGET` in `web/perf/load-budget.mjs`, the budgets in `web/angular.json`, and this page's tables) and say why in its description. Do not raise a limit to get a flaky run through: re-run it once, and if it fails again it is not flaky.
 
-Lower the limits when the app gets smaller, so the headroom does not quietly grow.
+Lower the limits when the app gets smaller, so the headroom does not grow unnoticed.

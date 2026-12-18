@@ -33,7 +33,7 @@ interface Known {
  * When to leave for events with a place, asked of `GET /api/travel/{id}` one event at a time as a
  * screen shows it, and kept for a quarter of an hour. Nothing is asked while the instance has
  * travel times off (as `/api/session` says), and a failure, or an event that has gone (404),
- * simply shows nothing.
+ * shows nothing.
  */
 @Injectable({ providedIn: 'root' })
 export class TravelStore {

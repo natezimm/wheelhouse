@@ -35,7 +35,7 @@ public static class WeatherEndpoints
 
     /// <summary>
     /// Today's weather where the family lives. No content until a parent sets the place, and 503
-    /// when Open-Meteo cannot be reached, so the screens simply leave the weather out.
+    /// when Open-Meteo cannot be reached, so the screens leave the weather out.
     /// </summary>
     private static async Task<Results<Ok<WeatherResponse>, NoContent, NotFound, StatusCodeHttpResult>> GetWeather(
         WheelhouseDbContext db,

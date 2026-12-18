@@ -42,7 +42,7 @@ if [[ -z "$channel" ]]; then
   echo "Created the email channel. Google may email $email to confirm it."
 fi
 
-# Prints the id of the uptime check with this display name, making it first if there is none.
+# Prints the id of the uptime check with this display name, and makes it first if there is none.
 uptime_check() {
   local name="$1" host="$2"
   shift 2

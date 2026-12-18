@@ -18,7 +18,7 @@ export class DescribePreference {
     try {
       localStorage.setItem(DESCRIBE_STORAGE_KEY, open ? 'open' : 'closed');
     } catch {
-      // Private windows and full or blocked storage: the choice just isn't remembered.
+      // Private windows and full or blocked storage: the choice isn't remembered.
     }
   }
 

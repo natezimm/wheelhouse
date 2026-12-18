@@ -59,7 +59,7 @@ public sealed class AiBudget(WheelhouseDbContext db, TimeProvider time, IOptions
             ? input + AiOptions.OutputWeight * output
             : AiOptions.UnknownUsageUnits;
 
-    /// <summary>Adds one call's usage to today's row, making it when it is the day's first.</summary>
+    /// <summary>Adds one call's usage to today's row, and makes the row for the day's first call.</summary>
     public async Task ChargeAsync(long units, CancellationToken cancellationToken)
     {
         var today = Today();
