@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, TimeoutError, firstValueFrom, retry, tap, throwError, timeout, timer } from 'rxjs';
 
 export interface Session {
@@ -41,6 +41,7 @@ type SessionState =
 @Injectable({ providedIn: 'root' })
 export class SessionStore {
   private readonly http = inject(HttpClient);
+  private readonly document = inject(DOCUMENT);
   private readonly current = signal<SessionState>({ status: 'unknown' });
   private readonly ai = signal<{ describe: boolean; ask: boolean }>({ describe: false, ask: false });
   private readonly travel = signal(false);
@@ -106,15 +107,46 @@ export class SessionStore {
   /**
    * On the demo, checks the visitor in again after their sign-in stopped working: their copy
    * expired with the tab left open, or made room for newer visitors. They get a fresh copy rather
-   * than a screen saying the Wheelhouse is private. Resolves whether they have one; when not, the
-   * demo says it could not start. Elsewhere it does nothing and resolves false.
+   * than a screen saying the Wheelhouse is private. It also tries again for a demo that could not
+   * start. Resolves whether they have a copy; when not, the demo says it could not start.
+   * Elsewhere it does nothing and resolves false.
+   *
+   * It waits until the page is on screen and online first. A copy lasts a day, so a tab left open
+   * for longer finds its sign-in gone on some background tick; a phone that wakes the tab for a
+   * moment and freezes it again kills that check-in, which used to leave "could not start" waiting
+   * for the visitor's return.
    */
   async rejoin(): Promise<boolean> {
-    if (!this.isDemo()) return false;
+    if (!this.canRejoin()) return false;
+    await this.whenReachable();
     const visit = await this.visit();
     // A fresh copy is a parent's, never a paired wall's.
     this.current.set(visit === 'ok' ? { status: 'demo', isDisplay: false } : { status: 'demo-unavailable', reason: visit });
     return visit === 'ok';
+  }
+
+  /** Whether rejoin() can check this visitor in: a demo visitor, or a demo that could not check this visitor in for a reason other than too many visits. */
+  canRejoin(): boolean {
+    const state = this.current();
+    return state.status === 'demo' || (state.status === 'demo-unavailable' && state.reason === 'failed');
+  }
+
+  /** Resolves once the page is on screen and the browser thinks it is online. */
+  private whenReachable(): Promise<void> {
+    const document = this.document;
+    const window = document.defaultView;
+    const reachable = () => document.visibilityState !== 'hidden' && window?.navigator.onLine !== false;
+    if (reachable()) return Promise.resolve();
+    return new Promise((resolve) => {
+      const check = () => {
+        if (!reachable()) return;
+        document.removeEventListener('visibilitychange', check);
+        window?.removeEventListener('online', check);
+        resolve();
+      };
+      document.addEventListener('visibilitychange', check);
+      window?.addEventListener('online', check);
+    });
   }
 
   /** Asks the demo for this visitor's copy, retrying a lost answer or a server error. */

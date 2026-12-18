@@ -1,7 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { SessionStore } from '../core/session';
 
-/** Tells visitors to the public demo that nothing here is real or kept, or that it could not start. */
+/** Tells visitors to the public demo that nothing here is real or kept, or that it could not start and is trying again. */
 @Component({
   selector: 'app-demo-notice',
   template: `
@@ -14,7 +14,7 @@ import { SessionStore } from '../core/session';
     } @else if (session.demoUnavailable() === 'busy') {
       <span>Too many new demo visits from your network. Please try again later.</span>
     } @else if (session.demoUnavailable() === 'failed') {
-      <span>The demo could not start. Please reload to try again.</span>
+      <span>The demo could not start yet. Trying again…</span>
     }
   `,
   styles: `

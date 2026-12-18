@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, Subscription, tap } from 'rxjs';
 import { SessionStore } from './session';
 
@@ -58,6 +58,13 @@ export const MEMBER_COLORS = [
   { name: 'Slate', value: '#5B6470' },
 ] as const;
 
+/**
+ * When a demo visitor could not be checked in again, how long before trying by itself, at first;
+ * each failure doubles it, up to REJOIN_RETRY_MAX_MS.
+ */
+export const REJOIN_RETRY_MS = 5_000;
+export const REJOIN_RETRY_MAX_MS = 60_000;
+
 export type FamilyState =
   | { status: 'loading' }
   | { status: 'ready'; family: Family }
@@ -70,7 +77,12 @@ export type FamilyState =
 export class FamilyStore {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionStore);
+  private readonly document = inject(DOCUMENT);
   private readonly current = signal<FamilyState>({ status: 'loading' });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopRetrying());
+  }
 
   /** Counts accepted changes, so a check-in that started before one cannot undo it. */
   private writes = 0;
@@ -152,21 +164,26 @@ export class FamilyStore {
   /**
    * The sign-in stopped working. On a family instance the family is private now. A demo visitor
    * whose copy expired or made room for others is checked in again and shown their fresh copy,
-   * keeping the old one on screen meanwhile; when that fails the demo says it could not start.
+   * keeping the old one on screen meanwhile. When that fails the demo says it could not start, and
+   * tries again by itself: as soon as the page is back on screen or online, and on a timer that
+   * backs off, so nobody has to reload.
    */
   private signedOut(): void {
-    if (!this.session.isDemo()) {
+    if (!this.session.canRejoin()) {
       this.current.set({ status: 'private' });
       return;
     }
     if (this.rejoining) return;
     this.rejoining = true;
+    clearTimeout(this.retryTimer);
     void this.session.rejoin().then((rejoined) => {
       if (!rejoined) {
         this.rejoining = false;
         this.current.set({ status: 'private' });
+        if (this.session.canRejoin()) this.retryLater();
         return;
       }
+      this.stopRetrying();
       this.http.get<Family>('/api/family').subscribe({
         next: (family) => {
           this.rejoining = false;
@@ -179,6 +196,29 @@ export class FamilyStore {
         },
       });
     });
+  }
+
+  private retryTimer?: ReturnType<typeof setTimeout>;
+  /** How long the next automatic check-in waits; 0 while none has failed. */
+  private retryDelay = 0;
+  /** A page back on screen or back online checks in again at once. */
+  private readonly retryNow = () => {
+    if (this.document.visibilityState !== 'hidden') this.signedOut();
+  };
+
+  private retryLater(): void {
+    this.retryDelay = this.retryDelay ? Math.min(this.retryDelay * 2, REJOIN_RETRY_MAX_MS) : REJOIN_RETRY_MS;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => this.signedOut(), this.retryDelay);
+    this.document.addEventListener('visibilitychange', this.retryNow);
+    this.document.defaultView?.addEventListener('online', this.retryNow);
+  }
+
+  private stopRetrying(): void {
+    this.retryDelay = 0;
+    clearTimeout(this.retryTimer);
+    this.document.removeEventListener('visibilitychange', this.retryNow);
+    this.document.defaultView?.removeEventListener('online', this.retryNow);
   }
 
   // Each change below reaches the server first; the store updates only once it is accepted,
