@@ -129,7 +129,7 @@ import { ScrollFade } from './scroll-fade';
       font-size: var(--text-sm);
     }
 
-    /* The desktop toolbar: just the avatars, each named for screen readers and on hover. */
+    /* The desktop toolbar: only the avatars, each named for screen readers and on hover. */
     :host(.avatars) {
       flex-wrap: nowrap;
       gap: var(--space-1);
@@ -158,7 +158,7 @@ import { ScrollFade } from './scroll-fade';
 export class CalendarFilter {
   /** Initials only, for a narrow toolbar. */
   readonly avatars = input(false);
-  /** A first tap shows just that person, rather than hiding them. */
+  /** A first tap shows only that person, rather than hiding them. */
   readonly solo = input(false);
   protected readonly calendar = inject(CalendarStore);
   private readonly family = inject(FamilyStore);

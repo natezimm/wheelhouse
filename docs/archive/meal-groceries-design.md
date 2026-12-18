@@ -8,12 +8,12 @@ is written by previewing.
 Each ingredient shows its source date, slot, meal and serving count, editable
 numeric or text quantity, optional compatible unchecked grocery target, and prior
 purchase count. Previously added lines start unselected. Selecting one again
-requires “Buy this ingredient again”. Counts survive checks, clears and manual
+requires "Buy this ingredient again". Counts survive checks, clears and manual
 edits. A changed saved recipe or serving count is a new source snapshot; notes
 alone are not. Preview explains that existing purchases remain unchanged.
 
-New rows stay separate by default. An explicit “Combine matching selected
-ingredients” option combines numeric lines only when names and units match after
+New rows stay separate by default. An explicit "Combine matching selected
+ingredients" option combines numeric lines only when names and units match after
 trimming/collapsing whitespace and ignoring case. Optional existing-item merges
 use the same rule, strict invariant decimal quantities and reviewed item versions.
 No unit conversion, synonyms, fuzzy matching or automatic manual-item merging.
@@ -37,10 +37,10 @@ expandable original meal/ingredient provenance. Phone gets the same provenance.
 Controls are at least 44px phone and 56px wall. Existing tokens and shared forms
 are used. No grocery-generation controls are added to the wall.
 
-GET /api/meals/groceries?from=&to= reads 1–7 local days, the protected Grocery,
+GET /api/meals/groceries?from=&to= reads 1 to 7 local days, the protected Grocery,
 both revisions and source counts in one repeatable-read transaction.
 POST /api/meals/groceries takes an immutable batch ID, reviewed list ID and
-1–500 ingredient choices. Each choice has date/slot, meal version, snapshot
+1 to 500 ingredient choices. Each choice has date/slot, meal version, snapshot
 fingerprint, ingredient ID, quantity, prior count, explicit additional-purchase
 permission and optional merge item/version. Validate all sources and targets in
 the current family before committing. Advisory locks are always lists(51) then

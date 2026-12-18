@@ -28,7 +28,7 @@ A review of those paths found three real faults. A quota 403 was read as "the ca
 
 **The worker backs off per family.** A family whose pass failed is skipped for one interval, then twice that for each failure in a row, up to 30 minutes, and never sooner than a `Retry-After` Google sent; quota refusals start one step further on. A pass that works resets it. A parent connecting or choosing calendars syncs that family at once whatever its wait. Each family gets its own `DbContext`, so nothing one family's failure left tracked can be saved with the next.
 
-**Health tells a parent-sized problem from a passing one.** The `calendar` check is Degraded while a connection needs reconnecting, while any calendar has gone `StaleAfter` (ten minutes or five passes) without a sync, counting a calendar that never synced from when the account was connected, or while the last pass failed or a family is waiting out a backoff. It never fails `/health`, so a Google outage never fails a deploy.
+**Health separates a problem a parent must fix from one that passes by itself.** The `calendar` check is Degraded while a connection needs reconnecting, while any calendar has gone `StaleAfter` (ten minutes or five passes) without a sync, counting a calendar that never synced from when the account was connected, or while the last pass failed or a family is waiting out a backoff. It never fails `/health`, so a Google outage never fails a deploy.
 
 **Poll gaps need no special case.** After days without a pass, the first one finds either a sync token that still works or a 410, and either way, because `ListedAt` is more than a day old, reads each calendar in full for a window around today. Until then screens show the old cache and "Synced through …", and health shows the calendars as stale.
 
@@ -44,7 +44,7 @@ A review of those paths found three real faults. A quota 403 was read as "the ca
 
 ## Consequences
 
-- An outage or a quota storm leaves every screen showing the last good cache, saying how far it is synced, and offering "Check save" for a save Google did not answer; nothing in the cache is lost or half-written.
+- An outage or a run of quota refusals leaves every screen showing the last good cache, saying how far it is synced, and offering "Check save" for a save Google did not answer; nothing in the cache is lost or half-written.
 - A quota refusal never changes a calendar's settings. Only Google saying the account has no access does, and that is the one case a parent has to fix.
 - Recovery is the normal path: the next working pass catches up, so there is no repair job and nothing to replay.
 - Events edited in Google can take up to two minutes to show, longer while a family is backing off. Edits made from the wall and phones show at once through their own saves.

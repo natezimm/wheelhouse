@@ -21,5 +21,5 @@ Each copy holds at most `MaxDemoEvents` events, counting every occurrence of a s
 - Visitors can change anything, and only they see it.
 - Real families are safe from cleanup by construction: they have no `ExpiresAt`.
 - The demo exercises the same endpoints, family scoping and live notifications as a real family, and the CI `stack` job and every release browser-check it.
-- Demo writes skip Google, so the Google path is covered by the fake in the tests and by the on-demand live Google check instead.
+- Demo writes skip Google, so the Google path is covered by the fake in the tests and by the live Google check, run by hand, instead.
 - Storage is bounded, though not small: at most `MaxDemoCopies` copies of at most `MaxDemoEvents` events each. Rate limits bound how often a visitor writes and how many copies one address makes; these limits bound how much each write and each copy can hold. Each container's log is capped too (`deploy/compose.yaml`).

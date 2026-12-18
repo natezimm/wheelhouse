@@ -195,7 +195,7 @@ jobs:
             APK_REFRESH=${{ steps.day.outputs.date }}
             OS_REFRESH=${{ steps.day.outputs.date }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
-          # An SPDX SBOM and SLSA provenance travel with the image in the registry.
+          # An SPDX SBOM and SLSA provenance are stored with the image in the registry.
           sbom: true
           provenance: mode=max
       # gh attestation verify oci://ghcr.io/natezimm/wheelhouse-api:<version> --owner natezimm

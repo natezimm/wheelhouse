@@ -266,7 +266,7 @@ export function moveDays(draft: EventDraft, days: number): EventDraft {
 
 /**
  * A timed event moved to start at <code>time</code> ('HH:mm') on <code>day</code>, keeping how long
- * it really lasts: an event that spans a clock change keeps its elapsed length, not its clock times.
+ * it lasts: an event that spans a clock change keeps its elapsed length, not its clock times.
  */
 export function movedTo(event: CalendarEvent, day: Day, time: string, timeZone: string): EventDraft {
   const end = new Date(Date.parse(instantAt(day, time, timeZone)) + Date.parse(event.endsAt!) - Date.parse(event.startsAt!));

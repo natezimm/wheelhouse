@@ -28,7 +28,7 @@ public static class FamilyEndpoints
     }
 
     // In every handler the query filter has already limited the rows to the caller's own family,
-    // so another family's member id is simply not found.
+    // so another family's member id is not found.
 
     private static async Task<Results<Ok<FamilyResponse>, NotFound>> GetFamily(
         WheelhouseDbContext db,

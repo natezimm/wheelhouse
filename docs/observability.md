@@ -38,7 +38,7 @@ says. Metrics and logs are not sampled.
 
 Grafana Cloud's free tier holds 10,000 metric series and 50 GB each of logs and traces a month, for 14 days.
 
-1. In Grafana Cloud, **Connections → Add new connection → OpenTelemetry (OTLP)**: create a token, and note the
+1. In Grafana Cloud, **Connections > Add new connection > OpenTelemetry (OTLP)**: create a token, and note the
    endpoint and the `Authorization=Basic …` header it shows.
 2. Add both to the instance's `.env` on the server (the demo's is enough to show it):
 
@@ -49,7 +49,7 @@ Grafana Cloud's free tier holds 10,000 metric series and 50 GB each of logs and 
 
 3. Apply it with the instance's Compose command (`wh up -d api`, as the [runbook](runbook.md#first-look) defines `wh`).
    The instance's mode and release become `deployment.environment.name` and `service.version`.
-4. Import [dashboards/wheelhouse.json](dashboards/wheelhouse.json) under **Dashboards → New → Import**.
+4. Import [dashboards/wheelhouse.json](dashboards/wheelhouse.json) under **Dashboards > New > Import**.
 
 Removing the two lines and applying again turns it off.
 

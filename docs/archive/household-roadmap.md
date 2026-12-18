@@ -4,7 +4,7 @@
 
 Created October 18, 2026. Roadmap agreed through PR #25. Status: 4.1 merged in [PR #26](https://github.com/natezimm/wheelhouse/pull/26); 4.2 merged in [PR #27](https://github.com/natezimm/wheelhouse/pull/27); 4.3 merged in [PR #29](https://github.com/natezimm/wheelhouse/pull/29); 5.1 merged in [PR #30](https://github.com/natezimm/wheelhouse/pull/30); 5.2 merged in [PR #31](https://github.com/natezimm/wheelhouse/pull/31); 6.1 merged in [PR #32](https://github.com/natezimm/wheelhouse/pull/32).
 
-The 4.1–4.3 layout, states and API contracts are documented in [chores-design.md](chores-design.md). The 5.1 design is in [lists-design.md](lists-design.md), 5.2 in [grocery-design.md](grocery-design.md), and 6.1 in [meals-design.md](meals-design.md). An open PR does not mark an increment shipped.
+The 4.1 to 4.3 layout, states and API contracts are documented in [chores-design.md](chores-design.md). The 5.1 design is in [lists-design.md](lists-design.md), 5.2 in [grocery-design.md](grocery-design.md), and 6.1 in [meals-design.md](meals-design.md). An open PR does not mark an increment shipped.
 
 This is a new plan requested after calendar live updates shipped in PR #24. The milestone numbers below are proposed continuations, not a recovered historical roadmap. Calendar Milestone 3 part 2 is complete. Nothing in this document is implemented merely because it is described here.
 
@@ -47,7 +47,7 @@ Each row is a target increment, not a promise that it fits one PR. If split, rec
 
 ## Milestone 4: Chores
 
-### 4.1 One-time chores — merged in PR #26
+### 4.1 One-time chores, merged in PR #26
 
 Parents create, edit and archive a chore with a title, optional notes, an optional assigned member and a due date. An unassigned chore belongs to the household. The initial model is `Chore` plus versioned completion state; recurrence is introduced separately in 4.2.
 
@@ -73,7 +73,7 @@ Missed recurring occurrences appear as missed history; the active view shows the
 
 Done when family-zone midnight and DST tests prove stable dates, repeated reads never duplicate occurrences, and completing or reopening a past date leaves other dates unchanged. Phone editing explains when schedule changes take effect.
 
-### 4.3 Daily overview and history — merged in PR #29
+### 4.3 Daily overview and history, merged in PR #29
 
 Add a compact chores section to phone Today, showing due/completed counts and outstanding work. Add member/status filters and a bounded history view with completion dates. Wall Chores shows progress per member without rewards or leaderboards. Preserve chosen date and filters through recovery.
 
@@ -81,7 +81,7 @@ Done when the full daily loop works on both layouts: see due work, complete it, 
 
 ## Milestone 5: Lists
 
-### 5.1 Shared checklists — merged in PR #30
+### 5.1 Shared checklists, merged in PR #30
 
 Add `HouseholdList` and `ListItem`: name, item text, optional notes, checked state, explicit sort order and versions. Support named lists such as Errands, Packing and Household to-dos. Lists are shared across the family; personal/private lists and assignment are deferred.
 
@@ -89,7 +89,7 @@ Phone: choose a list, quick-add an item, edit, check/reopen, reorder and archive
 
 Done when two devices can add different items concurrently without losing either, stale edits are handled, checking is idempotent, ordering remains deterministic, and reconnecting restores the accepted list without clearing a draft. Include isolation and demo-copy cleanup tests.
 
-### 5.2 Grocery workflow — merged in PR #31
+### 5.2 Grocery workflow, merged in PR #31
 
 Seed one protected Grocery list per family and enforce its uniqueness; it cannot be archived. Add optional quantity and unit text and a small configurable category set, initially Produce, Dairy, Meat & fish, Pantry, Frozen and Other. Manual entry remains fast: item text alone is valid.
 
@@ -99,7 +99,7 @@ Done when list ordering, category editing and clearing are safe under concurrent
 
 ## Milestone 6: Meals
 
-### 6.1 Weekly meal plan — merged in PR #32
+### 6.1 Weekly meal plan, merged in PR #32
 
 Add a week view with breakfast, lunch and dinner slots for each family-local date. Each slot may hold one free-text meal with optional notes. Empty slots are normal; defaults can emphasize dinner without hiding other slots. Snacks are a later extension.
 
@@ -107,15 +107,15 @@ Phone: navigate weeks, edit/clear slots and copy a previous week after reviewing
 
 Done when both layouts agree on dates across time zones, concurrent edits to the same slot cannot overwrite silently, clearing is explicit, and copying a week preserves the original while handling occupied destination slots deliberately.
 
-### 6.2 Saved recipes — merged in [PR #34](https://github.com/natezimm/wheelhouse/pull/34)
+### 6.2 Saved recipes, merged in [PR #34](https://github.com/natezimm/wheelhouse/pull/34)
 
-Add a household recipe library with title, default servings, ingredient lines, preparation steps, optional source URL and notes. Ingredients have a name, optional decimal quantity and optional unit; free-text quantities such as “to taste” are supported without pretending they can be scaled numerically. No scraper or external recipe API is required.
+Add a household recipe library with title, default servings, ingredient lines, preparation steps, optional source URL and notes. Ingredients have a name, optional decimal quantity and optional unit; free-text quantities such as "to taste" are supported without pretending they can be scaled numerically. No scraper or external recipe API is required.
 
 Parents create/edit/archive recipes on the phone. Everyone in the family may read them, choose them for a meal slot and set that slot's serving count. Wall offers recipe selection and a readable detail view. Existing planned slots keep their saved title and ingredient snapshot when a recipe changes or is archived; replacing/refreshed recipe content is explicit.
 
 Done when recipes can be reused and scaled without changing the original, free-text ingredients survive intact, archived recipes remain understandable on past plans, and all recipe references are scoped to the family.
 
-### 6.3 Generate groceries from meals — in implementation in [PR #35](https://github.com/natezimm/wheelhouse/pull/35)
+### 6.3 Generate groceries from meals, in implementation in [PR #35](https://github.com/natezimm/wheelhouse/pull/35)
 
 From the phone, select days/meals and preview their ingredient snapshots at each slot's servings. Let the user deselect pantry items, edit quantities and choose whether to combine an ingredient with an existing unchecked grocery item. Free-text meals explain that ingredients must be entered manually. Wall continues to show the resulting shared grocery list.
 

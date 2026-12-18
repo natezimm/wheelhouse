@@ -1,6 +1,6 @@
 import { MEMBER_COLORS } from './family';
 
-/** The design tokens, read from styles.css so this checks what the screens actually use. The tests run in Node. */
+/** The design tokens, read from styles.css so this checks what the screens use. The tests run in Node. */
 const fs = 'node:fs';
 const { readFileSync } = await import(fs);
 const css: string = readFileSync(`${(globalThis as any).process.cwd()}/src/styles.css`, 'utf8');

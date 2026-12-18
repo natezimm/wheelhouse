@@ -1,4 +1,4 @@
-# Chores (4.1–4.3)
+# Chores (4.1 to 4.3)
 
 Implementation design for the chores increments of [the household roadmap](household-roadmap.md). One-time chores shipped in PR #26; repeating chores extend the same screens and recovery contract.
 
@@ -43,7 +43,7 @@ Dates are household-local calendar dates, not browser-zone instants. A completed
 
 ## Repeating chores (4.2)
 
-The parent editor adds Repeat (Does not repeat / Every day / Selected weekdays and weeks), a schedule start, every-N-weeks interval (1–52), weekday checkboxes and an optional inclusive end date. A new schedule uses its chosen start. Existing repeating definitions change from tomorrow in the family's zone; the editor explains that today and earlier dates retain their saved schedule. One-time chores remain one-time after creation; a parent creates a separate definition to switch kinds.
+The parent editor adds Repeat (Does not repeat / Every day / Selected weekdays and weeks), a schedule start, every-N-weeks interval (1 to 52), weekday checkboxes and an optional inclusive end date. A new schedule uses its chosen start. Existing repeating definitions change from tomorrow in the family's zone; the editor explains that today and earlier dates retain their saved schedule. One-time chores remain one-time after creation; a parent creates a separate definition to switch kinds.
 
 Both layouts show a readable repeat rule, future-change/stop dates and a Missed label on incomplete past occurrences. Only the chosen date's repeats appear; missed daily chores never accumulate in today's overdue section. Date navigation can complete/reopen a past occurrence independently. Future repeating occurrences are readable but cannot be completed early, so future schedule edits cannot invalidate completed future work. One-time chores retain their existing behavior.
 
@@ -67,7 +67,7 @@ Phone Today adds a compact chores card: completed/total counts, the outstanding 
 
 Both chores layouts add Day/History controls and member/status selects. Day keeps overdue one-time work separate from current work. Member cards on the wall show completed/total progress including overdue work, calculated before the status filter. A Completed filter opens the completed rows directly; filtered empty states offer a clear reset. Recovery preserves the date, range, filters and editor draft. A family change resets them; a removed selected assignee falls back to Household.
 
-History defaults to the last seven due dates ending on the selected day (capped at today). Parents and displays can choose any past range of 1–31 days. Results group occurrences by due date, latest first, with explicit family-zone completion dates/times, missed repeat labels and archived one-time entries. Open day returns to that date; Today returns to the live daily view. Archived one-time rows are readable but cannot be reopened; old recurring occurrences remain independently reopenable after the series stops. History shows current saved occurrence state, not an audit trail of every complete/reopen action.
+History defaults to the last seven due dates ending on the selected day (capped at today). Parents and displays can choose any past range of 1 to 31 days. Results group occurrences by due date, latest first, with explicit family-zone completion dates/times, missed repeat labels and archived one-time entries. Open day returns to that date; Today returns to the live daily view. Archived one-time rows are readable but cannot be reopened; old recurring occurrences remain independently reopenable after the series stops. History shows current saved occurrence state, not an audit trail of every complete/reopen action.
 
 `GET /api/chores/history?from=&to=` returns the existing snapshot shape with an exclusive end date, one repeatable-read transaction, and the existing durable revision. It includes one-time rows due in range even when archived, plus scheduled recurring occurrences before their stop date. It loads only range completions and never materializes occurrences or writes on GET. Ranges longer than 31 days, empty/reversed ranges and future dates are rejected. No schema change or additional hub is needed.
 

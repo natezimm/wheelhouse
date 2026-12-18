@@ -8,7 +8,7 @@ Wheelhouse runs every instance, the public demo and a family's private one, on o
 
 Google Calendar holds the events ([ADR 0001](0001-google-calendar-is-the-source-of-truth.md)), so what is at risk is what only Wheelhouse knows: the family and its members, their colors and pictures, the theme, which calendars show, the parents' linked accounts, paired walls, reminder subscriptions, and the shared Google account's refresh token. All of it changes rarely, and losing a day of it costs minutes of setting things again. Losing all of it, or the Data Protection keys that decrypt the token and sign every device's cookie, costs re-pairing every wall and re-connecting the calendar.
 
-The server is also the most exposed part. Whatever backs it up must survive the server being compromised, not just failing.
+The server is also the most exposed part. Whatever backs it up must survive a compromised server as well as a failed one.
 
 The options weighed:
 
@@ -34,5 +34,5 @@ Every night `nightly-backup.sh` (a systemd timer installed by each release) take
 - RTO for a lost server is hours, mostly manual setup of a new VM, DNS and HTTPS; the family meanwhile has every event in Google Calendar. Automating the server's setup would shorten it and is not worth it for one server.
 - The bucket holds credentials: each archive has the `.env` (database password, Google client secret, parent list) and the keys that decrypt the refresh token. It stays private with uniform access and public access prevention, and is encrypted at rest by Google but not by a key of ours. Encrypting archives with a key kept off the server would protect them from someone who can read the bucket, at the cost of one more secret to lose; not done yet.
 - The bucket lives in the same Google Cloud project and account as the server. It survives the VM, its disk and a compromised server, but not losing the project or the Google account. A copy elsewhere would cover that.
-- A backup that silently stops would go unnoticed until needed, so each release warns after two days without one. There is no alert between releases.
+- A backup job that stops without an error would go unnoticed until needed, so each release warns after two days without one. There is no alert between releases.
 - Restoring needs the backup's release images, which are private on GitHub's registry; the server keeps those that retained snapshots name, and otherwise a `read:packages` token signs it in for the restore.

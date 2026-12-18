@@ -39,7 +39,7 @@ RemoveRecipe explicitly converts to free text. Clear removes the snapshot.
 The current recipe must be active and family-owned when selecting/refreshing.
 No foreign key ties saved history to the mutable recipe.
 
-Servings are whole numbers 1–100. Numeric quantities are nonnegative decimals,
+Servings are whole numbers 1 to 100. Numeric quantities are nonnegative decimals,
 up to 1,000,000 with at most four decimal places. Text quantities stay unchanged;
 no units are converted. Ingredient IDs are unique within a recipe and preserved
 in snapshots for the next increment. Display scaling rounds to four decimal
