@@ -37,13 +37,17 @@ const swim = (title) => ({
 
 /** A demo at 3:22 PM on Monday October 12 in New York whose visitor's copy is gone once `expired` is set. */
 async function stub(page) {
-  const state = { expired: false, visits: 0, copy: 'old' };
+  const state = { expired: false, visits: 0, copy: 'old', offline: false };
   await page.addInitScript(() => localStorage.setItem('wheelhouse.welcome.v1', 'seen'));
   await page.clock.install({ time: new Date('2026-10-12T19:22:00Z') });
   await page.route('**/api/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/demo/visit') {
       state.visits++;
+      if (state.offline) {
+        await route.abort('internetdisconnected');
+        return;
+      }
       if (state.expired) {
         state.expired = false;
         state.copy = 'fresh';
@@ -99,3 +103,24 @@ for (const path of ['/', '/wall']) {
     await page.screenshot({ path: testInfo.outputPath('rejoined.png') });
   });
 }
+
+// A phone wakes a tab left open for days, its copy long gone, before its connection is back: the
+// check-in fails. That used to leave "The demo could not start. Please reload to try again." for
+// good; now the demo tries again by itself once the connection returns.
+test('a demo that could not check its visitor in again recovers once the connection is back', async ({ page }, testInfo) => {
+  const state = await stub(page);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /Old swim/ }).first()).toBeVisible();
+
+  state.expired = true;
+  state.offline = true;
+  for (let second = 0; second < 40 && state.visits < 4; second++) await page.clock.runFor(1000);
+  await expect(page.getByText('The demo could not start yet. Trying again…')).toBeVisible();
+
+  state.offline = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+
+  await expect(page.getByRole('button', { name: /Fresh swim/ }).first()).toBeVisible();
+  await expect(page.getByText(/could not start/)).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('recovered.png') });
+});

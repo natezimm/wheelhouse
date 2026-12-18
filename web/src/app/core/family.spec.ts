@@ -2,7 +2,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { marlowes } from '../testing/marlowes';
-import { FamilyStore, refusalMessage } from './family';
+import { FamilyStore, REJOIN_RETRY_MS, refusalMessage } from './family';
 import { SessionStore } from './session';
 
 describe('FamilyStore', () => {
@@ -128,6 +128,88 @@ describe('FamilyStore', () => {
       expect(store.state()).toEqual({ status: 'private' });
       expect(TestBed.inject(SessionStore).demoUnavailable()).toBe('failed');
     });
+
+    describe('when the tab is in the background', () => {
+      const showPage = (state: 'hidden' | 'visible') => {
+        Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+      afterEach(() => showPage('visible'));
+
+      // A phone wakes a background tab now and then and freezes it again mid-request; a check-in
+      // spent then fails, and the visitor came back days later to "could not start".
+      it('waits until the page is on screen before checking in again', async () => {
+        showPage('hidden');
+        store.refresh();
+        http.expectOne('/api/family').flush(null, { status: 401, statusText: 'Unauthorized' });
+        await tick();
+        http.expectNone('/api/demo/visit');
+
+        showPage('visible');
+        await tick();
+        http.expectOne({ method: 'POST', url: '/api/demo/visit' }).flush(null);
+        await tick();
+        http.expectOne('/api/family').flush(fresh);
+        expect(store.family()?.id).toBe('fresh-copy');
+      });
+    });
+
+    it('tries again by itself when the page comes back after checking in again failed', async () => {
+      store.refresh();
+      http.expectOne('/api/family').flush(null, { status: 401, statusText: 'Unauthorized' });
+      await tick();
+      http.expectOne({ method: 'POST', url: '/api/demo/visit' }).flush(null, { status: 403, statusText: 'Forbidden' });
+      await tick();
+      expect(TestBed.inject(SessionStore).demoUnavailable()).toBe('failed');
+
+      window.dispatchEvent(new Event('online'));
+      await tick();
+      http.expectOne({ method: 'POST', url: '/api/demo/visit' }).flush(null);
+      await tick();
+      http.expectOne('/api/family').flush(fresh);
+
+      expect(store.state()).toEqual({ status: 'ready', family: fresh });
+      expect(TestBed.inject(SessionStore).demoUnavailable()).toBeNull();
+    });
+
+    it('keeps trying on a timer while the page stays open', async () => {
+      store.refresh();
+      http.expectOne('/api/family').flush(null, { status: 401, statusText: 'Unauthorized' });
+      await tick();
+      vi.useFakeTimers();
+      try {
+        http.expectOne({ method: 'POST', url: '/api/demo/visit' }).flush(null, { status: 403, statusText: 'Forbidden' });
+        await vi.advanceTimersByTimeAsync(0);
+        http.expectNone('/api/demo/visit');
+
+        await vi.advanceTimersByTimeAsync(REJOIN_RETRY_MS);
+        http.expectOne({ method: 'POST', url: '/api/demo/visit' }).flush(null);
+        await vi.advanceTimersByTimeAsync(0);
+        http.expectOne('/api/family').flush(fresh);
+        expect(store.family()?.id).toBe('fresh-copy');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  it('checks a demo visitor in again when the demo could not start at first', async () => {
+    const tick = () => new Promise((resolve) => setTimeout(resolve));
+    const starting = TestBed.inject(SessionStore).start();
+    http.expectOne('/api/session').flush({ mode: 'Demo', signedIn: false });
+    await tick();
+    http.expectOne({ method: 'POST', url: '/api/demo/visit' }).flush(null, { status: 403, statusText: 'Forbidden' });
+    await starting;
+
+    store.prefetch();
+    http.expectOne('/api/family').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await tick();
+    http.expectOne({ method: 'POST', url: '/api/demo/visit' }).flush(null);
+    await tick();
+    http.expectOne('/api/family').flush(marlowes);
+
+    expect(store.state()).toEqual({ status: 'ready', family: marlowes });
+    expect(TestBed.inject(SessionStore).isDemo()).toBe(true);
   });
 
   describe('once loaded', () => {

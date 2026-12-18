@@ -153,9 +153,12 @@ describe('routes', () => {
       const { page, settle } = await open('/wall');
       http.expectOne('/api/family').flush(null, { status: 401, statusText: 'Unauthorized' });
       await settle();
+      // It tries once more by itself before saying so.
+      http.expectOne({ method: 'POST', url: '/api/demo/visit' }).flush(null, { status: 403, statusText: 'Forbidden' });
+      await settle();
 
       expect(page.querySelector('app-demo-notice')?.textContent?.trim()).toBe(
-        'The demo could not start. Please reload to try again.',
+        'The demo could not start yet. Trying again…',
       );
       expect(page.querySelector('app-pairing-screen')).toBeNull();
     });
