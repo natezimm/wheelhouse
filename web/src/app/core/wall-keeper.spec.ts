@@ -35,6 +35,7 @@ describe('wall keeper', () => {
         { provide: CalendarHealth, useValue: { stale } },
         { provide: FamilyStore, useValue: { family: signal({ timeZone: 'America/New_York' }) } },
         { provide: WALL_RELOAD, useValue: reload },
+        WallKeeper,
       ],
     });
     keeper = TestBed.inject(WallKeeper);
@@ -56,6 +57,7 @@ describe('wall keeper', () => {
         { provide: CalendarHealth, useValue: { stale } },
         { provide: FamilyStore, useValue: { family: signal({ timeZone: 'America/New_York' }) } },
         { provide: WALL_RELOAD, useValue: reload },
+        WallKeeper,
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -67,6 +69,12 @@ describe('wall keeper', () => {
     keeper.check();
     answer('0.15.0');
     expect(reload).toHaveBeenCalledWith('release');
+  });
+
+  it('lives with the wall, not the app, so leaving the wall stops it and it never reloads another screen', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    expect(() => TestBed.inject(WallKeeper)).toThrow();
   });
 
   it('keeps the page while the server runs the release it came from', () => {

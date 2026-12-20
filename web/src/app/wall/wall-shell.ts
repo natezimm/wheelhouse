@@ -43,6 +43,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
  * family shows a pairing code instead.
  */
 @Component({
+  providers: [WallKeeper],
   selector: 'app-wall-shell',
   imports: [Icon, 
     CalendarConnection,

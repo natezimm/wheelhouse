@@ -41,9 +41,10 @@ export const WALL_RELOAD = new InjectionToken<(reason: ReloadReason) => void>('W
  * when the calendar has stopped updating though the server answers, and once a day at 3 am. It
  * reloads only right after the server answered, so a reload never trades a stale calendar for the
  * browser's own error page, and only while the wall is quiet (nobody mid-edit), never twice
- * within a quarter of an hour.
+ * within a quarter of an hour. Provided by the wall itself, so it stops when the wall is left,
+ * and never reloads another screen, such as a phone's open editor.
  */
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class WallKeeper {
   private readonly http = inject(HttpClient);
   private readonly health = inject(CalendarHealth);
