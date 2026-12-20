@@ -166,6 +166,13 @@ public sealed class ReminderTests(ApiFactory factory)
     }
 
     [Fact]
+    public void The_longest_drive_is_asked_about_before_its_warning_is_due()
+    {
+        // Leaving is rounded down by up to five minutes, and the warning comes before that.
+        Assert.True(ReminderSender.LeaveLooksAhead >= Travel.TravelTimes.LongestDrive + ReminderSender.LeaveWarning + TimeSpan.FromMinutes(5));
+    }
+
+    [Fact]
     public void A_reminder_for_a_drive_says_when_to_leave_or_to_leave_now()
     {
         var now = new DateTimeOffset(2026, 11, 4, 20, 0, 0, TimeSpan.Zero);

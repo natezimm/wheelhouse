@@ -29,15 +29,23 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
     public static readonly TimeSpan LeaveWarning = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Events with a place starting this soon are asked about for when to leave. Each ask is kept half
-    /// an hour and shared with the screens, so an event costs a few of the day's routes at most.
+    /// Events with a place starting this soon are asked about for when to leave: the longest drive
+    /// <see cref="TravelTimes"/> reports, plus the warning and the five minutes leaving is rounded down by.
+    /// Each ask is kept half an hour and shared with the screens, so an event costs a few of the day's routes.
     /// </summary>
-    public static readonly TimeSpan LeaveLooksAhead = TimeSpan.FromHours(3);
+    public static readonly TimeSpan LeaveLooksAhead = TravelTimes.LongestDrive + LeaveWarning + TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// How long a pass may spend asking for drives. After it, events not yet known come at their usual
+    /// time, so slow routes never hold up reminders and briefs already due; the next pass asks again.
+    /// </summary>
+    public static readonly TimeSpan DriveBudget = TimeSpan.FromSeconds(10);
 
     /// <summary>Sends what is due now, across every family. Returns how many reminders went out.</summary>
     public async Task<int> SendDueAsync(CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
+        var asking = time.GetTimestamp();
         // No request, so no current family: every query names what it reads across families.
         var subscriptions = await db.ReminderSubscriptions.IgnoreQueryFilters().AsNoTracking().ToListAsync(cancellationToken);
         var due = new List<(ReminderSubscription To, SentReminder? Sent, ReminderMessage Message)>();
@@ -115,6 +123,12 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
 
                 if (!drivesFor.TryGetValue(id, out var known))
                 {
+                    if (time.GetElapsedTime(asking) > DriveBudget)
+                    {
+                        // Not cached for this pass, so the next pass asks again in its own budget.
+                        return null;
+                    }
+
                     try
                     {
                         known = await travel.GetAsync(found.Latitude, found.Longitude, startsAt, location, cancellationToken);
