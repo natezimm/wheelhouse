@@ -33,7 +33,7 @@ public sealed class ReminderTests(ApiFactory factory)
         var clara = family.Members.Single(m => m.DisplayName == "Clara").Id;
 
         (await visitor.PutAsJsonAsync("/api/reminders", browser.Subscribe(15, [clara]), ApiFactory.Json)).EnsureSuccessStatusCode();
-        var startsAt = await AddEventAsync(family.Id, "Clara", "Reminder dentist", TimeSpan.FromMinutes(10), location: "Main St");
+        var startsAt = await AddEventAsync(family.Id, "Clara", "Reminder dentist", TimeSpan.FromMinutes(10), location: "Zoom");
         await AddEventAsync(family.Id, "Clara", "Reminder later", TimeSpan.FromMinutes(40));
 
         await SendDueAsync(host);
@@ -43,7 +43,7 @@ public sealed class ReminderTests(ApiFactory factory)
         var message = browser.Read(request.Body);
         Assert.Equal("Reminder dentist", message.GetProperty("title").GetString());
         var zone = TimeZoneInfo.FindSystemTimeZoneById(family.TimeZone);
-        Assert.Equal($"In 10 min · {ReminderSender.ClockText(TimeZoneInfo.ConvertTime(startsAt, zone))} · Main St", message.GetProperty("body").GetString());
+        Assert.Equal($"In 10 min · {ReminderSender.ClockText(TimeZoneInfo.ConvertTime(startsAt, zone))} · Zoom", message.GetProperty("body").GetString());
         Assert.StartsWith("/?day=", message.GetProperty("url").GetString());
         Assert.Equal("aes128gcm", request.ContentEncoding);
         Assert.Equal("1800", request.Ttl);
@@ -130,6 +130,53 @@ public sealed class ReminderTests(ApiFactory factory)
         Assert.Equal(["Reminder a day early", "Reminder an hour early", "Reminder plain"], sent.Keys.Order(StringComparer.Ordinal));
         Assert.StartsWith("In 1 day · ", sent["Reminder a day early"]);
         Assert.StartsWith("In 50 min · ", sent["Reminder an hour early"]);
+    }
+
+    [Fact]
+    public async Task An_event_with_a_place_is_reminded_in_time_to_leave_and_says_when()
+    {
+        var push = new FakePushService();
+        await using var host = HostWith(push);
+        using var visitor = await VisitorAsync(host);
+        var browser = new FakeBrowser();
+        var family = await FamilyOf(visitor);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(family.TimeZone);
+        var drive = (int)Travel.TravelTimes.DemoDrive("Riverside Pool")!.Value.TotalMinutes;
+
+        (await visitor.PutAsJsonAsync("/api/reminders", browser.Subscribe(5, []), ApiFactory.Json)).EnsureSuccessStatusCode();
+        // Due: it is nearly time to leave, though the phone's five minutes are far off.
+        var swim = await AddEventAsync(family.Id, "Marlowe Household", "Reminder swim", TimeSpan.FromMinutes(drive + 4), location: "Riverside Pool");
+        // Not yet: there is still time before leaving.
+        await AddEventAsync(family.Id, "Marlowe Household", "Reminder later swim", TimeSpan.FromMinutes(drive + 30), location: "Riverside Pool");
+        // Home is no drive, so only the phone's own lead counts.
+        await AddEventAsync(family.Id, "Marlowe Household", "Reminder at home", TimeSpan.FromMinutes(drive + 4), location: "Home");
+        // Its reminders are off, place or not.
+        await AddEventAsync(family.Id, "Marlowe Household", "Reminder never", TimeSpan.FromMinutes(drive + 4), location: "Riverside Pool", remind: EventReminders.None);
+
+        await SendDueAsync(host);
+        await SendDueAsync(host);
+
+        var message = browser.Read(Assert.Single(push.To(browser)).Body);
+        Assert.Equal("Reminder swim", message.GetProperty("title").GetString());
+        var leave = swim.AddMinutes(-drive);
+        leave = new DateTimeOffset(leave.UtcTicks - leave.UtcTicks % TimeSpan.FromMinutes(5).Ticks, TimeSpan.Zero);
+        var expected = leave <= DateTimeOffset.UtcNow ? "Leave now" : $"Leave by {ReminderSender.ClockText(TimeZoneInfo.ConvertTime(leave, zone))}";
+        Assert.Equal($"{expected} · {drive} min drive · {ReminderSender.ClockText(TimeZoneInfo.ConvertTime(swim, zone))} · Riverside Pool",
+            message.GetProperty("body").GetString());
+    }
+
+    [Fact]
+    public void A_reminder_for_a_drive_says_when_to_leave_or_to_leave_now()
+    {
+        var now = new DateTimeOffset(2026, 11, 4, 20, 0, 0, TimeSpan.Zero);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var id = Guid.NewGuid();
+
+        var ahead = ReminderSender.Message(id, "Swim", " Riverside Pool ", now.AddMinutes(40), now, zone, new Travel.TravelResponse(25, now.AddMinutes(15)));
+        var late = ReminderSender.Message(id, "Swim", "Riverside Pool", now.AddMinutes(20), now, zone, new Travel.TravelResponse(25, now.AddMinutes(-5)));
+
+        Assert.Equal("Leave by 3:15 pm · 25 min drive · 3:40 pm · Riverside Pool", ahead.Body);
+        Assert.Equal("Leave now · 25 min drive · 3:20 pm · Riverside Pool", late.Body);
     }
 
     [Fact]

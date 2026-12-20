@@ -6,6 +6,7 @@ using Wheelhouse.Api.Auth;
 using Wheelhouse.Api.Calendar;
 using Wheelhouse.Api.Data;
 using Wheelhouse.Api.Diagnostics;
+using Wheelhouse.Api.Travel;
 
 namespace Wheelhouse.Api.Reminders;
 
@@ -18,9 +19,21 @@ public sealed record ReminderMessage(string Title, string Body, string Url, stri
 /// which can also turn its reminders off), once. An event added or moved into that time is reminded at the next pass, however
 /// soon it starts. All-day events have no time to be early for, so they are left out. A browser
 /// that chose a morning brief gets it here too, once a family day (<see cref="MorningBrief"/>).
+/// While travel times are on, an event with somewhere to drive to is reminded by
+/// <see cref="LeaveWarning"/> before it is time to leave, when that comes first, and the reminder says
+/// when to leave.
 /// </summary>
-public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentSignIn parents, MorningBrief brief, TimeProvider time, ILogger<ReminderSender> logger)
+public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentSignIn parents, MorningBrief brief, TravelTimes travel, TimeProvider time, ILogger<ReminderSender> logger)
 {
+    /// <summary>How long before it is time to leave a reminder for a drive comes.</summary>
+    public static readonly TimeSpan LeaveWarning = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// Events with a place starting this soon are asked about for when to leave. Each ask is kept half
+    /// an hour and shared with the screens, so an event costs a few of the day's routes at most.
+    /// </summary>
+    public static readonly TimeSpan LeaveLooksAhead = TimeSpan.FromHours(3);
+
     /// <summary>Sends what is due now, across every family. Returns how many reminders went out.</summary>
     public async Task<int> SendDueAsync(CancellationToken cancellationToken)
     {
@@ -34,7 +47,7 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
         foreach (var all in subscriptions.GroupBy(s => s.FamilyId))
         {
             var found = await db.Families.IgnoreQueryFilters().Where(f => f.Id == all.Key)
-                .Select(f => new { f.TimeZone, f.ExpiresAt }).SingleOrDefaultAsync(cancellationToken);
+                .Select(f => new { f.TimeZone, f.ExpiresAt, f.Latitude, f.Longitude }).SingleOrDefaultAsync(cancellationToken);
             if (found is null || found.ExpiresAt <= now)
             {
                 continue;
@@ -72,13 +85,16 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
             var until = now.AddMinutes(family.Max(s => s.LeadMinutes));
             // Events with a reminder time of their own can be due weeks ahead; there are few of them.
             var farthest = now.AddMinutes(EventReminders.MaxMinutes);
+            // A drive can make an event due before any phone's lead reaches it.
+            var drives = travel.On && found.Latitude is not null && found.Longitude is not null;
+            var leaving = drives ? now + LeaveLooksAhead : now;
             var events = await db.EventInstances.IgnoreQueryFilters()
                 .Where(e => e.FamilyId == all.Key && e.StartDate == null && e.StartsAt > now
-                    && ((e.Remind == EventReminders.PhoneSetting && e.StartsAt <= until) || (e.Remind > 0 && e.StartsAt <= farthest)))
+                    && ((e.Remind == EventReminders.PhoneSetting && e.StartsAt <= until) || (e.Remind > 0 && e.StartsAt <= farthest)
+                        || (e.Remind != EventReminders.None && e.StartsAt <= leaving && e.Location != null && e.Location != "")))
                 .Join(db.CalendarSources.IgnoreQueryFilters(), e => e.CalendarSourceId, s => s.Id,
                     (e, s) => new { e.Id, e.CalendarSourceId, e.GoogleEventId, e.Title, e.Location, StartsAt = e.StartsAt!.Value, Owner = s.MemberId, e.MemberIds, e.Remind })
                 .ToListAsync(cancellationToken);
-            events.RemoveAll(e => e.Remind > 0 && e.StartsAt > now.AddMinutes(e.Remind));
             if (events.Count == 0)
             {
                 continue;
@@ -88,17 +104,60 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
             var sent = (await db.SentReminders.Where(r => ids.Contains(r.SubscriptionId) && r.StartsAt > now).ToListAsync(cancellationToken))
                 .Select(r => (r.SubscriptionId, r.EventKey)).ToHashSet();
 
+            // When to leave for each event with a drive that some browser has not been reminded of yet, asked once a pass.
+            var drivesFor = new Dictionary<Guid, TravelResponse?>();
+            async Task<TravelResponse?> DriveFor(Guid id, DateTimeOffset startsAt, string? location)
+            {
+                if (!drives || startsAt > leaving || !TravelPlaces.IsSomewhereToGo(location))
+                {
+                    return null;
+                }
+
+                if (!drivesFor.TryGetValue(id, out var known))
+                {
+                    try
+                    {
+                        known = await travel.GetAsync(found.Latitude, found.Longitude, startsAt, location, cancellationToken);
+                    }
+                    catch (TravelTimes.UnavailableException)
+                    {
+                        // Google failed moments ago (already logged) or today's routes are spent: the usual time it is.
+                        known = null;
+                    }
+                    catch (Exception exception) when (!cancellationToken.IsCancellationRequested
+                        && exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+                    {
+                        // Without a drive the reminder comes at its usual time. Never the place: the type is enough to act on.
+                        logger.LogWarning("Could not work out when to leave for a reminder: {Error}", exception.GetType().Name);
+                        known = null;
+                    }
+
+                    drivesFor[id] = known;
+                }
+
+                return known;
+            }
+
             foreach (var subscription in family)
             {
                 var through = now.AddMinutes(subscription.LeadMinutes);
-                foreach (var e in events.Where(e => e.Remind > 0 || e.StartsAt <= through).OrderBy(e => e.StartsAt))
+                foreach (var e in events.OrderBy(e => e.StartsAt))
                 {
                     var key = KeyOf(e.CalendarSourceId, e.GoogleEventId, e.StartsAt);
                     List<Guid> people = e.Owner is { } owner ? [owner, .. e.MemberIds] : e.MemberIds;
-                    if (sent.Add((subscription.Id, key)) && (people.Count == 0 || people.Any(subscription.MemberIds.Contains)))
+                    if (e.Remind == EventReminders.None || sent.Contains((subscription.Id, key))
+                        || (people.Count > 0 && !people.Any(subscription.MemberIds.Contains)))
                     {
+                        continue;
+                    }
+
+                    var usual = e.Remind > 0 ? e.StartsAt <= now.AddMinutes(e.Remind) : e.StartsAt <= through;
+                    var drive = await DriveFor(e.Id, e.StartsAt, e.Location);
+                    if (usual || (drive is not null && drive.LeaveBy - LeaveWarning <= now))
+                    {
+                        sent.Add((subscription.Id, key));
                         due.Add((subscription, new SentReminder { SubscriptionId = subscription.Id, EventKey = key, StartsAt = e.StartsAt },
-                            Message(e.Id, e.Title, e.Location, e.StartsAt, now, zone)));
+                            Message(e.Id, e.Title, e.Location, e.StartsAt, now, zone, drive)));
                     }
                 }
             }
@@ -164,11 +223,17 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
     public static string KeyOf(Guid calendarId, string googleEventId, DateTimeOffset startsAt) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{calendarId:N}|{googleEventId}|{startsAt.UtcTicks}")));
 
-    public static ReminderMessage Message(Guid id, string title, string? location, DateTimeOffset startsAt, DateTimeOffset now, TimeZoneInfo zone)
+    /// <summary>
+    /// "In 15 min · 3 pm · Library", or for a drive "Leave by 2:35 pm · 25 min drive · 3 pm · Library"
+    /// ("Leave now" once that time has come).
+    /// </summary>
+    public static ReminderMessage Message(Guid id, string title, string? location, DateTimeOffset startsAt, DateTimeOffset now, TimeZoneInfo zone, TravelResponse? drive = null)
     {
         var local = TimeZoneInfo.ConvertTime(startsAt, zone);
         var minutes = (int)Math.Ceiling((startsAt - now).TotalMinutes);
-        List<string> parts = [In(minutes), ClockText(local)];
+        List<string> parts = drive is null
+            ? [In(minutes), ClockText(local)]
+            : [drive.LeaveBy <= now ? "Leave now" : $"Leave by {ClockText(TimeZoneInfo.ConvertTime(drive.LeaveBy, zone))}", $"{drive.Minutes} min drive", ClockText(local)];
         if (!string.IsNullOrWhiteSpace(location))
         {
             parts.Add(location.Trim());

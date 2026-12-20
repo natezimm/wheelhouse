@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FamilyStore } from '../core/family';
+import { SessionStore } from '../core/session';
 import { BRIEF_CHOICES, LEAD_CHOICES, ReminderError, ReminderSettings, ReminderStore } from '../core/reminders';
 import { AvatarFace } from '../shared/avatar-face';
 
@@ -58,6 +59,9 @@ export function briefText(minutes: number): string {
               }
             </select>
             <span class="hint">An event can have its own time instead: set Remind phones when you edit it.</span>
+            @if (session.hasTravel()) {
+              <span class="hint">Events with a place come in time to leave, saying when.</span>
+            }
           </label>
           @if (members().length > 1) {
             <div class="field">
@@ -199,6 +203,7 @@ export function briefText(minutes: number): string {
 export class ReminderSettingsCard {
   protected readonly reminders = inject(ReminderStore);
   private readonly family = inject(FamilyStore);
+  protected readonly session = inject(SessionStore);
 
   protected readonly leads = LEAD_CHOICES;
   protected readonly lead = leadText;
