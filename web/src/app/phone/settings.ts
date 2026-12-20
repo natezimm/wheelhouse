@@ -69,16 +69,16 @@ import { Icon } from '../shared/icon';
               @case ('ready') {
                 @for (display of displayList(); track display.id) {
                   <div class="display">
-                    <span class="dot" [class.online]="isOnline(display)" aria-hidden="true"></span>
+                    <span class="dot" [class.online]="isOnline(display)" [class.away]="isAway(display)" aria-hidden="true"></span>
                     <span class="about">
                       <span class="name">{{ display.name }}</span>
-                      <span class="seen">
+                      <span class="seen" [class.away]="isAway(display)">
                         @if (!display.lastSeenAt) {
                           Waiting to sign in
                         } @else if (isOnline(display)) {
                           Online · last seen {{ minutesAgo(display) }}
                         } @else {
-                          Last seen {{ display.lastSeenAt | date: 'MMM d, h:mm a' }}
+                          Offline since {{ display.lastSeenAt | date: 'MMM d, h:mm a' }}
                         }
                       </span>
                     </span>
@@ -414,6 +414,10 @@ import { Icon } from '../shared/icon';
       background: var(--ok);
     }
 
+    .dot.away {
+      background: var(--danger);
+    }
+
     .about {
       flex: 1;
       min-width: 0;
@@ -428,6 +432,12 @@ import { Icon } from '../shared/icon';
     .seen {
       font-size: var(--text-sm);
       color: var(--muted);
+    }
+
+    /* A display that stopped checking in may be frozen, off the network or unplugged. */
+    .seen.away {
+      color: var(--danger);
+      font-weight: 600;
     }
 
     .button.small {
@@ -909,6 +919,11 @@ export class Settings {
 
   protected isOnline(display: Display): boolean {
     return !!display.lastSeenAt && this.clock.now().getTime() - Date.parse(display.lastSeenAt) < ONLINE_WITHIN_MS;
+  }
+
+  /** Seen once, but not lately: a display that should be on and is not reaching the server. */
+  protected isAway(display: Display): boolean {
+    return !!display.lastSeenAt && !this.isOnline(display);
   }
 
   protected minutesAgo(display: Display): string {

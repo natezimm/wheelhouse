@@ -6,6 +6,9 @@ namespace Wheelhouse.Api.Calendar;
 /// the events have stopped updating until a parent connects again.
 /// <paramref name="ChangeNumber"/> identifies the complete committed calendar snapshot,
 /// across all date ranges. A later number means the client should read its days again.
+/// <paramref name="GoogleSyncedAt"/> is when the least recently synced Google calendar was last
+/// brought up to date, so a wall can say when it has fallen behind Google; null without a
+/// connected Google account, as on the demo.
 /// </summary>
 public sealed record CalendarResponse(
     IReadOnlyList<CalendarSourceResponse> Calendars,
@@ -13,7 +16,8 @@ public sealed record CalendarResponse(
     bool NeedsReconnect,
     long ChangeNumber,
     DateOnly? SyncedFrom = null,
-    DateOnly? SyncedTo = null);
+    DateOnly? SyncedTo = null,
+    DateTimeOffset? GoogleSyncedAt = null);
 
 /// <summary><paramref name="CanWrite"/> says whether the screens can add and change events in it.</summary>
 public sealed record CalendarSourceResponse(Guid Id, string Name, Guid? MemberId, bool CanWrite)

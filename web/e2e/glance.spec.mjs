@@ -136,3 +136,19 @@ test('at night the glance is dark and dim, with only the clock and what is next'
   await page.keyboard.press('Escape');
   await expect(glance).toBeHidden();
 });
+
+test('the glance says when the wall is not live, since it covers the toolbar that would', async ({ page }, testInfo) => {
+  // The stub refuses the live connection, so the wall is reconnecting.
+  await stub(page, '2026-10-12T20:40:00Z');
+  await expect(page.locator('app-calendar-connection')).toContainText('Reconnecting');
+  await page.getByRole('button', { name: 'Show today at a glance' }).click();
+  const glance = page.getByRole('dialog', { name: 'Today at a glance' });
+  await expect(glance.locator('.health')).toHaveText('Reconnecting · showing 4:40 pm');
+  await expect(glance.locator('.health')).toBeInViewport();
+  await settled(glance);
+  await page.screenshot({ path: testInfo.outputPath('glance-reconnecting.png') });
+
+  // With the network gone it says so plainly.
+  await page.context().setOffline(true);
+  await expect(glance.locator('.health')).toHaveText('Offline · showing 4:40 pm');
+});

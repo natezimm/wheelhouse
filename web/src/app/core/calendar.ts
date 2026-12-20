@@ -126,6 +126,8 @@ interface CalendarResponse {
    */
   syncedFrom?: Day | null;
   syncedTo?: Day | null;
+  /** When the server last brought its least recently synced Google calendar up to date; absent without Google. */
+  googleSyncedAt?: string | null;
 }
 
 export type CalendarState =
@@ -379,6 +381,12 @@ export class CalendarStore {
   readonly needsReconnect = computed(() => {
     const state = this.current();
     return state.status === 'ready' && state.needsReconnect;
+  });
+
+  /** When the server last caught up with Google, from the last snapshot; null without Google, as on the demo. */
+  readonly googleSyncedAt = computed(() => {
+    const state = this.current();
+    return state.status === 'ready' && state.googleSyncedAt ? new Date(state.googleSyncedAt) : null;
   });
 
   /**

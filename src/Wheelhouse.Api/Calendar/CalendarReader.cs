@@ -61,6 +61,11 @@ public sealed class CalendarReader(
 
         var needsReconnect = await db.GoogleConnections.AnyAsync(c => c.Status == GoogleConnectionStatus.NeedsReauth, cancellationToken);
 
+        // A calendar never synced counts from when the account was connected, as /health counts it.
+        var syncedAt = await db.CalendarSources
+            .Join(db.GoogleConnections.Where(c => c.Status == GoogleConnectionStatus.Connected), s => s.FamilyId, c => c.FamilyId, (s, c) => (DateTimeOffset?)(s.LastSyncedAt ?? c.ConnectedAt))
+            .MinAsync(cancellationToken);
+
         // Only Google calendars have a window; a demo copy's cache is all there is.
         var listedAt = await db.CalendarSources
             .Where(source => source.ListedAt != null)
@@ -69,7 +74,7 @@ public sealed class CalendarReader(
         var window = CalendarSync.Window(listedAt, zone);
 
         await snapshot.CommitAsync(cancellationToken);
-        return new CalendarResponse(calendars, ordered, needsReconnect, family.CalendarChangeNumber, window?.From, window?.To);
+        return new CalendarResponse(calendars, ordered, needsReconnect, family.CalendarChangeNumber, window?.From, window?.To, syncedAt);
     }
 
     /// <summary>

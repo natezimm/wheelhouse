@@ -397,6 +397,31 @@ public sealed class CalendarSyncTests(ApiFactory factory)
         Assert.False((await CalendarOf(visitor)).NeedsReconnect);
     }
 
+    [Fact]
+    public async Task The_calendar_says_when_google_last_synced_so_a_wall_can_tell_it_is_behind()
+    {
+        await using var family = await ConnectedAsync();
+        var connected = await CalendarOf(family.Parent);
+        Assert.NotNull(connected.GoogleSyncedAt);
+        Assert.InRange(DateTimeOffset.UtcNow - connected.GoogleSyncedAt!.Value, TimeSpan.Zero, TimeSpan.FromMinutes(5));
+
+        var anHourAgo = DateTimeOffset.UtcNow - TimeSpan.FromHours(1);
+        Assert.True(await family.SyncAsync(new ManualTime(anHourAgo)));
+        Assert.Equal(anHourAgo, (await CalendarOf(family.Parent)).GoogleSyncedAt!.Value, TimeSpan.FromMilliseconds(1));
+
+        var now = DateTimeOffset.UtcNow;
+        Assert.True(await family.SyncAsync(new ManualTime(now)));
+        Assert.Equal(now, (await CalendarOf(family.Parent)).GoogleSyncedAt!.Value, TimeSpan.FromMilliseconds(1));
+    }
+
+    [Fact]
+    public async Task The_demo_has_no_google_sync_time()
+    {
+        using var visitor = await factory.DemoVisitorAsync();
+
+        Assert.Null((await CalendarOf(visitor)).GoogleSyncedAt);
+    }
+
     private sealed class ManualTime(DateTimeOffset now) : TimeProvider
     {
         private DateTimeOffset _now = now;

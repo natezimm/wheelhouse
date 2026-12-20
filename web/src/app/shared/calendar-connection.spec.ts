@@ -5,7 +5,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CalendarStore } from '../core/calendar';
 import { CalendarLive, CalendarLiveState } from '../core/calendar-live';
+import { STALE_AFTER_MS, GOOGLE_BEHIND_MS } from '../core/calendar-health';
+import { Clock } from '../core/clock';
+import { FamilyStore } from '../core/family';
 import { SessionStore } from '../core/session';
+import { marlowes } from '../testing/marlowes';
 import { allDay, marloweCalendars } from '../testing/calendar';
 import { CalendarConnection } from './calendar-connection';
 
@@ -14,6 +18,7 @@ describe('calendar connection controls', () => {
   let calendar: CalendarStore;
   let http: HttpTestingController;
   const state = signal<CalendarLiveState>('connected');
+  const now = signal(new Date());
   const resync = vi.fn(() => calendar.refresh());
   const event = allDay('Family dinner', null, '2026-10-12', '2026-10-13');
   const snapshot = (needsReconnect = false) => ({
@@ -25,6 +30,10 @@ describe('calendar connection controls', () => {
   const read = () => http.expectOne((r) => r.url === '/api/calendar');
   const page = () => fixture.nativeElement as HTMLElement;
   const button = () => page().querySelector<HTMLButtonElement>('button')!;
+  const loadFamily = () => {
+    TestBed.inject(FamilyStore).load();
+    http.expectOne('/api/family').flush(marlowes);
+  };
   const settle = async () => {
     fixture.detectChanges();
     await fixture.whenStable();
@@ -32,9 +41,11 @@ describe('calendar connection controls', () => {
 
   beforeEach(() => {
     state.set('connected');
+    now.set(new Date());
     resync.mockClear();
     TestBed.configureTestingModule({
       providers: [
+        { provide: Clock, useValue: { now } },
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
@@ -74,6 +85,35 @@ describe('calendar connection controls', () => {
     await settle();
     expect(button().disabled).toBe(false);
     expect(button().getAttribute('aria-label')).toBe('Resync now');
+  });
+
+  it('says the calendar has stopped updating once reads stop landing, though the connection says live', async () => {
+    loadFamily();
+    await settle();
+    expect(page().querySelector('.stale')).toBeNull();
+    now.set(new Date(Date.now() + STALE_AFTER_MS + 60_000));
+    await settle();
+    const pill = page().querySelector('.stale')!;
+    expect(pill.textContent).toContain('Not updated since');
+    expect(page().textContent).not.toContain('Live');
+    button().click();
+    expect(resync).toHaveBeenCalledTimes(1);
+    read().flush(snapshot());
+    now.set(new Date());
+    await settle();
+    expect(page().querySelector('.stale')).toBeNull();
+  });
+
+  it('says when Google last synced once the server has fallen behind it', async () => {
+    loadFamily();
+    calendar.refresh();
+    read().flush({ ...snapshot(), googleSyncedAt: new Date(Date.now() - GOOGLE_BEHIND_MS - 60_000).toISOString() });
+    await settle();
+    expect(page().querySelector('.behind')?.textContent).toContain('Google last synced');
+    calendar.refresh();
+    read().flush({ ...snapshot(), googleSyncedAt: new Date().toISOString() });
+    await settle();
+    expect(page().querySelector('.behind')).toBeNull();
   });
 
   it('says Connecting quietly the first time, with no pill or button, and nothing in the phone banners', async () => {
