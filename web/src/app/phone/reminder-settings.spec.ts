@@ -3,6 +3,7 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { TestBed } from '@angular/core/testing';
 import { FamilyStore } from '../core/family';
 import { PushBrowser, PushSubscriptionKeys } from '../core/reminders';
+import { SessionStore } from '../core/session';
 import { marlowes } from '../testing/marlowes';
 import { ReminderSettingsCard, leadText } from './reminder-settings';
 
@@ -31,11 +32,18 @@ class FakePushBrowser {
 describe('ReminderSettingsCard', () => {
   let http: HttpTestingController;
   let browser: FakePushBrowser;
+  let travelOn: boolean;
 
   beforeEach(() => {
     browser = new FakePushBrowser();
+    travelOn = false;
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: PushBrowser, useValue: browser }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PushBrowser, useValue: browser },
+        { provide: SessionStore, useValue: { hasTravel: () => travelOn } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(FamilyStore).load();
@@ -67,6 +75,15 @@ describe('ReminderSettingsCard', () => {
   const message = (card: HTMLElement) => card.querySelector('[role=status]')?.textContent?.trim();
   const chosen = (card: HTMLElement) =>
     Array.from(card.querySelectorAll('.person[aria-pressed=true] .name'), (b) => b.textContent?.trim());
+
+  it('says events with somewhere to drive come in time to leave, only while travel times are on', async () => {
+    const off = await open();
+    expect(off.card.textContent).not.toContain('time to leave');
+
+    travelOn = true;
+    const on = await open();
+    expect(on.card.textContent).toContain('Events with a place come in time to leave, saying when.');
+  });
 
   it('turns reminders on for everyone 15 minutes ahead unless chosen otherwise, asking for permission first', async () => {
     const { card, settle } = await open();

@@ -58,20 +58,26 @@ public sealed class TravelTimes(
     public sealed class UnavailableException(string message) : Exception(message);
 
     /// <summary>When to leave for the event, or null when there is nothing to say: no place, no route, all-day, past or too far ahead.</summary>
-    public async Task<TravelResponse?> GetAsync(Family family, EventInstance occurrence, CancellationToken cancellationToken)
+    public Task<TravelResponse?> GetAsync(Family family, EventInstance occurrence, CancellationToken cancellationToken) =>
+        GetAsync(family.Latitude, family.Longitude, occurrence.StartsAt, occurrence.Location, cancellationToken);
+
+    /// <summary>When to leave from about <paramref name="latitude"/>, <paramref name="longitude"/> for <paramref name="location"/> by <paramref name="startsAt"/>.</summary>
+    public async Task<TravelResponse?> GetAsync(double? latitude, double? longitude, DateTimeOffset? startsAt, string? location, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        if (family.Latitude is not { } latitude || family.Longitude is not { } longitude
-            || occurrence.StartsAt is not { } start || start <= now || start - now > LooksAhead
-            || !TravelPlaces.IsSomewhereToGo(occurrence.Location))
+        if (latitude is not { } fromLatitude || longitude is not { } fromLongitude
+            || startsAt is not { } start || start <= now || start - now > LooksAhead
+            || !TravelPlaces.IsSomewhereToGo(location))
         {
             return null;
         }
 
-        var place = occurrence.Location.Trim();
-        latitude = Math.Round(latitude, 2);
-        longitude = Math.Round(longitude, 2);
+        var place = location!.Trim();
+        return await DriveAsync(Math.Round(fromLatitude, 2), Math.Round(fromLongitude, 2), start, place, now, cancellationToken);
+    }
 
+    private async Task<TravelResponse?> DriveAsync(double latitude, double longitude, DateTimeOffset start, string place, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         TimeSpan? drive;
         if (instance.Value.Mode == InstanceMode.Demo)
         {
