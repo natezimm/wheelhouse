@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { timeout } from 'rxjs';
 import { CalendarEvent, CalendarStore, colorOf, peopleOf, showsOn, whenOn } from '../core/calendar';
+import { CalendarHealth } from '../core/calendar-health';
 import { Clock } from '../core/clock';
 import { Day, addDays, dayIn, formatDay, minutesIn, timeIn, timeText, EVENING_MINUTES } from '../core/days';
 import { FamilyStore, Member } from '../core/family';
@@ -151,7 +152,15 @@ export function restOf(
         }
       </section>
     </div>
-    <p class="hint">Tap anywhere for the calendar</p>
+    <div class="foot">
+      @if (health.problem(); as problem) {
+        <!-- The glance hides the toolbar's connection control, so a wall that has stopped updating says so here. -->
+        <p class="health" [class.failed]="problem.kind === 'unavailable' || problem.kind === 'failed'" role="status">
+          <app-icon name="alert" size="lg" />{{ problem.text }}
+        </p>
+      }
+      <p class="hint">Tap anywhere for the calendar</p>
+    </div>
   `,
   styles: `
     :host {
@@ -429,16 +438,42 @@ export function restOf(
       color: var(--muted);
     }
 
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: var(--space-10);
+    }
+
     .hint {
-      align-self: center;
       font-size: var(--text-2xl);
       font-weight: 600;
       color: var(--muted);
     }
 
+    .health {
+      display: flex;
+      align-items: center;
+      gap: var(--space-5);
+      min-height: 64px;
+      box-sizing: border-box;
+      padding: var(--space-2) var(--space-9);
+      border-radius: var(--pill);
+      background: var(--reconnecting);
+      color: var(--reconnecting-ink);
+      font-size: var(--text-2xl);
+      font-weight: 700;
+    }
+
+    .health.failed {
+      background: var(--failed);
+      color: var(--failed-ink);
+    }
+
     /* Night: only the clock and what is next, faint on the dark look, so the wall does not light the room. */
     :host(.dim) .glance,
-    :host(.dim) .hint {
+    :host(.dim) .foot {
       opacity: var(--glance-dim);
     }
 
@@ -455,6 +490,8 @@ export class WallGlance {
   private readonly http = inject(HttpClient);
   protected readonly weather = inject(WeatherStore);
   private readonly travel = inject(TravelStore);
+  /** Whether the calendar behind the glance is still live and up to date. */
+  protected readonly health = inject(CalendarHealth);
 
   /** Night: dark, dim and down to the essentials. */
   readonly dim = input(false);

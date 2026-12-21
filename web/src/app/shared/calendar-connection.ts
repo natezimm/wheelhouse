@@ -1,6 +1,8 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CalendarStore } from '../core/calendar';
+import { CalendarHealth, sinceText } from '../core/calendar-health';
+import { Clock } from '../core/clock';
 import { CalendarLive } from '../core/calendar-live';
 import { formatDay, timeIn, timeText } from '../core/days';
 import { FamilyStore } from '../core/family';
@@ -11,7 +13,9 @@ import { Icon } from './icon';
 /**
  * Whether the calendar is up to date, shared by every layout. A small Live dot while the
  * subscription is up; otherwise a pill that says what is wrong, what time the screen shows,
- * and one way to fix it. Google needing reconnection is its own notice. Before there is a
+ * and one way to fix it. A snapshot that has stopped updating without a failure says so too, so a
+ * wall nobody reloads never shows old events as live. Google needing reconnection, and the server
+ * falling behind Google, are notices of their own. Before there is a
  * subscription, the server-health line takes the same place.
  */
 @Component({
@@ -51,6 +55,15 @@ import { Icon } from './icon';
             {{ live.recovering() ? 'Resyncing…' : 'Resync now' }}
           </button>
         </div>
+      } @else if (staleText(); as stale) {
+        <!-- Reads have stopped landing though none failed: say what time the screen shows. -->
+        <div class="pill reconnecting stale" aria-label="Calendar connection">
+          <app-icon name="alert" />
+          <span class="state" role="status" aria-live="polite">{{ stale }}</span>
+          <button type="button" [disabled]="live.recovering()" [attr.aria-busy]="live.recovering()" (click)="live.resync()">
+            {{ live.recovering() ? 'Resyncing…' : 'Resync now' }}
+          </button>
+        </div>
       } @else if (show() === 'all') {
         <div class="live" aria-label="Calendar connection">
           <span class="state" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="word">{{ live.recovering() ? 'Refreshing' : 'Live' }}</span></span>
@@ -85,6 +98,14 @@ import { Icon } from './icon';
           }
         </span>
       </p>
+    }
+    @if (googleBehindText(); as behind) {
+      @if (show() !== 'live' && !calendar.needsReconnect()) {
+        <p class="pill notice behind" role="status">
+          <app-icon name="alert" />
+          <span>{{ behind }}</span>
+        </p>
+      }
     }
     @if (syncedRange(); as range) {
       @if (show() !== 'live') {
@@ -332,13 +353,31 @@ export class CalendarConnection {
   protected readonly live = inject(CalendarLive);
   protected readonly session = inject(SessionStore);
   private readonly family = inject(FamilyStore);
+  private readonly health = inject(CalendarHealth);
+  private readonly clock = inject(Clock);
+
+  /** "Not updated since 4:32 pm" once reads have stopped landing; null while they land. */
+  protected readonly staleText = computed(() => {
+    const at = this.health.stale();
+    const family = this.family.family();
+    return at && family ? `Not updated since ${sinceText(family.timeZone, at, this.clock.now())}` : null;
+  });
+
+  /** "Google last synced 2:05 pm" once the server has fallen behind Google. */
+  protected readonly googleBehindText = computed(() => {
+    const at = this.health.googleBehind();
+    const family = this.family.family();
+    return at && family ? `Google last synced ${sinceText(family.timeZone, at, this.clock.now())}` : null;
+  });
 
   /** Lost the subscription it had, or never got one after the first try; connecting the first time is not a problem. */
   protected readonly offline = computed(() => this.live.state() === 'reconnecting');
 
   /** Whether a connection problem already takes room, so the Google notice keeps to its first sentence. */
   protected readonly problem = computed(
-    () => this.calendar.state().status === 'unavailable' || (this.live.available() && (this.offline() || this.calendar.refreshFailed())),
+    () =>
+      this.calendar.state().status === 'unavailable' ||
+      (this.live.available() && (this.offline() || this.calendar.refreshFailed() || !!this.staleText())),
   );
 
   /** " · showing 4:32 pm": when the calendar on screen was read, in the family's time. */

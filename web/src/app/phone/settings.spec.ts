@@ -84,8 +84,11 @@ describe('Settings', () => {
 
       const [kitchen, hall, office] = rows(page);
       expect(kitchen).toEqual(['Kitchen wall', 'Online · last seen 3 min ago', true]);
-      expect(hall[1]).toMatch(/^Last seen /);
+      // A display that stopped checking in stands out: it may be frozen, off the network or unplugged.
+      expect(hall[1]).toMatch(/^Offline since /);
       expect(hall[2]).toBe(false);
+      expect(page.querySelectorAll('.display')[1].querySelector('.seen')?.classList.contains('away')).toBe(true);
+      expect(page.querySelectorAll('.display')[0].querySelector('.seen')?.classList.contains('away')).toBe(false);
       expect(office).toEqual(['Office', 'Waiting to sign in', false]);
       expect(page.querySelector('a.pair')?.getAttribute('href')).toBe('/settings/displays/pair');
     });

@@ -11,10 +11,16 @@ export class ServerHealth {
 
   readonly status = this.state.asReadonly();
 
+  /** The release the server said it runs, once it has answered; undefined before then. */
+  readonly version = signal<string | null | undefined>(undefined);
+
   /** Asks the API once. A 503 or a network failure both count as offline. */
   check(): void {
-    this.http.get('/health').subscribe({
-      next: () => this.state.set('live'),
+    this.http.get<{ version?: string | null }>('/health').subscribe({
+      next: (answer) => {
+        this.state.set('live');
+        if (this.version() === undefined) this.version.set(answer?.version ?? null);
+      },
       error: () => this.state.set('offline'),
     });
   }

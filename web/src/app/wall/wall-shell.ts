@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, ElementRef, Injector, computed, inject, signal, viewChild } from '@angular/core';
 import { CalendarEvent, CalendarStore } from '../core/calendar';
 import { CalendarView, periodOf, stepFrom } from '../core/calendar-period';
@@ -21,6 +22,7 @@ import { EventDialog } from './event-dialog';
 import { MonthView } from './month-view';
 import { PairingScreen } from './pairing-screen';
 import { WallGlance } from './wall-glance';
+import { WallKeeper } from '../core/wall-keeper';
 import { WallWeather } from './wall-weather';
 import { GridSlot, WeekView } from './week-view';
 import { Icon } from '../shared/icon';
@@ -41,6 +43,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
  * family shows a pairing code instead.
  */
 @Component({
+  providers: [WallKeeper],
   selector: 'app-wall-shell',
   imports: [Icon, 
     CalendarConnection,
@@ -351,6 +354,7 @@ export class WallShell {
   protected readonly session = inject(SessionStore);
   private readonly weather = inject(WeatherStore);
   private readonly preferences = inject(ViewPreferences);
+  private readonly keeper = inject(WallKeeper);
 
   /** Which view is on screen, the one the wall had last, and a day it shows; null means around today. */
   protected readonly view = signal<CalendarView>(this.preferences.view('wall'));
@@ -417,11 +421,20 @@ export class WallShell {
   constructor() {
     this.family.load();
     this.touched();
+    // A reload loses nothing while the glance shows, or while nothing is open or still saving.
+    this.keeper.start(
+      () => this.calendar.pending().length === 0 && (this.glancing() || (!this.editing() && !this.selected() && !this.pairingChosen())),
+    );
     const timer = setInterval(() => {
       this.family.refresh();
       this.weather.refresh();
     }, CHECK_IN_EVERY_MS);
+    // A tablet added to its home screen from here opens the wall, full screen, not the phone screens.
+    const manifest = inject(DOCUMENT).querySelector('link[rel=manifest]');
+    const usual = manifest?.getAttribute('href');
+    manifest?.setAttribute('href', 'wall.webmanifest');
     inject(DestroyRef).onDestroy(() => {
+      if (usual) manifest?.setAttribute('href', usual);
       clearInterval(timer);
       clearTimeout(this.idle);
       clearTimeout(this.resting);

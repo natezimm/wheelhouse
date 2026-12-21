@@ -1,6 +1,11 @@
 # Set up the wall display
 
-How to turn a Raspberry Pi 5 and a touch monitor into the kitchen wall: it boots straight into `/wall`, full screen, and stays there. This page was written before the hardware arrived, so nothing on it has been run on a Pi yet. Work through it on the real device, and fix this page in the same pull request as anything you find.
+How to turn a Raspberry Pi 5 and a touch monitor, or a tablet, into the kitchen wall: it opens straight into `/wall`, full screen, and stays there. This page was written before the hardware arrived, so nothing on it has been run on a real wall yet. Work through it on the real device, and fix this page in the same pull request as anything you find.
+
+Either way, the wall looks after itself once it is up (see [How the wall shows it is healthy](#how-the-wall-shows-it-is-healthy)): it says on screen when it is offline or has stopped updating, it reloads itself for a new release, when stuck, and once a night at 3 am, and a parent's phone shows when it has stopped checking in.
+
+- **Raspberry Pi and a touch monitor**: steps 1 to 5 below. The most reliable choice: it restarts the browser by itself and has no battery to wear out.
+- **A tablet** (Android or iPad): [Use a tablet instead](#use-a-tablet-instead), then steps 3 to 5.
 
 ## What you need
 
@@ -40,6 +45,9 @@ Create `~/.config/labwc/autostart` with the following, using the name the comman
 ```bash
 # Restart the browser if it ever exits, so the wall never sits on the desktop.
 while true; do
+  # Wait for the instance to answer, so a power cut that brings the Pi up before the Wi-Fi
+  # (or the server) leaves the browser on the wall, not on its "can't be reached" page.
+  until curl -fsS -o /dev/null --max-time 5 https://calendar.example.com/health; do sleep 5; done
   chromium \
     --kiosk \
     --noerrdialogs \
@@ -82,11 +90,69 @@ Go through this with the monitor on the desk, where it's easy to plug in a keybo
 ## 5. Keep it running
 
 - **Updates.** Run `sudo apt update && sudo apt full-upgrade` over SSH every month or so. Wheelhouse itself updates on its own: the wall picks up a new release the next time it loads the page.
-- **A weekly restart** clears any memory the browser has built up over a week. Run `sudo crontab -e` and add:
+- **The wall reloads itself.** It picks up a new release within about five minutes of it going out, reloads if its calendar has stopped updating while the server still answers, and reloads once a night at 3 am, each time only while nobody is in the middle of an edit. So nothing has to be done after a release.
+- **A weekly restart** clears any memory the browser itself has built up over a week. Run `sudo crontab -e` and add:
 
   ```
   0 4 * * 0 /sbin/reboot
   ```
 
 - **Screen off at night** (optional, not tried yet). The glance already dims during night hours. To turn the panel off, find the output's name with `wlr-randr` and add two cron entries for your user, such as `0 23 * * * WAYLAND_DISPLAY=wayland-0 wlr-randr --output HDMI-A-1 --off` and the same with `--on` for the morning. Check that a touch still wakes it, or the wall stays dark until morning.
-- **When something's wrong**, the [runbook](runbook.md) covers a wall that stops updating or says it's signed out. The wall also sends its errors to the API's log, tagged with its device id.
+- **When something's wrong**, see [When the wall looks wrong](#when-the-wall-looks-wrong) below; the [runbook](runbook.md) covers a wall that stops updating or says it's signed out. The wall also sends its errors to the API's log, tagged with its device id.
+
+## Use a tablet instead
+
+A 10 to 13 inch tablet on a wall mount with its charger plugged in works too, at the cost of a battery that ages from being charged all day (use a charger or setting that stops at 80 % if the tablet offers one). Wheelhouse lays out the wall for whatever size the screen is; a landscape tablet gets the same Week, Day and Month.
+
+Set the instance's final domain before you pair, as for the Pi.
+
+### Android
+
+1. Update the tablet, and in **Settings > Display** turn screen timeout to the longest it offers.
+2. Turn on **Developer options** (tap **Build number** seven times in **Settings > About tablet**) and, in them, **Stay awake**, so the screen never sleeps while charging.
+3. In Chrome, open `https://calendar.example.com/wall`, then **⋮ > Add to home screen** (or **Install app**). The wall has its own home screen app: it opens `/wall` full screen, with no address bar.
+4. Open Wheelhouse from the home screen and pair it (step 3 below).
+5. Keep it there: turn on **App pinning** (**Settings > Security**, sometimes under **Other security settings**), open the wall, then pin it from the recent apps screen. Unpinning takes a long press of Back and Overview and, if you set one, the tablet's PIN.
+
+A kiosk browser such as Fully Kiosk Browser does the same and more (start on boot, restart after a crash, a schedule to turn the screen off at night), with a one-time licence per device for some features. Set its start URL to the `/wall` address and pair inside it, since it keeps its own sign-in.
+
+### iPad
+
+1. Update the iPad, then in **Settings > Display & Brightness > Auto-Lock** choose **Never**.
+2. In Safari, open `https://calendar.example.com/wall`, then **Share > Add to Home Screen**. Open Wheelhouse from the home screen and pair it there (step 3 below): iPadOS keeps a home screen app's sign-in apart from Safari's, so a pairing done in Safari doesn't carry over.
+3. Turn on **Settings > Accessibility > Guided Access**, set a passcode, and under **Display Auto-Lock** choose **Never**. Open the wall from the home screen and triple-click the top (or Home) button to start Guided Access: the iPad then stays on the wall until someone triple-clicks and types the passcode.
+4. If the iPad restarts, as after an update, start the home screen app and Guided Access again; iPadOS has no way to do that by itself.
+
+### Check it
+
+Go through [Check it before mounting](#4-check-it-before-mounting), leaving out the items about the mouse pointer and the system keyboard settings that are the Pi's. Then also check that, after the tablet's Wi-Fi is turned off for a minute and back on, the wall recovers by itself.
+
+## How the wall shows it is healthy
+
+A wall that nobody reloads has to say when it can't be trusted. All of this works on the Pi and on a tablet.
+
+| What you see | What it means | What happens next |
+| --- | --- | --- |
+| A small green dot on the toolbar | Live: changes from phones appear within seconds. | Nothing to do. |
+| **Reconnecting · showing 4:32 pm** | The live connection dropped. The events on screen are as they were at 4:32. | It retries every few seconds and catches up as soon as it's back. **Resync now** tries at once. |
+| **Offline · showing 4:32 pm** (on the glance) | The wall itself has no network. | As above, once the network is back. |
+| **Couldn't refresh · showing 4:32 pm** | The server answered with an error. | It tries again every 30 seconds. |
+| **Not updated since 4:32 pm** | Nothing failed, but the calendar on screen stopped updating. | After 10 minutes, if the server still answers, the wall reloads itself. |
+| **Google last synced 2:05 pm** | The wall is fine but the server has fallen behind Google, so changes made in Google Calendar aren't showing. | See the runbook's calendar sync section. Changes made on Wheelhouse still show. |
+| **Google Calendar needs reconnecting** | Google stopped accepting the family's connection. | A parent connects again from **Settings** on their phone. |
+
+The glance, which covers the toolbar after ten minutes alone, shows the same problems as a pill at the bottom, beside "Tap anywhere for the calendar".
+
+A wall that has frozen or lost power can't say anything itself. Two things give it away: the clock on screen is wrong, and on a parent's phone **Settings > Displays** shows it in red as **Offline since** the last time it reached the server, about ten minutes after it stopped.
+
+## When the wall looks wrong
+
+| Problem | Fix |
+| --- | --- |
+| The clock is wrong or the screen doesn't react to touch | The browser froze. Pi: pull the power and plug it back in, or over SSH run `sudo reboot`. Tablet: close the app and open it again (end Guided Access or unpin first). |
+| A pairing code shows instead of the calendar | The display was removed in Settings or its sign-in is gone. Pair it again from **Settings > Displays > Pair a display**. |
+| "This site can't be reached" | The browser started before the network or the server. Pi: the autostart waits for the server, so check it has the `until curl` line. Tablet: reload, or close and open the app. |
+| **Offline since** in Settings, but the wall looks fine | The wall can't reach the server, so its calendar is going stale: check its Wi-Fi. If the clock is also stuck, it froze; see the first row. |
+| Desktop or a "Restore pages?" prompt over the wall (Pi) | Check the flags in the autostart file, then reboot. |
+| Every display is offline | The server is down: see the [runbook](runbook.md). |
+
