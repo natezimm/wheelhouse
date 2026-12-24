@@ -30,6 +30,18 @@ The demo holds none of this: its families are fictional, it never calls Google, 
 
 Out of scope: Google itself, a compromised server operating system, and a parent who means the family harm (a parent can already see and change everything).
 
+## What not to harden
+
+These are settled, so a change does not need to defend against them, and a review does not need to raise them again:
+
+- **The demo's data.** It is fictional, made for one visitor and deleted within a day or so. What matters there is that it cannot reach a family instance, spend past the AI budget or fill the server.
+- **Someone at the wall changing the calendar.** The wall is for that. It must not reveal private events, settings or tokens.
+- **One parent against another.** Every signed-in parent can see and change everything, and children have no sign-in, so there is nothing to enforce between them.
+- **Root on the server, Google itself, and a large distributed attack.** Out of scope for one small server.
+- **Requests with no `Origin` header.** They are let through on purpose, and still need a valid cookie.
+
+The accepted risks, with the reason for each, are under [Findings and follow-ups](#findings-and-follow-ups).
+
 ## Sign-in: a parent's Google account versus a wall's cookie
 
 Everyone holds the same kind of cookie (`wheelhouse`, encrypted and HTTP-only, `SameSite=Lax`, `Secure` over HTTPS) carrying their family's id. How it is issued, and what it allows, differs.

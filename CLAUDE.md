@@ -6,10 +6,6 @@ The commands, architecture and project rules are shared with other coding agents
 
 @AGENTS.md
 
-## Checking UI changes
-
-Start the app with `docker compose up --build -d` and look at both layouts before calling a UI change done: http://localhost:8080/wall at desktop size, and http://localhost:8080 at phone size.
-
 ## Plan and mockups
 
 The new proposed plan for chores, lists and meals lives in [docs/archive/household-roadmap.md](docs/archive/household-roadmap.md). Read it before those increments; it defines their scope, sequencing, design workflow and completion criteria. It is a new plan created after calendar live updates, not a recovered historical roadmap. Follow its design workflow for new screens using the existing design system.

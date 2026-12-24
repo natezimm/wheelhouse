@@ -7,7 +7,8 @@ export default defineConfig({
   // it. Locally a failure is a failure.
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['dot'], ['./e2e/flaky-summary.mjs']] : 'list',
-  use: { baseURL: 'http://127.0.0.1:8123', trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure' },
+  // CHROMIUM_PATH points at a browser Playwright did not install itself, as in perf/load-budget.mjs.
+  use: { baseURL: 'http://127.0.0.1:8123', trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure', launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined } },
   projects: [
     { name: 'wall', use: { viewport: { width: 1920, height: 1080 } } },
     { name: 'phone', use: { viewport: { width: 390, height: 844 } } },

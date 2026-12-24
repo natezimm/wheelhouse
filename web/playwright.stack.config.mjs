@@ -10,7 +10,8 @@ export default defineConfig({
   // As in playwright.config.mjs: one retry on CI, with a trace, and the retried tests named.
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['dot'], ['./e2e/flaky-summary.mjs']] : 'list',
-  use: { baseURL: process.env.STACK_URL ?? 'http://127.0.0.1:8080', trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure' },
+  // CHROMIUM_PATH points at a browser Playwright did not install itself, as in perf/load-budget.mjs.
+  use: { baseURL: process.env.STACK_URL ?? 'http://127.0.0.1:8080', trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure', launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined } },
   projects: [
     { name: 'wall', use: { viewport: { width: 1920, height: 1080 } } },
     { name: 'phone', use: { viewport: { width: 390, height: 844 } } },
