@@ -17,16 +17,20 @@ Guidance for coding agents working in this repository. The README covers what Wh
 1. Write a test that fails on the current code, run it, and show the failure. For docs-only work, done_when is the check that covers the files (`python3 scripts/check_agent_rules.py`).
 2. Make the change.
 3. Run the full suite: `dotnet test` (Docker must be running) and `npm test -- --watch=false` in `web/`, plus `npm run build && npm run test:e2e` there when the change reaches a screen.
-4. Report every check you ran and its result. For anything still failing, give the expected result, the actual result and the output, and name any check you did not run.
+4. When the change reaches what the app does, run the [verify skill](.claude/skills/verify/SKILL.md): start the app and try to break the change on the wall and the phone.
+5. Run `/code-review` on the diff, or your tool's own review, and fix or answer its findings before marking the pull request ready.
+6. Report every check you ran and its result. For anything still failing, give the expected result, the actual result and the output, and name any check you did not run.
 
 Stop after three attempts at the same failure, or as soon as an attempt gives the same result as the one before, and report what you tried instead of trying again. Never edit, skip or loosen the test that grades a fix to make it pass; if that test is wrong, stop and say why. "Should pass now" is not done: done_when passing in this session is.
 
 **Where things live**
 
 - Commands: the table under [Commands](#commands).
-- Design: [docs/architecture.md](docs/architecture.md) (diagrams), [docs/architecture-notes.md](docs/architecture-notes.md) (each feature in detail), [docs/adr/](docs/adr/) (why) and [docs/security.md](docs/security.md) (threat model).
+- Principles: [docs/product.md](docs/product.md) (who it is for, what it will not do), [docs/design.md](docs/design.md) (look and interaction) and [docs/security.md](docs/security.md) (threat model, and what not to harden).
+- Design: [docs/architecture.md](docs/architecture.md) (diagrams), [docs/architecture-notes.md](docs/architecture-notes.md) (each feature in detail) and [docs/adr/](docs/adr/) (why).
 - Code: `src/Wheelhouse.Api/` (minimal APIs in feature folders), `web/src/app/` (one Angular app: `wall/`, `home/`, `shared/`, `core/` stores).
 - Tests: `tests/Wheelhouse.Api.Tests` (real PostgreSQL through Testcontainers), `web/src/**/*.spec.ts`, `web/e2e/` (wall and phone), `web/e2e-visual/` (screenshots).
+- Checking a change in the running app: [.claude/skills/verify/SKILL.md](.claude/skills/verify/SKILL.md).
 - Operating it: [docs/runbook.md](docs/runbook.md), [deploy/](deploy/).
 
 **Rules a check enforces.** When a rule keeps being broken, add a check (a test, a lint rule, a hook, a CI step) rather than another line of prose.
