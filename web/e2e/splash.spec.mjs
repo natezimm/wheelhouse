@@ -72,11 +72,14 @@ test('a quick start never shows the wheel, not even as the splash fades', async 
   });
   const release = await stub(page);
   release();
-  await page.goto('/');
-  await expect(splash(page)).toHaveCount(0);
-
-  const seen = await page.evaluate(() => window.splashSeen);
-  test.skip(seen.leftAt === null || seen.leftAt > 500, `This start took ${seen.leftAt} ms, too slow to say anything about a quick one.`);
+  // A busy machine can make one start slow, so it gets a few goes at a quick one.
+  let seen = { leftAt: null };
+  for (let go = 0; go < 5 && (seen.leftAt === null || seen.leftAt > 500); go++) {
+    await page.goto('/');
+    await expect(splash(page)).toHaveCount(0);
+    seen = await page.evaluate(() => window.splashSeen);
+  }
+  test.skip(seen.leftAt === null || seen.leftAt > 500, `The last of five starts took ${seen.leftAt} ms, too slow to say anything about a quick one.`);
   expect(seen.most).toBe(0);
 });
 

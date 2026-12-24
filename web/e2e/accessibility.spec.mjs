@@ -6,6 +6,10 @@ import { settle } from './settle.mjs';
 // What axe cannot judge on the wall (focus order, focus you can see, dialogs holding and handing back
 // focus) the keyboard tests below walk through, as someone with a keyboard and no mouse would.
 
+// Over half of the browser checks' time is axe over every look, so these tests share the workers
+// rather than run one after another in a single one. Each opens its own page and stubs.
+test.describe.configure({ mode: 'parallel' });
+
 const family = {
   id: 'family',
   name: 'The Marlowes',
@@ -344,6 +348,9 @@ for (const look of [{ theme: 'Daylight', nightMode: 'Off' }, { theme: 'Bold', ni
   test(`the wall's tab order reads like the screen, with a ring you can see on every stop, in ${lookName(look)}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'wall', 'The wall.');
     await stub(page, '/wall', look);
+    // Two stops arrive after the heading: the Family filter with the calendar's answer, and Resync once
+    // the live connection has failed. Tabbing sooner misses them on the way out but not on the way back.
+    for (const name of ['Family', 'Resync now']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
     const stops = await tabStops(page);
     expect(stops.map((s) => s.name).slice(0, 3)).toEqual(['Show today at a glance', 'Ben', 'Ada'].map((n, i) => (i === 0 ? n : expect.stringContaining(n))));
 
