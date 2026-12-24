@@ -34,6 +34,7 @@ Stop after three attempts at the same failure, or as soon as an attempt gives th
 - Branch names never start with `claude`, nothing is pushed straight to `main`, and nothing is force-pushed (`--force-with-lease` on your own unmerged branch is fine). `.claude/hooks/branch_guard.py` stops those commands in Claude Code, and `agent-rules.yml` fails a pull request from such a branch.
 - Docs never name a server: no IP addresses (examples use 192.0.2.0/24, 198.51.100.0/24 or 203.0.113.0/24), home folder paths, SSH user names or private instance names. `scripts/check_agent_rules.py`, run by `agent-rules.yml`, checks every tracked Markdown file, and every tracked file for the terms in the `AGENT_RULES_FORBIDDEN` repository variable. Run it before pushing.
 - `.claude/settings.json` keeps Claude Code from reading `.env` files.
+- Commits and pull requests carry no AI attribution: no `Co-Authored-By` or session-link lines and no "Generated with" footers. `.claude/settings.json` (`attribution`) and `.codex/config.toml` (`commit_attribution`) turn them off; Gemini CLI has no such setting, so `.gemini/settings.json` points it at this file and this rule.
 - Family-owned tables have a query filter, legacy household types stay in the database mapping, and only the listed clients use `HttpClient`: `tests/Wheelhouse.Api.Tests/ArchitectureTests.cs`.
 - The list of endpoints open without signing in: `tests/Wheelhouse.Api.Tests/AccessTests.cs`.
 
