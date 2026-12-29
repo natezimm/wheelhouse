@@ -132,6 +132,12 @@ public sealed class CalendarReader(
         return new SearchResponse(events, series.Count, notCached, complete);
     }
 
+    /// <summary>
+    /// How many of a search's requests Google is sent at once. Each calendar takes five, and they share
+    /// the account's quota with saves and the sync.
+    /// </summary>
+    public const int MaxSearchesAtOnce = 6;
+
     /// <summary>One occurrence a search found, from the cache or, when <paramref name="NotCached"/>, from Google beyond the sync window.</summary>
     private sealed record Hit(EventInstance Event, CalendarSource Source, bool NotCached);
 
@@ -163,8 +169,23 @@ public sealed class CalendarReader(
             var accessToken = await google.AccessTokenAsync(tokens.Unprotect(connection.EncryptedRefreshToken), cancellationToken);
             var windowFrom = CalendarEndpoints.StartOfDay(window.From, zone);
             var windowTo = CalendarEndpoints.StartOfDay(window.To, zone);
+            // Not disposed: a search given up on may still be letting go of its turn.
+            var turns = new SemaphoreSlim(MaxSearchesAtOnce);
+            async Task<GoogleSearch> SearchInTurnAsync(CalendarSource source, DateTimeOffset? from, DateTimeOffset? to)
+            {
+                await turns.WaitAsync(cancellationToken);
+                try
+                {
+                    return await google.SearchEventsAsync(accessToken, source.GoogleCalendarId, text, from, to, cancellationToken);
+                }
+                finally
+                {
+                    turns.Release();
+                }
+            }
+
             var asks = sources.SelectMany(source => SearchRanges(windowFrom, windowTo)
-                .Select(range => (Source: source, Search: google.SearchEventsAsync(accessToken, source.GoogleCalendarId, text, range.From, range.To, cancellationToken))))
+                .Select(range => (Source: source, Search: SearchInTurnAsync(source, range.From, range.To))))
                 .ToList();
             foreach (var (source, search) in asks)
             {

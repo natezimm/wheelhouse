@@ -103,7 +103,7 @@ When a family instance turns on travel times (`WHEELHOUSE_TRAVEL_ENABLED`, [ADR 
 
 ## Google tokens
 
-The family's calendars come from one shared Google account, connected once by a parent. Its refresh token is encrypted with Data Protection (`GoogleTokens`, purpose `Wheelhouse.Calendar.GoogleRefreshToken`) before it is stored, so a copy of the database alone does not reveal it. Access tokens live only in memory. The consent round trip's `state` is time-limited (15 minutes) and names the family, so a code obtained for one family cannot be attached to another. Google's `invalid_grant` marks the connection as needing a reconnect instead of retrying.
+The family's calendars come from one shared Google account, connected once by a parent. Its refresh token is encrypted with Data Protection (`GoogleTokens`, purpose `Wheelhouse.Calendar.GoogleRefreshToken`) before it is stored, so a copy of the database alone does not reveal it. Access tokens live only in memory, for up to an hour, and are forgotten when Google refuses one or a parent disconnects. The consent round trip's `state` is time-limited (15 minutes) and names the family, so a code obtained for one family cannot be attached to another. Google's `invalid_grant` marks the connection as needing a reconnect instead of retrying.
 
 The scope is the full `https://www.googleapis.com/auth/calendar`, because Wheelhouse lists the account's calendars and writes to them. Narrower scopes (`calendar.events` plus `calendar.calendarlist.readonly`) would do the same job and are listed below as a follow-up; changing them needs every family to connect again.
 

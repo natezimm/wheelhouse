@@ -288,9 +288,19 @@ public sealed class CalendarSync(
         var now = time.GetUtcNow();
         var events = await google.ListEventsAsync(accessToken, source.GoogleCalendarId, now - Behind, now + Ahead, cancellationToken);
 
-        // Google keeps a series' rule on its first event, so each series' first event is asked for it.
+        // Google keeps a series' rule on its first event. They are read together, and any the answer
+        // leaves out, or the only one there is, is asked for on its own.
+        var series = events.Select(e => e.RecurringEventId).OfType<string>().Distinct().ToList();
         var rules = new Dictionary<string, string?>();
-        foreach (var seriesId in events.Select(e => e.RecurringEventId).OfType<string>().Distinct())
+        if (series.Count > 1)
+        {
+            foreach (var (id, rule) in await google.ListSeriesRulesAsync(accessToken, source.GoogleCalendarId, now - Behind, now + Ahead, cancellationToken))
+            {
+                rules[id] = rule;
+            }
+        }
+
+        foreach (var seriesId in series.Where(id => !rules.ContainsKey(id)))
         {
             rules[seriesId] = (await google.GetEventAsync(accessToken, source.GoogleCalendarId, seriesId, cancellationToken))?.Recurrence;
         }

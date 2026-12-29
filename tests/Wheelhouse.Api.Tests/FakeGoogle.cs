@@ -64,7 +64,7 @@ internal sealed class FakeGoogle : IGoogleCalendar
     public Func<Task>? AfterPatch { get; set; }
 
     /// <summary>
-    /// Failures Google answers with, each once and in order: the call ("token", "changes", "list",
+    /// Failures Google answers with, each once and in order: the call ("token", "changes", "list", "rules",
     /// "get", "move" or "patch"), the calendar it fails for (null for any) and what the client throws, as
     /// <see cref="GoogleCalendarApi"/> would for that answer.
     /// </summary>
@@ -241,6 +241,17 @@ internal sealed class FakeGoogle : IGoogleCalendar
         return AfterListing is { } after ? AnswerLate(after, listed) : Task.FromResult(listed);
     }
 
+    /// <summary>Series Google leaves out when asked for every rule at once.</summary>
+    public HashSet<string> RulesLeftOut { get; } = [];
+
+    public Task<IReadOnlyDictionary<string, string>> ListSeriesRulesAsync(
+        string accessToken, string calendarId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        Answer("rules", calendarId);
+        return Task.FromResult<IReadOnlyDictionary<string, string>>(EventsOf(calendarId)
+            .Where(e => _series.ContainsKey(e.Id) && !RulesLeftOut.Contains(e.Id)).ToDictionary(e => e.Id, e => _series[e.Id].Rule));
+    }
+
     // Like Google, which compares in each event's own zone, all-day dates are taken as UTC here; a day either way is no test's concern.
     private static DateTimeOffset Start(GoogleEvent e) => e.StartsAt ?? new DateTimeOffset(e.StartDate!.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
@@ -255,8 +266,37 @@ internal sealed class FakeGoogle : IGoogleCalendar
     /// <summary>Calendars whose search fails as if Google could not be reached.</summary>
     public HashSet<string> SearchFails { get; } = [];
 
-    public Task<GoogleSearch> SearchEventsAsync(
+    /// <summary>The most searches that were waiting for an answer at the same time.</summary>
+    public int MostSearchesAtOnce { get; private set; }
+
+    private int _searching;
+
+    public async Task<GoogleSearch> SearchEventsAsync(
         string accessToken, string calendarId, string text, DateTimeOffset? from, DateTimeOffset? to, CancellationToken cancellationToken)
+    {
+        lock (Searched)
+        {
+            MostSearchesAtOnce = Math.Max(MostSearchesAtOnce, ++_searching);
+        }
+
+        try
+        {
+            await Task.Delay(20, cancellationToken);
+            lock (Searched)
+            {
+                return Search(calendarId, text, from, to);
+            }
+        }
+        finally
+        {
+            lock (Searched)
+            {
+                _searching--;
+            }
+        }
+    }
+
+    private GoogleSearch Search(string calendarId, string text, DateTimeOffset? from, DateTimeOffset? to)
     {
         Searched.Add((calendarId, text, from, to));
         if (SearchFails.Contains(calendarId))
@@ -276,7 +316,7 @@ internal sealed class FakeGoogle : IGoogleCalendar
             .Where(e => End(e) > min && Start(e) < max)
             .Where(e => $"{e.Title} {e.Location} {e.Description}".Contains(text, StringComparison.OrdinalIgnoreCase))
             .OrderBy(Start)];
-        return Task.FromResult(new GoogleSearch(found, SearchTruncates));
+        return new GoogleSearch(found, SearchTruncates);
     }
 
     /// <summary>Runs once a calendar's events are read and before they are answered, as when a save lands while Google's answer is on its way.</summary>

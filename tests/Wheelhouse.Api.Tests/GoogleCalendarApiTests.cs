@@ -9,10 +9,11 @@ namespace Wheelhouse.Api.Tests;
 /// <summary>The real Google client, talking to a stand-in for Google's HTTP endpoints.</summary>
 public sealed class GoogleCalendarApiTests
 {
-    private static GoogleCalendarApi ApiOver(Func<HttpRequestMessage, string, (HttpStatusCode, string)> google, List<string>? sent = null) =>
+    private static GoogleCalendarApi ApiOver(Func<HttpRequestMessage, string, (HttpStatusCode, string)> google, List<string>? sent = null, GoogleAccessTokens? tokens = null) =>
         new(
             new HttpClient(new StandIn(google, sent ?? [])),
-            Options.Create(new GoogleSignInOptions { ClientId = "client", ClientSecret = "secret" }));
+            Options.Create(new GoogleSignInOptions { ClientId = "client", ClientSecret = "secret" }),
+            tokens ?? new GoogleAccessTokens(TimeProvider.System));
 
     /// <summary>An ID token as Google sends it: header, claims and signature, base64url-encoded.</summary>
     private static string IdToken(string claims) =>
@@ -55,6 +56,70 @@ public sealed class GoogleCalendarApiTests
                 new GoogleCalendarEntry("kid", "Kid", null, CanWrite: false, Primary: false),
             ],
             calendars);
+    }
+
+    [Fact]
+    public async Task An_access_token_is_used_again_until_shortly_before_it_expires()
+    {
+        var clock = new ManualTime();
+        var asked = 0;
+        // Each request gets a client of its own, as on a server; the tokens are shared.
+        var tokens = new GoogleAccessTokens(clock);
+        GoogleCalendarApi Api() => ApiOver((_, _) => (HttpStatusCode.OK, $$"""{"access_token":"a{{++asked}}","expires_in":3599}"""), tokens: tokens);
+
+        Assert.Equal("a1", await Api().AccessTokenAsync("refresh", CancellationToken.None));
+        clock.Now += TimeSpan.FromMinutes(50);
+        Assert.Equal("a1", await Api().AccessTokenAsync("refresh", CancellationToken.None));
+        // Another connection has a token of its own.
+        Assert.Equal("a2", await Api().AccessTokenAsync("reconnected", CancellationToken.None));
+        clock.Now += TimeSpan.FromMinutes(6);
+        Assert.Equal("a3", await Api().AccessTokenAsync("refresh", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task An_access_token_google_refuses_or_revokes_is_not_used_again()
+    {
+        var asked = 0;
+        var api = ApiOver((request, _) => request.RequestUri!.AbsoluteUri switch
+        {
+            GoogleCalendarApi.TokenEndpoint => (HttpStatusCode.OK, $$"""{"access_token":"a{{++asked}}","expires_in":3599}"""),
+            GoogleCalendarApi.RevokeEndpoint => (HttpStatusCode.OK, "{}"),
+            _ => (HttpStatusCode.Unauthorized, "{}"),
+        });
+
+        var first = await api.AccessTokenAsync("refresh", CancellationToken.None);
+        await Assert.ThrowsAsync<HttpRequestException>(() => api.ListChangesAsync(first, "kid-cal", null, CancellationToken.None));
+        Assert.Equal("a2", await api.AccessTokenAsync("refresh", CancellationToken.None));
+
+        await api.RevokeAsync("refresh", CancellationToken.None);
+        Assert.Equal("a3", await api.AccessTokenAsync("refresh", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task The_rules_of_every_series_are_read_page_by_page()
+    {
+        var asked = new List<string>();
+        var api = ApiOver((request, _) =>
+        {
+            var url = request.RequestUri!.AbsoluteUri;
+            asked.Add(url);
+            return (HttpStatusCode.OK, url.Contains("pageToken=next")
+                ? """{"items":[{"id":"piano","recurrence":["EXDATE;VALUE=DATE:20261224","RRULE:FREQ=WEEKLY"]}]}"""
+                : """{"items":[{"id":"dentist"},{"id":"swim","recurrence":["RRULE:FREQ=DAILY"]},{"id":"swim_20261201","recurringEventId":"swim"}],"nextPageToken":"next"}""");
+        });
+
+        var rules = await api.ListSeriesRulesAsync("access", "kid-cal", new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), CancellationToken.None);
+
+        Assert.Equal(new Dictionary<string, string> { ["swim"] = "RRULE:FREQ=DAILY", ["piano"] = "RRULE:FREQ=WEEKLY" }, rules);
+        Assert.Equal(2, asked.Count);
+        Assert.All(asked, url => Assert.DoesNotContain("singleEvents", url));
+    }
+
+    private sealed class ManualTime : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     [Fact]

@@ -24,7 +24,7 @@ public interface IGoogleCalendar
     /// <summary>Tells Google to forget the grant, so the account no longer lists the app as having access.</summary>
     Task RevokeAsync(string refreshToken, CancellationToken cancellationToken);
 
-    /// <summary>A short-lived access token for the calls below.</summary>
+    /// <summary>A short-lived access token for the calls below, one asked for earlier while it is still good.</summary>
     /// <exception cref="GoogleGrantRevokedException">Google no longer accepts the refresh token.</exception>
     Task<string> AccessTokenAsync(string refreshToken, CancellationToken cancellationToken);
 
@@ -43,6 +43,15 @@ public interface IGoogleCalendar
     /// </summary>
     /// <exception cref="GoogleCalendarGoneException">The account can no longer see the calendar.</exception>
     Task<IReadOnlyList<GoogleEvent>> ListEventsAsync(
+        string accessToken, string calendarId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The rules of the calendar's series that reach into <paramref name="from"/> to
+    /// <paramref name="to"/>, by the series' id, read together. Google decides which series it
+    /// counts, so a caller asks for one that is missing on its own (<see cref="GetEventAsync"/>).
+    /// </summary>
+    /// <exception cref="GoogleCalendarGoneException">The account can no longer see the calendar.</exception>
+    Task<IReadOnlyDictionary<string, string>> ListSeriesRulesAsync(
         string accessToken, string calendarId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     /// <summary>
@@ -180,7 +189,7 @@ public sealed class GoogleGrantRevokedException() : Exception("Google no longer 
 /// (https://developers.google.com/identity/protocols/oauth2/web-server,
 /// https://developers.google.com/calendar/api/v3/reference).
 /// </summary>
-public sealed class GoogleCalendarApi(HttpClient http, IOptions<GoogleSignInOptions> client) : IGoogleCalendar
+public sealed class GoogleCalendarApi(HttpClient http, IOptions<GoogleSignInOptions> client, GoogleAccessTokens accessTokens) : IGoogleCalendar
 {
     /// <summary>
     /// The private extended property that names the members an event is for besides its calendar's
@@ -218,8 +227,7 @@ public sealed class GoogleCalendarApi(HttpClient http, IOptions<GoogleSignInOpti
             var url = $"{CalendarApi}users/me/calendarList?maxResults=250"
                 + (pageToken is null ? "" : $"&pageToken={Uri.EscapeDataString(pageToken)}");
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-            using var response = await http.SendAsync(request, cancellationToken);
+            using var response = await SendAsync(request, accessToken, cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var page = await response.Content.ReadFromJsonAsync<CalendarListPage>(cancellationToken)
@@ -239,6 +247,7 @@ public sealed class GoogleCalendarApi(HttpClient http, IOptions<GoogleSignInOpti
 
     public async Task RevokeAsync(string refreshToken, CancellationToken cancellationToken)
     {
+        accessTokens.Forget(refreshToken);
         using var response = await http.PostAsync(
             RevokeEndpoint,
             new FormUrlEncodedContent(new Dictionary<string, string> { ["token"] = refreshToken }),
@@ -297,6 +306,37 @@ public sealed class GoogleCalendarApi(HttpClient http, IOptions<GoogleSignInOpti
         return events;
     }
 
+    public async Task<IReadOnlyDictionary<string, string>> ListSeriesRulesAsync(
+        string accessToken, string calendarId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var rules = new Dictionary<string, string>();
+        string? pageToken = null;
+        do
+        {
+            // Without singleEvents Google answers each series once, as its first event with its rule.
+            var page = await GetEventsAsync(accessToken, calendarId, new Dictionary<string, string?>
+            {
+                ["timeMin"] = from.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"),
+                ["timeMax"] = to.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"),
+                ["maxResults"] = "2500",
+                ["fields"] = "nextPageToken,items(id,recurrence)",
+                ["pageToken"] = pageToken,
+            }, cancellationToken);
+            foreach (var item in page.Items ?? [])
+            {
+                if (RuleIn(item.Recurrence) is { } rule)
+                {
+                    rules[item.Id] = rule;
+                }
+            }
+
+            pageToken = page.NextPageToken;
+        }
+        while (pageToken is not null);
+
+        return rules;
+    }
+
     /// <summary>The most occurrences one calendar's search reads, so a daily series over years stays a few pages.</summary>
     public const int MaxSearchOccurrences = 1000;
 
@@ -331,8 +371,7 @@ public sealed class GoogleCalendarApi(HttpClient http, IOptions<GoogleSignInOpti
         var url = $"{CalendarApi}calendars/{Uri.EscapeDataString(calendarId)}/events"
             + QueryString.Create(query.Where(pair => pair.Value is not null));
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        using var response = await http.SendAsync(request, cancellationToken);
+        using var response = await SendAsync(request, accessToken, cancellationToken);
         await ThrowIfRateLimitedAsync(response, cancellationToken);
 
         switch (response.StatusCode)
@@ -386,8 +425,7 @@ public sealed class GoogleCalendarApi(HttpClient http, IOptions<GoogleSignInOpti
     {
         using var request = new HttpRequestMessage(HttpMethod.Delete, EventUrl(calendarId, eventId));
         IfMatch(request, etag);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        using var response = await http.SendAsync(request, cancellationToken);
+        using var response = await SendAsync(request, accessToken, cancellationToken);
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
         {
             return;
@@ -483,8 +521,7 @@ public sealed class GoogleCalendarApi(HttpClient http, IOptions<GoogleSignInOpti
     private async Task<GoogleEvent> SendForEventAsync(
         HttpRequestMessage request, string accessToken, string calendarId, string? eventId, CancellationToken cancellationToken)
     {
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        using var response = await http.SendAsync(request, cancellationToken);
+        using var response = await SendAsync(request, accessToken, cancellationToken);
         if (eventId is not null && response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
         {
             throw new GoogleEventGoneException(eventId);
@@ -563,13 +600,32 @@ public sealed class GoogleCalendarApi(HttpClient http, IOptions<GoogleSignInOpti
         return null;
     }
 
+    /// <summary>Sends a request as the account. A refused access token is forgotten, so the next one asked for is new.</summary>
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, string accessToken, CancellationToken cancellationToken)
+    {
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        var response = await http.SendAsync(request, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            accessTokens.Refused(accessToken);
+        }
+
+        return response;
+    }
+
     public async Task<string> AccessTokenAsync(string refreshToken, CancellationToken cancellationToken)
     {
+        if (accessTokens.Find(refreshToken) is { } kept)
+        {
+            return kept;
+        }
+
         var tokens = await RequestTokensAsync(new Dictionary<string, string>
         {
             ["grant_type"] = "refresh_token",
             ["refresh_token"] = refreshToken,
         }, cancellationToken);
+        accessTokens.Keep(refreshToken, tokens.AccessToken, TimeSpan.FromSeconds(tokens.ExpiresIn));
         return tokens.AccessToken;
     }
 
@@ -618,7 +674,8 @@ public sealed class GoogleCalendarApi(HttpClient http, IOptions<GoogleSignInOpti
         [property: JsonPropertyName("access_token")] string AccessToken,
         [property: JsonPropertyName("refresh_token")] string? RefreshToken,
         [property: JsonPropertyName("id_token")] string? IdToken,
-        [property: JsonPropertyName("scope")] string? Scope);
+        [property: JsonPropertyName("scope")] string? Scope,
+        [property: JsonPropertyName("expires_in")] int ExpiresIn = 0);
 
     private sealed record TokenError([property: JsonPropertyName("error")] string? Error);
 
