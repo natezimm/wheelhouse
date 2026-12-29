@@ -20,7 +20,7 @@ Wheelhouse's own metrics ([`Diagnostics/Telemetry.cs`](../src/Wheelhouse.Api/Dia
 | `wheelhouse.calendar.sync.families` | counter | `wheelhouse.outcome`: synced, needs_reconnect, rate_limited, failed |
 | `wheelhouse.calendar.sync.duration` | histogram, seconds | `wheelhouse.sync.asked` (a parent's change asked for it) |
 | `wheelhouse.google.throttled` | counter | `wheelhouse.outcome`: retried, gave_up |
-| `wheelhouse.reminders` | counter | `wheelhouse.outcome`: sent, gone, failed |
+| `wheelhouse.reminders` | counter | `wheelhouse.outcome`: sent, gone, refused, failed (tried again) |
 | `wheelhouse.client_errors` | counter | `wheelhouse.layout`: wall, desktop, phone, other |
 
 What never leaves: names, addresses, event titles and notes, query strings, and the paths of outbound calls
