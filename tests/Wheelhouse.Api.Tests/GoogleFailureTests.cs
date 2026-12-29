@@ -97,6 +97,10 @@ public sealed class GoogleFailureTests(ApiFactory factory)
         return await EventOf(family, "Piano");
     }
 
+    private static async Task<EventResponse> SecondPianoAsync(GoogleFamily family) =>
+        (await family.Parent.GetFromJsonAsync<CalendarResponse>($"/api/calendar?from={Today:yyyy-MM-dd}&to={Today.AddDays(14):yyyy-MM-dd}", ApiFactory.Json))!
+            .Events.Where(e => e.Title == "Piano").ElementAt(1);
+
     [Theory]
     [InlineData("?series=true")]
     [InlineData("?following=true")]
@@ -105,16 +109,17 @@ public sealed class GoogleFailureTests(ApiFactory factory)
         await using var family = await SyncedAsync();
         await PianoAsync(family);
         // The second occurrence, so that this and following splits the series.
-        var piano = (await CalendarOf(family.Parent)).Events.Last(e => e.Title == "Piano");
+        var piano = await SecondPianoAsync(family);
+        var swim = await EventOf(family, "Swim practice");
         HttpStatusCode? added = null;
         family.Google.AfterListing = async () => added =
-            (await family.Parent.PostAsJsonAsync("/api/calendar/events", Renamed(piano, "Dentist") with { Version = null }, ApiFactory.Json)).StatusCode;
+            (await family.Parent.PostAsJsonAsync("/api/calendar/events", Renamed(swim, "Dentist") with { Version = null }, ApiFactory.Json)).StatusCode;
 
         var changed = await ChangeAsync(family, piano, Renamed(piano, "Piano with Ms Lee"), query);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Created), (changed.StatusCode, added));
         Assert.Contains("Dentist", await TitlesOf(family));
-        Assert.Contains("Piano with Ms Lee", await TitlesOf(family));
+        Assert.Contains(query == "?series=true" ? "Piano with Ms Lee" : "Piano", await TitlesOf(family));
     }
 
     [Fact]
@@ -232,6 +237,60 @@ public sealed class GoogleFailureTests(ApiFactory factory)
         Assert.Equal(everyone, (await EventOf(family, original.Title)).CalendarId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_move_google_refuses_keeps_the_event_and_its_calendar(bool calendarGone)
+    {
+        await using var family = await SyncedAsync();
+        var swim = await EventOf(family, "Swim practice");
+        var everyone = (await EventOf(family, "Family dinner")).CalendarId;
+        family.Google.Faults.Add(("move", null, calendarGone ? new GoogleCalendarGoneException("family-cal") : new GoogleEventGoneException("swim")));
+
+        var refused = await ChangeAsync(family, swim, Renamed(swim, "Swim meet", everyone));
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Contains("move this to Family", await refused.Content.ReadAsStringAsync());
+        // Still there, and its own calendar still takes changes.
+        var again = await EventOf(family, "Swim practice");
+        Assert.Equal(HttpStatusCode.OK, (await ChangeAsync(family, again, Renamed(again, "Swim meet"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_change_overtaken_after_the_move_is_not_said_to_be_saved()
+    {
+        await using var family = await SyncedAsync();
+        var swim = await EventOf(family, "Swim practice");
+        var everyone = (await EventOf(family, "Family dinner")).CalendarId;
+        // Someone changes the event in Google between the move and the notes being saved.
+        family.Google.AfterMove = () => family.Google.Put("family-cal", family.Google.Find("family-cal", "swim")!);
+
+        var failed = await ChangeAsync(family, swim, Renamed(swim, "Swim practice", everyone) with { Description = "Bring goggles" });
+
+        Assert.Equal(HttpStatusCode.Conflict, failed.StatusCode);
+        Assert.Equal(everyone, (await EventOf(family, "Swim practice")).CalendarId);
+    }
+
+    [Fact]
+    public async Task Ending_a_series_whose_events_another_save_took_away_still_works()
+    {
+        await using var family = await SyncedAsync();
+        await PianoAsync(family);
+        var familyId = (await family.FamilyAsync()).Id;
+        // The series' events, over fifty, are read before Google is asked and gone when they are saved.
+        family.Google.AfterPatch = async () =>
+        {
+            await using var scope = family.WithFake.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<WheelhouseDbContext>();
+            Assert.True(await db.EventInstances.IgnoreQueryFilters().Where(e => e.FamilyId == familyId && e.RecurringEventId == "piano").ExecuteDeleteAsync() > 50);
+        };
+
+        var ended = await family.Parent.DeleteAsync($"/api/calendar/events/{(await SecondPianoAsync(family)).Id}?following=true");
+
+        Assert.Equal(HttpStatusCode.NoContent, ended.StatusCode);
+        Assert.DoesNotContain("Piano", await TitlesOf(family));
+    }
+
     [Fact]
     public async Task An_event_two_screens_delete_at_once_is_deleted_for_both()
     {
@@ -287,7 +346,7 @@ public sealed class GoogleFailureTests(ApiFactory factory)
     {
         await using var family = await SyncedAsync();
         await PianoAsync(family);
-        var piano = (await CalendarOf(family.Parent)).Events.Last(e => e.Title == "Piano");
+        var piano = await SecondPianoAsync(family);
         family.Google.Faults.Add(("patch", null, new GoogleEventChangedException("piano")));
         // The first reads look at the event and its series before the change; the one after the conflict fails.
         family.Google.FailGetAfter = query.Length > 0 ? 2 : 0;

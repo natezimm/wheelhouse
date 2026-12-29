@@ -393,7 +393,7 @@ public static class EventEndpoints
                         await SaveAsync(db, cancellationToken);
                     }
 
-                    return HalfMovedProblem(half, from);
+                    return HalfMovedProblem(half, from, to!);
                 }
             }
             else
@@ -420,7 +420,7 @@ public static class EventEndpoints
                         CalendarSync.CopyTo(row, moved.Event);
                         row.CalendarSourceId = moved.In.Id;
                         await SaveAsync(db, cancellationToken);
-                        return HalfMovedProblem(moved, from);
+                        return HalfMovedProblem(moved, from, to!);
                     }
 
                     stored = moved.Event;
@@ -865,16 +865,20 @@ public static class EventEndpoints
     /// </summary>
     private static async Task SaveAsync(WheelhouseDbContext db, CancellationToken cancellationToken)
     {
-        for (var left = 10; ; left--)
+        for (var left = 5; ; left--)
         {
             try
             {
                 await db.SaveChangesAsync(cancellationToken);
                 return;
             }
-            catch (DbUpdateConcurrencyException exception) when (left > 0 && exception.Entries.Count > 0 && exception.Entries.All(e => e.Entity is EventInstance))
+            catch (DbUpdateConcurrencyException exception) when (left > 0 && exception.Entries.All(e => e.Entity is EventInstance))
             {
-                foreach (var entry in exception.Entries)
+                // PostgreSQL names one missing row a try, and a whole series can be gone, so all of them are looked up.
+                var changing = db.ChangeTracker.Entries<EventInstance>().Where(e => e.State is EntityState.Modified or EntityState.Deleted).ToList();
+                var ids = changing.Select(e => e.Entity.Id).ToList();
+                var there = (await db.EventInstances.Where(e => ids.Contains(e.Id)).Select(e => e.Id).ToListAsync(cancellationToken)).ToHashSet();
+                foreach (var entry in changing.Where(e => !there.Contains(e.Entity.Id)))
                 {
                     entry.State = EntityState.Detached;
                 }
@@ -902,9 +906,10 @@ public static class EventEndpoints
     private static bool IsGone(EventInstance row, WheelhouseDbContext db) => db.Entry(row).State == EntityState.Detached;
 
     /// <summary>What to tell the screen when an event was to be moved and changed, and only part of that could be done.</summary>
-    private static ProblemHttpResult HalfMovedProblem(MovedEvent moved, CalendarSource from) => TypedResults.Problem(
+    private static ProblemHttpResult HalfMovedProblem(MovedEvent moved, CalendarSource from, CalendarSource to) => TypedResults.Problem(
         statusCode: StatusCodes.Status409Conflict,
-        title: moved.In == from
+        title: moved.MoveRefused ? $"Google wouldn't move this to {to.Name}, so nothing changed. Choose another calendar."
+            : moved.In == from
             ? "Google couldn't finish this change, so nothing changed. Try again."
             : $"Google moved this to {moved.In.Name} but couldn't save the other changes. Close it, then make them again.");
 
@@ -1191,8 +1196,8 @@ public static class EventEndpoints
         _ => null,
     };
 
-    /// <summary>An event moved to another calendar: as Google has it, which calendar it is in now, and whether the rest of the change was saved too.</summary>
-    private sealed record MovedEvent(GoogleEvent Event, CalendarSource In, bool Changed);
+    /// <summary>An event moved to another calendar: as Google has it, which calendar it is in now, whether the rest of the change was saved too, and whether Google refused the move itself.</summary>
+    private sealed record MovedEvent(GoogleEvent Event, CalendarSource In, bool Changed, bool MoveRefused = false);
 
     /// <summary>One change on a family instance: an access token for the shared account, and what to answer when Google refuses.</summary>
     private sealed class GoogleWrite
@@ -1286,10 +1291,23 @@ public static class EventEndpoints
         /// refused, and then nothing has changed and the screen can simply save again. When the change
         /// fails after it, the event is moved back.
         /// </summary>
-        /// <remarks>Failures of the move itself are thrown. It never stops halfway for a screen that goes away.</remarks>
+        /// <remarks>A move that could not be asked for, or of an event that is gone, throws. It never stops halfway for a screen that goes away.</remarks>
         public async Task<MovedEvent> MoveAndChangeAsync(string eventId, CalendarSource from, CalendarSource to, GoogleEventDraft draft)
         {
-            var moved = await MoveAsync();
+            GoogleEvent moved;
+            try
+            {
+                moved = await MoveAsync();
+            }
+            catch (Exception exception) when (exception is GoogleEventGoneException or GoogleCalendarGoneException)
+            {
+                // Google says the same of a missing event and a missing calendar to move it to.
+                var still = await _google.GetEventAsync(AccessToken!, from.GoogleCalendarId, eventId, CancellationToken.None) ?? throw new GoogleEventGoneException(eventId);
+                _logger.LogWarning(exception, "Google refused to move an event that is still there.");
+                return new MovedEvent(still, from, Changed: false, MoveRefused: true);
+            }
+
+            var refused = false;
             try
             {
                 return new MovedEvent(await _google.PatchEventAsync(AccessToken!, to.GoogleCalendarId, eventId, moved.ETag, draft, CancellationToken.None), to, Changed: true);
@@ -1297,6 +1315,7 @@ public static class EventEndpoints
             catch (Exception exception) when (exception is GoogleEventChangedException || IsProblem(exception))
             {
                 _logger.LogWarning(exception, "Google moved an event but did not answer that it changed it.");
+                refused = exception is GoogleEventChangedException;
             }
 
             var now = moved;
@@ -1306,7 +1325,7 @@ public static class EventEndpoints
                 if (now.ETag != moved.ETag)
                 {
                     // Either only Google's answer was lost, or someone changed the event in between; theirs stays.
-                    return new MovedEvent(now, to, Changed: Says(now, draft));
+                    return new MovedEvent(now, to, Changed: !refused && Says(now, draft));
                 }
 
                 return new MovedEvent(await _google.MoveEventAsync(AccessToken!, to.GoogleCalendarId, eventId, from.GoogleCalendarId, CancellationToken.None), from, Changed: false);
@@ -1344,10 +1363,16 @@ public static class EventEndpoints
             }
         }
 
-        /// <summary>Whether the event reads as the draft asked, in what every draft sets.</summary>
+        /// <summary>Whether the event reads as the draft asked, in everything the draft sets.</summary>
         private static bool Says(GoogleEvent stored, GoogleEventDraft draft) =>
             (stored.Title, stored.Location, stored.StartsAt, stored.EndsAt, stored.StartDate, stored.EndDate)
-            == (draft.Title, draft.Location, draft.StartsAt, draft.EndsAt, draft.StartDate, draft.EndDate);
+            == (draft.Title, draft.Location, draft.StartsAt, draft.EndsAt, draft.StartDate, draft.EndDate)
+            && (draft.Description is null || draft.Description == (stored.Description ?? ""))
+            && (draft.MemberIds is null || draft.MemberIds.ToHashSet().SetEquals(stored.MemberIds ?? []))
+            && (draft.Private is null || draft.Private == stored.Private)
+            && (draft.Countdown is null || draft.Countdown == stored.Countdown)
+            && (draft.Remind is null || draft.Remind == stored.Remind)
+            && (draft.Recurrence is null || draft.Recurrence == stored.Recurrence);
 
         /// <summary>Like <see cref="RefreshAsync"/>, with the row as Google has it now already read.</summary>
         public async Task<EventResponse?> ShowAsync(EventInstance row, CalendarSource source, GoogleEvent? current, CancellationToken cancellationToken)

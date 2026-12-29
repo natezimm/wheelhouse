@@ -54,6 +54,9 @@ internal sealed class FakeGoogle : IGoogleCalendar
     /// <summary>Runs once as a delete arrives, as when another screen's save lands first.</summary>
     public Func<Task>? BeforeDelete { get; set; }
 
+    /// <summary>Runs once when an event is moved and before that is answered.</summary>
+    public Action? AfterMove { get; set; }
+
     /// <summary>How many more reads of one event work before one fails, or null when none is to fail.</summary>
     public int? FailGetAfter { get; set; }
 
@@ -62,7 +65,7 @@ internal sealed class FakeGoogle : IGoogleCalendar
 
     /// <summary>
     /// Failures Google answers with, each once and in order: the call ("token", "changes", "list",
-    /// "get" or "patch"), the calendar it fails for (null for any) and what the client throws, as
+    /// "get", "move" or "patch"), the calendar it fails for (null for any) and what the client throws, as
     /// <see cref="GoogleCalendarApi"/> would for that answer.
     /// </summary>
     public List<(string Call, string? CalendarId, Exception Error)> Faults { get; } = [];
@@ -326,6 +329,7 @@ internal sealed class FakeGoogle : IGoogleCalendar
         string accessToken, string calendarId, string eventId, string toCalendarId, CancellationToken cancellationToken)
     {
         FailIfAsked("move");
+        Answer("move", calendarId);
         Writes.Add(("move", calendarId, eventId, null));
         var current = Current(calendarId, eventId, etag: null);
         Remove(calendarId, eventId);
@@ -337,7 +341,10 @@ internal sealed class FakeGoogle : IGoogleCalendar
             Put(toCalendarId, changedAlone);
         }
         FailIfAsked("move, after making it");
-        return Task.FromResult(Find(toCalendarId, eventId)!);
+        var moved = Find(toCalendarId, eventId)!;
+        AfterMove?.Invoke();
+        AfterMove = null;
+        return Task.FromResult(moved);
     }
 
     public async Task DeleteEventAsync(string accessToken, string calendarId, string eventId, string? etag, CancellationToken cancellationToken)

@@ -242,7 +242,7 @@ public sealed class CalendarSync(
                 await outer.CreateSavepointAsync(savepoint, cancellationToken);
             }
 
-            await db.LockCalendarAsync([familyId], cancellationToken);
+            await db.LockFamiliesAsync([familyId], cancellationToken);
             if (await ChangeNumberAsync(familyId, cancellationToken) == seen)
             {
                 // The rows as they are now, not as this request first read or changed them.

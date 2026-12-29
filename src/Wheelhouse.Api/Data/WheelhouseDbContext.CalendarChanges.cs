@@ -69,7 +69,7 @@ public sealed partial class WheelhouseDbContext
         {
             // Taken before the first row, so saves of one family run one after the other instead of
             // meeting halfway, each holding what the other needs.
-            await LockCalendarAsync(families, cancellationToken);
+            await LockFamiliesAsync(families, cancellationToken);
             var saved = await base.SaveChangesAsync(acceptAllChangesOnSuccess: false, cancellationToken);
             foreach (var familyId in families)
             {
@@ -112,7 +112,7 @@ public sealed partial class WheelhouseDbContext
     /// Holds off every other change to these families' calendars until the current transaction ends.
     /// Reads, and rows that only refer to the family, go on.
     /// </summary>
-    public Task LockCalendarAsync(IReadOnlyCollection<Guid> familyIds, CancellationToken cancellationToken) =>
+    public Task LockFamiliesAsync(IReadOnlyCollection<Guid> familyIds, CancellationToken cancellationToken) =>
         Database.ExecuteSqlAsync(LockFamilies(familyIds), cancellationToken);
 
     private static FormattableString LockFamilies(IReadOnlyCollection<Guid> familyIds)
