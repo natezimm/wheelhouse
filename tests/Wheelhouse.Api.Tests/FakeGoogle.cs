@@ -165,21 +165,22 @@ internal sealed class FakeGoogle : IGoogleCalendar
         return Task.FromResult(new GoogleGrant($"refresh-{code}", Email, Scopes));
     }
 
-    public Task<IReadOnlyList<GoogleCalendarEntry>> ListCalendarsAsync(string refreshToken, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<GoogleCalendarEntry>> ListCalendarsAsync(string refreshToken, CancellationToken cancellationToken)
     {
+        await RefuseLateAsync();
         LastRefreshToken = refreshToken;
         if (Revoked)
         {
             throw new GoogleGrantRevokedException();
         }
 
-        return Task.FromResult<IReadOnlyList<GoogleCalendarEntry>>(
+        return
         [
             new("holidays", "Holidays", "#16a765", CanWrite: false, Primary: false),
             new("family-cal", "Family", "#4986e7", CanWrite: true, Primary: false),
             new("primary", "Shared account", "#9fc6e7", CanWrite: true, Primary: true),
             new("alex-cal", "Alex", "#f83a22", CanWrite: true, Primary: false),
-        ]);
+        ];
     }
 
     public Task RevokeAsync(string refreshToken, CancellationToken cancellationToken)
@@ -188,11 +189,25 @@ internal sealed class FakeGoogle : IGoogleCalendar
         return Task.CompletedTask;
     }
 
-    public Task<string> AccessTokenAsync(string refreshToken, CancellationToken cancellationToken)
+    public async Task<string> AccessTokenAsync(string refreshToken, CancellationToken cancellationToken)
     {
+        await RefuseLateAsync();
         LastRefreshToken = refreshToken;
         Answer("token", null);
-        return Revoked ? throw new GoogleGrantRevokedException() : Task.FromResult($"access-{refreshToken}");
+        return Revoked ? throw new GoogleGrantRevokedException() : $"access-{refreshToken}";
+    }
+
+    /// <summary>Runs once when a refresh token is sent, which Google then refuses, as when a parent reconnects before the refusal arrives.</summary>
+    public Func<Task>? BeforeRefusal { get; set; }
+
+    private async Task RefuseLateAsync()
+    {
+        if (BeforeRefusal is { } before)
+        {
+            BeforeRefusal = null;
+            await before();
+            throw new GoogleGrantRevokedException();
+        }
     }
 
     public Task<GoogleChanges> ListChangesAsync(string accessToken, string calendarId, string? syncToken, CancellationToken cancellationToken)

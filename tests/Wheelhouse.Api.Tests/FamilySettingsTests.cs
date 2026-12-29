@@ -200,6 +200,31 @@ public sealed class FamilySettingsTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Two_parents_turned_into_kids_at_the_same_moment_leave_one_parent()
+    {
+        var parents = (await GetFamily()).Members.Where(member => member.Role == MemberRole.Parent).ToList();
+        Assert.Equal(2, parents.Count);
+        Task<HttpResponseMessage> Make(MemberResponse member, MemberRole role) =>
+            _parent.PutAsJsonAsync($"/api/family/members/{member.Id}", new MemberRequest(member.DisplayName, member.Color, role), ApiFactory.Json);
+
+        for (var round = 0; round < 10; round++)
+        {
+            var answers = await Task.WhenAll(parents.Select(parent => Make(parent, MemberRole.Kid)));
+
+            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.BadRequest], answers.Select(a => a.StatusCode).Order());
+            Assert.Single((await GetFamily()).Members, member => member.Role == MemberRole.Parent);
+            foreach (var parent in parents)
+            {
+                (await Make(parent, MemberRole.Parent)).EnsureSuccessStatusCode();
+            }
+        }
+
+        // Removing them is held to the same rule.
+        var removed = await Task.WhenAll(parents.Select(parent => _parent.DeleteAsync($"/api/family/members/{parent.Id}")));
+        Assert.Equal([HttpStatusCode.NoContent, HttpStatusCode.BadRequest], removed.Select(a => a.StatusCode).Order());
+    }
+
+    [Fact]
     public async Task Another_familys_member_cannot_be_changed_or_removed()
     {
         var otherFamilyId = Guid.NewGuid();

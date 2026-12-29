@@ -24,6 +24,9 @@ public sealed class ParentSignIn(
     private static readonly string[] Colors =
         ["#2F5FC4", "#B85A14", "#137A6D", "#7243B8", "#A8326E", "#2E7D32", "#B3261E", "#5B6470"];
 
+    /// <summary>The advisory lock that admits one first sign-in at a time; an arbitrary constant no other lock uses.</summary>
+    private const long FirstSignInLock = 0x57484C5349474E; // "WHLSIGN"
+
     // Nobody is signed in yet while these run, so there is no current family: each query opts
     // out of the family filter on purpose.
 
@@ -42,10 +45,15 @@ public sealed class ParentSignIn(
             return null;
         }
 
-        var account = await db.UserAccounts
-            .IgnoreQueryFilters()
-            .Include(a => a.Member)
-            .SingleOrDefaultAsync(a => a.GoogleSubject == google.Subject, cancellationToken);
+        var account = await AccountOfAsync(google, cancellationToken);
+        // First sign-ins run one at a time: two parents at once would each find no family and make their
+        // own, and one parent in two tabs would be linked twice.
+        await using var transaction = account is null ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+        if (transaction is not null)
+        {
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({FirstSignInLock})", cancellationToken);
+            account = await AccountOfAsync(google, cancellationToken);
+        }
 
         if (account is null)
         {
@@ -63,9 +71,19 @@ public sealed class ParentSignIn(
 
         account.Email = google.Email;
         await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         return WheelhousePrincipal.Parent(account.FamilyId, account.Id);
     }
+
+    private Task<UserAccount?> AccountOfAsync(GoogleIdentity google, CancellationToken cancellationToken) =>
+        db.UserAccounts
+            .IgnoreQueryFilters()
+            .Include(a => a.Member)
+            .SingleOrDefaultAsync(a => a.GoogleSubject == google.Subject, cancellationToken);
 
     /// <summary>
     /// Checked on every request a parent's cookie makes, so removing them from the family or

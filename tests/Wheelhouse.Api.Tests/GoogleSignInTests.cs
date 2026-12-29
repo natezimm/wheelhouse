@@ -7,9 +7,11 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Wheelhouse.Api.Auth;
+using Wheelhouse.Api.Data;
 using Wheelhouse.Api.Families;
 using Wheelhouse.Api.Instance;
 using Wheelhouse.Api.Sessions;
@@ -54,6 +56,26 @@ public sealed class GoogleSignInTests(ApiFactory factory)
         Assert.Contains($"client_id={ApiFactory.GoogleClientId}", google);
         Assert.Contains("redirect_uri=http%3A%2F%2Flocalhost%2Fapi%2Fauth%2Fgoogle%2Fcallback", google);
         Assert.Contains("prompt=select_account", google);
+    }
+
+    [Fact]
+    public async Task Parents_signing_in_first_at_the_same_moment_make_one_family()
+    {
+        using var instance = factory.NewFamilyInstance(Parents);
+        // Started once, before anyone signs in.
+        instance.CreateClient().Dispose();
+        for (var round = 0; round < 20; round++)
+        {
+            // One parent comes back in two tabs, too.
+            var signedIn = await Task.WhenAll(new[] { Alex, Sam, Alex }.Select(who => Task.Run(() => SignInAsync(instance, who))));
+
+            Assert.All(signedIn, Assert.NotNull);
+            await using var scope = instance.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<WheelhouseDbContext>();
+            var family = Assert.Single(await db.Families.IgnoreQueryFilters().Include(f => f.Members).ToListAsync());
+            Assert.Equal(["Alex", "Sam"], family.Members.Select(m => m.DisplayName).Order());
+            await db.Families.IgnoreQueryFilters().ExecuteDeleteAsync();
+        }
     }
 
     [Fact]

@@ -75,9 +75,14 @@ public sealed class CalendarSync(
         catch (Exception exception) when (exception is GoogleGrantRevokedException or CryptographicException)
         {
             // Either Google refused the grant or the key that encrypted it is gone; both need a new consent.
+            if (!await connection.RefusedAsync(db, cancellationToken))
+            {
+                // A parent connected again meanwhile, which asks for a sync of its own.
+                logger.LogInformation("Google refused an earlier connection of family {FamilyId}, which has a new one", familyId);
+                return true;
+            }
+
             logger.LogWarning(exception, "The Google connection of family {FamilyId} needs connecting again", familyId);
-            connection.Status = GoogleConnectionStatus.NeedsReauth;
-            await db.SaveChangesAsync(cancellationToken);
             return false;
         }
 

@@ -350,18 +350,19 @@ public static class GoogleConnectionEndpoints
         }
         catch (GoogleGrantRevokedException)
         {
-            connection.Status = GoogleConnectionStatus.NeedsReauth;
-            await db.SaveChangesAsync(cancellationToken);
-            return (null, ReconnectProblem());
+            // Refused with an earlier connection's token, the list can be read when tried again.
+            return (null, await connection.RefusedAsync(db, cancellationToken) ? ReconnectProblem() : UnreachableProblem());
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
             logger.LogWarning(exception, "Google's calendar list could not be read.");
-            return (null, TypedResults.Problem(
-                title: "Google could not be reached. Try again in a moment.",
-                statusCode: StatusCodes.Status503ServiceUnavailable));
+            return (null, UnreachableProblem());
         }
     }
+
+    private static ProblemHttpResult UnreachableProblem() => TypedResults.Problem(
+        title: "Google could not be reached. Try again in a moment.",
+        statusCode: StatusCodes.Status503ServiceUnavailable);
 
     private static ProblemHttpResult ReconnectProblem() => TypedResults.Problem(
         title: "Google no longer accepts the connection. Connect the family's Google account again.",

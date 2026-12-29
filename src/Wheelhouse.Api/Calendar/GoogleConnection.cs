@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Wheelhouse.Api.Data;
 
 namespace Wheelhouse.Api.Calendar;
@@ -25,6 +26,32 @@ public sealed class GoogleConnection : IFamilyOwned
     public GoogleConnectionStatus Status { get; set; } = GoogleConnectionStatus.Connected;
 
     public DateTimeOffset ConnectedAt { get; set; }
+
+    /// <summary>
+    /// Records that Google refused this connection's refresh token, unless a parent connected again
+    /// or disconnected while Google was answering: the refusal was then of a token no longer kept.
+    /// </summary>
+    /// <returns>Whether a parent now has to connect again.</returns>
+    public async Task<bool> RefusedAsync(WheelhouseDbContext db, CancellationToken cancellationToken)
+    {
+        await using var transaction = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+        await db.LockFamiliesAsync([FamilyId], cancellationToken);
+        var kept = await db.GoogleConnections.IgnoreQueryFilters().Where(c => c.Id == Id)
+            .Select(c => c.EncryptedRefreshToken).SingleOrDefaultAsync(cancellationToken);
+        if (kept != EncryptedRefreshToken)
+        {
+            return false;
+        }
+
+        Status = GoogleConnectionStatus.NeedsReauth;
+        await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return true;
+    }
 }
 
 public enum GoogleConnectionStatus

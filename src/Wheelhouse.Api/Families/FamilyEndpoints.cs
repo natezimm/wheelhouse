@@ -181,6 +181,7 @@ public static class FamilyEndpoints
         Guid id,
         MemberRequest request,
         WheelhouseDbContext db,
+        ICurrentFamily family,
         IOptions<InstanceOptions> instance,
         CalendarConnections calendar,
         CancellationToken cancellationToken)
@@ -191,6 +192,9 @@ public static class FamilyEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
+        // Whether this is the last parent holds only until someone else's change, so those wait for this one.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.LockFamiliesAsync([family.Id ?? Guid.Empty], cancellationToken);
         var member = await db.Members.SingleOrDefaultAsync(m => m.Id == id, cancellationToken);
         if (member is null)
         {
@@ -208,6 +212,7 @@ public static class FamilyEndpoints
         member.Avatar = request.Avatar;
         member.Role = request.Role;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         await calendar.PublishAsync();
 
         return TypedResults.Ok(MemberResponse.From(member));
@@ -216,10 +221,14 @@ public static class FamilyEndpoints
     private static async Task<Results<NoContent, ValidationProblem, NotFound>> RemoveMember(
         Guid id,
         WheelhouseDbContext db,
+        ICurrentFamily family,
         IOptions<InstanceOptions> instance,
         CalendarConnections calendar,
         CancellationToken cancellationToken)
     {
+        // Whether this is the last parent holds only until someone else's change, so those wait for this one.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.LockFamiliesAsync([family.Id ?? Guid.Empty], cancellationToken);
         var member = await db.Members.SingleOrDefaultAsync(m => m.Id == id, cancellationToken);
         if (member is null)
         {
@@ -233,6 +242,7 @@ public static class FamilyEndpoints
 
         db.Members.Remove(member);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         await calendar.PublishAsync();
 
         return TypedResults.NoContent();

@@ -1226,9 +1226,8 @@ public static class EventEndpoints
             }
             catch (Exception exception) when (exception is GoogleGrantRevokedException or CryptographicException)
             {
-                connection.Status = GoogleConnectionStatus.NeedsReauth;
-                await db.SaveChangesAsync(cancellationToken);
-                return new GoogleWrite { Problem = ReconnectProblem() };
+                // Refused with an earlier connection's token, the change works when tried again.
+                return new GoogleWrite { Problem = await connection.RefusedAsync(db, cancellationToken) ? ReconnectProblem() : UnreachableProblem() };
             }
             catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
             {
