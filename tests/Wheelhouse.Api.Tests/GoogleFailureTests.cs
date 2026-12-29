@@ -256,6 +256,29 @@ public sealed class GoogleFailureTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await ChangeAsync(family, again, Renamed(again, "Swim meet"))).StatusCode);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_change_made_in_google_just_before_a_move_is_not_overwritten(bool series)
+    {
+        await using var family = await SyncedAsync();
+        var original = series ? await PianoAsync(family) : await EventOf(family, "Swim practice");
+        var id = series ? "piano" : "swim";
+        var everyone = (await EventOf(family, "Family dinner")).CalendarId;
+        // Someone renames it in Google after its version was checked, and a move checks none.
+        family.Google.BeforeMove = () => family.Google.Put("alex-cal", family.Google.Find("alex-cal", id)! with { Title = "Theirs" });
+
+        var overtaken = await ChangeAsync(family, original, Renamed(original, "Ours", everyone), series ? "?series=true" : "");
+
+        Assert.Equal(HttpStatusCode.Conflict, overtaken.StatusCode);
+        Assert.Equal("Theirs", family.Google.Find("alex-cal", id)?.Title);
+        Assert.Null(family.Google.Find("family-cal", id));
+        if (!series)
+        {
+            Assert.Equal("Theirs", (await overtaken.Content.ReadFromJsonAsync<EventResponse>(ApiFactory.Json))!.Title);
+        }
+    }
+
     [Fact]
     public async Task A_change_overtaken_after_the_move_is_not_said_to_be_saved()
     {

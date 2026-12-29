@@ -57,6 +57,9 @@ internal sealed class FakeGoogle : IGoogleCalendar
     /// <summary>Runs once when an event is moved and before that is answered.</summary>
     public Action? AfterMove { get; set; }
 
+    /// <summary>Runs once just before a move is made: someone else's change landing after the event was read.</summary>
+    public Action? BeforeMove { get; set; }
+
     /// <summary>How many more reads of one event work before one fails, or null when none is to fail.</summary>
     public int? FailGetAfter { get; set; }
 
@@ -394,6 +397,8 @@ internal sealed class FakeGoogle : IGoogleCalendar
     public Task<GoogleEvent> MoveEventAsync(
         string accessToken, string calendarId, string eventId, string toCalendarId, CancellationToken cancellationToken)
     {
+        BeforeMove?.Invoke();
+        BeforeMove = null;
         FailIfAsked("move");
         Answer("move", calendarId);
         Writes.Add(("move", calendarId, eventId, null));
