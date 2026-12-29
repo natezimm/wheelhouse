@@ -384,7 +384,7 @@ public static class EventEndpoints
                 {
                     await google.PatchEventAsync(write.AccessToken!, from.GoogleCalendarId, master.Id, master.ETag, masterDraft, cancellationToken);
                 }
-                else if (await write.MoveAndChangeAsync(master.Id, from, to!, masterDraft) is { Changed: false } half)
+                else if (await write.MoveAndChangeAsync(master, from, to!, masterDraft) is { Changed: false } half)
                 {
                     // Every occurrence has a new version, wherever the series is now.
                     if (!await ListAsync([from, to!], write.AccessToken!, sync, syncSoon, logger, cancellationToken) && half.In == to)
@@ -414,7 +414,7 @@ public static class EventEndpoints
                             : TypedResults.NotFound();
                     }
 
-                    var moved = await write.MoveAndChangeAsync(row.GoogleEventId, from, to!, draft!);
+                    var moved = await write.MoveAndChangeAsync(current!, from, to!, draft!);
                     if (!moved.Changed)
                     {
                         CalendarSync.CopyTo(row, moved.Event);
@@ -1289,11 +1289,14 @@ public static class EventEndpoints
         /// Moves an event, or a series by its first event, to another calendar and then changes it.
         /// Google has no single call for both. The move goes first because it is the likelier to be
         /// refused, and then nothing has changed and the screen can simply save again. When the change
-        /// fails after it, the event is moved back.
+        /// fails after it, the event is moved back. So it is when the event no longer reads as
+        /// <paramref name="seen"/>, the version the change was made from: a move cannot carry an
+        /// <c>If-Match</c>, and changing the event then would overwrite someone else's edit.
         /// </summary>
         /// <remarks>A move that could not be asked for, or of an event that is gone, throws. It never stops halfway for a screen that goes away.</remarks>
-        public async Task<MovedEvent> MoveAndChangeAsync(string eventId, CalendarSource from, CalendarSource to, GoogleEventDraft draft)
+        public async Task<MovedEvent> MoveAndChangeAsync(GoogleEvent seen, CalendarSource from, CalendarSource to, GoogleEventDraft draft)
         {
+            var eventId = seen.Id;
             GoogleEvent moved;
             try
             {
@@ -1305,6 +1308,21 @@ public static class EventEndpoints
                 var still = await _google.GetEventAsync(AccessToken!, from.GoogleCalendarId, eventId, CancellationToken.None) ?? throw new GoogleEventGoneException(eventId);
                 _logger.LogWarning(exception, "Google refused to move an event that is still there.");
                 return new MovedEvent(still, from, Changed: false, MoveRefused: true);
+            }
+
+            if (!ReadsAs(moved, seen))
+            {
+                try
+                {
+                    await _google.MoveEventAsync(AccessToken!, to.GoogleCalendarId, eventId, from.GoogleCalendarId, CancellationToken.None);
+                }
+                catch (Exception undo) when (IsProblem(undo))
+                {
+                    _logger.LogWarning(undo, "Could not move back an event that changed in Google just before its move; it stays in its new calendar.");
+                    return new MovedEvent(moved, to, Changed: false);
+                }
+
+                throw new GoogleEventChangedException(eventId);
             }
 
             var refused = false;
@@ -1362,6 +1380,15 @@ public static class EventEndpoints
                 }
             }
         }
+
+        /// <summary>
+        /// Whether a moved event still says what it did before. Its version is new either way, so its
+        /// text, times and rule are compared; reminders and hidden tags are left out, as Google keeps
+        /// those per calendar and may answer them differently after a move.
+        /// </summary>
+        private static bool ReadsAs(GoogleEvent moved, GoogleEvent seen) =>
+            (moved.Title, moved.Location, moved.StartsAt, moved.EndsAt, moved.StartDate, moved.EndDate, moved.Description, moved.Recurrence)
+            == (seen.Title, seen.Location, seen.StartsAt, seen.EndsAt, seen.StartDate, seen.EndDate, seen.Description, seen.Recurrence);
 
         /// <summary>Whether the event reads as the draft asked, in everything the draft sets.</summary>
         private static bool Says(GoogleEvent stored, GoogleEventDraft draft) =>
