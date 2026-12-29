@@ -58,6 +58,7 @@ public static class ReminderEndpoints
         services.AddOptions<ReminderOptions>().BindConfiguration(ReminderOptions.Section);
         services.AddSingleton<VapidKeys>();
         services.AddHttpClient<WebPush>(client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddSingleton<PushRetries>();
         services.AddScoped<ReminderSender>();
         services.AddScoped<MorningBrief>();
         services.AddHostedService<ReminderService>();
