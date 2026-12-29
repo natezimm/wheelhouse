@@ -202,6 +202,129 @@ public sealed class ReminderTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.PostAsJsonAsync("/api/reminders/current", new ReminderEndpointRequest(browser.Endpoint), ApiFactory.Json)).StatusCode);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task A_reminder_its_push_service_fails_to_take_is_sent_again_after_a_wait(HttpStatusCode failure)
+    {
+        var push = new FakePushService { Answer = failure };
+        var clock = new ManualTime();
+        await using var host = HostWith(push, clock);
+        using var visitor = await VisitorAsync(host);
+        var browser = new FakeBrowser();
+        var family = await FamilyOf(visitor);
+        (await visitor.PutAsJsonAsync("/api/reminders", browser.Subscribe(15, []), ApiFactory.Json)).EnsureSuccessStatusCode();
+        await AddEventAsync(family.Id, "Marlowe Household", "Reminder dentist", TimeSpan.FromMinutes(10));
+        await AddEventAsync(family.Id, "Marlowe Household", "Reminder swim", TimeSpan.FromMinutes(11));
+
+        // The first failure ends the pass for this phone, and the next pass is inside its wait.
+        await SendDueAsync(host);
+        await SendDueAsync(host);
+        Assert.Single(push.To(browser));
+
+        push.Answer = HttpStatusCode.Created;
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await SendDueAsync(host);
+        await SendDueAsync(host);
+
+        var sent = push.To(browser).Skip(1).Select(r => browser.Read(r.Body)).ToList();
+        Assert.Equal(["Reminder dentist", "Reminder swim"], sent.Select(m => m.GetProperty("title").GetString()).Order());
+        // Written again for the time it goes out, not the time it first failed.
+        Assert.StartsWith("In 9 min · ", sent.Single(m => m.GetProperty("title").GetString() == "Reminder dentist").GetProperty("body").GetString());
+    }
+
+    [Fact]
+    public void Each_failure_in_a_row_waits_longer_and_an_old_outage_is_forgotten()
+    {
+        var clock = new ManualTime();
+        var retries = new PushRetries(clock);
+        var phone = Guid.NewGuid();
+        void FailsAndWaits(TimeSpan wait)
+        {
+            retries.Failed(phone);
+            clock.Advance(wait - TimeSpan.FromSeconds(5));
+            Assert.True(retries.IsWaiting(phone));
+            clock.Advance(TimeSpan.FromSeconds(5));
+            Assert.False(retries.IsWaiting(phone));
+        }
+
+        foreach (var seconds in (int[])[30, 60, 120, 240, 300, 300])
+        {
+            FailsAndWaits(TimeSpan.FromSeconds(seconds));
+        }
+
+        clock.Advance(TimeSpan.FromHours(1));
+        FailsAndWaits(PushRetries.First);
+    }
+
+    [Fact]
+    public async Task A_reminder_its_push_service_refuses_is_not_sent_again()
+    {
+        var push = new FakePushService { Answer = HttpStatusCode.BadRequest };
+        var clock = new ManualTime();
+        await using var host = HostWith(push, clock);
+        using var visitor = await VisitorAsync(host);
+        var browser = new FakeBrowser();
+        (await visitor.PutAsJsonAsync("/api/reminders", browser.Subscribe(15, []), ApiFactory.Json)).EnsureSuccessStatusCode();
+        await AddEventAsync((await FamilyOf(visitor)).Id, "Marlowe Household", "Reminder dentist", TimeSpan.FromMinutes(10));
+
+        await SendDueAsync(host);
+        clock.Advance(TimeSpan.FromMinutes(5));
+        await SendDueAsync(host);
+
+        Assert.Single(push.To(browser));
+    }
+
+    [Fact]
+    public async Task A_reminder_cut_off_by_a_restart_goes_out_at_the_next_pass()
+    {
+        using var stopping = new CancellationTokenSource();
+        var push = new FakePushService { Arriving = stopping.Cancel };
+        await using var host = HostWith(push);
+        using var visitor = await VisitorAsync(host);
+        var browser = new FakeBrowser();
+        (await visitor.PutAsJsonAsync("/api/reminders", browser.Subscribe(15, []), ApiFactory.Json)).EnsureSuccessStatusCode();
+        await AddEventAsync((await FamilyOf(visitor)).Id, "Marlowe Household", "Reminder dentist", TimeSpan.FromMinutes(10));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => SendDueAsync(host, stopping.Token));
+        push.Arriving = null;
+        await SendDueAsync(host);
+
+        Assert.Equal(2, push.To(browser).Count());
+    }
+
+    [Fact]
+    public async Task A_morning_brief_its_push_service_fails_to_take_is_sent_again()
+    {
+        var push = new FakePushService { Answer = HttpStatusCode.ServiceUnavailable };
+        var clock = new ManualTime();
+        await using var host = HostWith(push, clock);
+        using var visitor = await VisitorAsync(host);
+        var browser = new FakeBrowser();
+        var family = await FamilyOf(visitor);
+        (await visitor.PutAsJsonAsync("/api/reminders", browser.Subscribe(15, []) with { BriefMinutes = 420 }, ApiFactory.Json)).EnsureSuccessStatusCode();
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(family.TimeZone);
+        if (TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone) is { Hour: 23, Minute: >= 55 })
+        {
+            // The retry must fall on the same day.
+            clock.Advance(TimeSpan.FromMinutes(-10));
+        }
+
+        var minutes = (int)TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).TimeOfDay.TotalMinutes;
+        await using (var db = factory.DbContextFor(family.Id))
+        {
+            await db.ReminderSubscriptions.ExecuteUpdateAsync(set => set.SetProperty(s => s.BriefMinutes, minutes));
+        }
+
+        await SendDueAsync(host);
+        push.Answer = HttpStatusCode.Created;
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await SendDueAsync(host);
+        await SendDueAsync(host);
+
+        Assert.Equal(["brief", "brief"], push.To(browser).Select(r => browser.Read(r.Body).GetProperty("tag").GetString()));
+    }
+
     [Fact]
     public async Task A_test_reminder_goes_out_on_request_and_turning_reminders_off_forgets_the_browser()
     {
@@ -455,9 +578,14 @@ public sealed class ReminderTests(ApiFactory factory)
     }
 
     /// <summary>A host whose pushes and weather go to stand-ins, so nothing leaves the test.</summary>
-    private WebApplicationFactory<Program> HostWith(FakePushService push) =>
+    private WebApplicationFactory<Program> HostWith(FakePushService push, ManualTime? clock = null) =>
         factory.Demo.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
+            if (clock is not null)
+            {
+                services.AddSingleton<TimeProvider>(clock);
+            }
+
             services.AddHttpClient<WebPush>().ConfigurePrimaryHttpMessageHandler(() => push);
             services.AddHttpClient<OpenMeteo>().ConfigurePrimaryHttpMessageHandler(() => new PartlyCloudy());
         }));
@@ -500,10 +628,10 @@ public sealed class ReminderTests(ApiFactory factory)
     private static async Task<FamilyResponse> FamilyOf(HttpClient client) =>
         (await client.GetFromJsonAsync<FamilyResponse>("/api/family", ApiFactory.Json))!;
 
-    private static async Task SendDueAsync(WebApplicationFactory<Program> host)
+    private static async Task SendDueAsync(WebApplicationFactory<Program> host, CancellationToken cancellationToken = default)
     {
         await using var scope = host.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ReminderSender>().SendDueAsync(CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<ReminderSender>().SendDueAsync(cancellationToken);
     }
 
     /// <summary>Adds a timed event to the calendar named <paramref name="calendar"/>, starting <paramref name="from"/> now.</summary>
@@ -545,6 +673,16 @@ public sealed class ReminderTests(ApiFactory factory)
         return JsonDocument.Parse(WebPush.Decode(parts[1])).RootElement;
     }
 
+    /// <summary>The real clock, moved on by hand.</summary>
+    private sealed class ManualTime : TimeProvider
+    {
+        private TimeSpan _ahead;
+
+        public void Advance(TimeSpan by) => _ahead += by;
+
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + _ahead;
+    }
+
     private sealed record PushRequest(string Endpoint, byte[] Body, string? ContentEncoding, string? Ttl, string VapidToken, string VapidKey);
 
     /// <summary>Stands in for the browser makers' push services, keeping what was sent to them.</summary>
@@ -552,7 +690,10 @@ public sealed class ReminderTests(ApiFactory factory)
     {
         private readonly ConcurrentQueue<PushRequest> _requests = new();
 
-        public HttpStatusCode Answer { get; init; } = HttpStatusCode.Created;
+        public HttpStatusCode Answer { get; set; } = HttpStatusCode.Created;
+
+        /// <summary>Runs as a push arrives, before it is answered.</summary>
+        public Action? Arriving { get; set; }
 
         public IEnumerable<PushRequest> To(FakeBrowser browser) => _requests.Where(r => r.Endpoint == browser.Endpoint);
 
@@ -566,6 +707,8 @@ public sealed class ReminderTests(ApiFactory factory)
                 request.Headers.TryGetValues("TTL", out var ttl) ? ttl.Single() : null,
                 vapid["t"],
                 vapid["k"]));
+            Arriving?.Invoke();
+            cancellationToken.ThrowIfCancellationRequested();
             return new HttpResponseMessage(Answer);
         }
     }

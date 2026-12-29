@@ -21,9 +21,10 @@ public sealed record ReminderMessage(string Title, string Body, string Url, stri
 /// that chose a morning brief gets it here too, once a family day (<see cref="MorningBrief"/>).
 /// While travel times are on, an event with somewhere to drive to is reminded by
 /// <see cref="LeaveWarning"/> before it is time to leave, when that comes first, and the reminder says
-/// when to leave.
+/// when to leave. A push its service failed to take is sent again, after a wait
+/// (<see cref="PushRetries"/>), for as long as it is still due.
 /// </summary>
-public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentSignIn parents, MorningBrief brief, TravelTimes travel, TimeProvider time, ILogger<ReminderSender> logger)
+public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentSignIn parents, MorningBrief brief, TravelTimes travel, PushRetries retries, TimeProvider time, ILogger<ReminderSender> logger)
 {
     /// <summary>How long before it is time to leave a reminder for a drive comes.</summary>
     public static readonly TimeSpan LeaveWarning = TimeSpan.FromMinutes(5);
@@ -48,9 +49,10 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
         var asking = time.GetTimestamp();
         // No request, so no current family: every query names what it reads across families.
         var subscriptions = await db.ReminderSubscriptions.IgnoreQueryFilters().AsNoTracking().ToListAsync(cancellationToken);
-        var due = new List<(ReminderSubscription To, SentReminder? Sent, ReminderMessage Message)>();
+        var due = new List<Due>();
         var revoked = new HashSet<Guid>();
         var briefs = new List<(ReminderSubscription To, DateOnly Day)>();
+        retries.KeepOnly(subscriptions.Select(s => s.Id).ToHashSet());
 
         foreach (var all in subscriptions.GroupBy(s => s.FamilyId))
         {
@@ -80,6 +82,8 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
                 }
             }
 
+            // What a waiting browser is due stays due, and goes out in the pass after its wait.
+            family.RemoveAll(s => retries.IsWaiting(s.Id));
             if (family.Count == 0)
             {
                 continue;
@@ -170,8 +174,8 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
                     if (usual || (drive is not null && drive.LeaveBy - LeaveWarning <= now))
                     {
                         sent.Add((subscription.Id, key));
-                        due.Add((subscription, new SentReminder { SubscriptionId = subscription.Id, EventKey = key, StartsAt = e.StartsAt },
-                            Message(e.Id, e.Title, e.Location, e.StartsAt, now, zone, drive)));
+                        due.Add(new Due(subscription, Message(e.Id, e.Title, e.Location, e.StartsAt, now, zone, drive),
+                            Sent: new SentReminder { SubscriptionId = subscription.Id, EventKey = key, StartsAt = e.StartsAt }));
                     }
                 }
             }
@@ -183,44 +187,79 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
             logger.LogInformation("Removed {Count} reminder subscriptions whose browsers no longer have access", revoked.Count);
         }
 
-        // Kept before sending, so a pass that fails halfway never reminds anyone twice.
+        // Kept before sending, so a pass that dies halfway never reminds anyone twice. What did not go
+        // out is let go again below, for a later pass.
         db.SentReminders.AddRange(due.Select(d => d.Sent!));
         await db.SaveChangesAsync(cancellationToken);
-        await db.SentReminders.Where(r => r.StartsAt < now.AddDays(-1)).ExecuteDeleteAsync(cancellationToken);
-        foreach (var (to, day) in briefs)
+        var unsent = due.ToHashSet();
+        try
         {
-            await db.ReminderSubscriptions.IgnoreQueryFilters().Where(s => s.Id == to.Id)
-                .ExecuteUpdateAsync(set => set.SetProperty(s => s.BriefSentOn, day), cancellationToken);
-            try
+            await db.SentReminders.Where(r => r.StartsAt < now.AddDays(-1)).ExecuteDeleteAsync(cancellationToken);
+            foreach (var (to, day) in briefs)
             {
-                due.Add((to, null, await brief.ForAsync(to.FamilyId, to.MemberIds, now, cancellationToken)));
+                await db.ReminderSubscriptions.IgnoreQueryFilters().Where(s => s.Id == to.Id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(s => s.BriefSentOn, day), cancellationToken);
+                try
+                {
+                    var written = new Due(to, await brief.ForAsync(to.FamilyId, to.MemberIds, now, cancellationToken), BriefDay: day);
+                    due.Add(written);
+                    unsent.Add(written);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                {
+                    // One brief that cannot be written never holds back the reminders already kept as sent.
+                    logger.LogError(exception, "Could not write a morning brief");
+                }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-            {
-                // One brief that cannot be written never holds back the reminders already kept as sent.
-                logger.LogError(exception, "Could not write a morning brief");
-            }
-        }
 
+            return await SendAsync(due, unsent, cancellationToken);
+        }
+        finally
+        {
+            // Even when the server is stopping, or these would never go out.
+            await LetGoAsync(unsent, CancellationToken.None);
+        }
+    }
+
+    /// <summary>
+    /// One push a pass owes a browser: a reminder, kept as <paramref name="Sent"/>, or the brief of
+    /// <paramref name="BriefDay"/>.
+    /// </summary>
+    private sealed record Due(ReminderSubscription To, ReminderMessage Message, SentReminder? Sent = null, DateOnly? BriefDay = null);
+
+    /// <summary>Sends <paramref name="due"/>, taking each push out of <paramref name="unsent"/> once it needs no other try.</summary>
+    /// <returns>How many were delivered.</returns>
+    private async Task<int> SendAsync(IEnumerable<Due> due, HashSet<Due> unsent, CancellationToken cancellationToken)
+    {
         var delivered = 0;
         var gone = new HashSet<Guid>();
-        foreach (var (to, _, message) in due)
+        var failed = new HashSet<Guid>();
+        foreach (var one in due)
         {
-            if (gone.Contains(to.Id))
+            var to = one.To;
+            if (gone.Contains(to.Id) || failed.Contains(to.Id))
             {
                 continue;
             }
 
-            var outcome = await push.SendAsync(new PushTarget(to.Endpoint, to.P256dh, to.Auth), message, to.Site, cancellationToken);
+            var outcome = await push.SendAsync(new PushTarget(to.Endpoint, to.P256dh, to.Auth), one.Message, to.Site, cancellationToken);
             WheelhouseTelemetry.Reminders.Add(1, new KeyValuePair<string, object?>("wheelhouse.outcome", outcome.ToString().ToLowerInvariant()));
-            switch (outcome)
+            if (outcome is PushOutcome.Failed)
             {
-                case PushOutcome.Sent:
-                    delivered++;
-                    break;
-                case PushOutcome.Gone:
-                    gone.Add(to.Id);
-                    break;
+                failed.Add(to.Id);
+                retries.Failed(to.Id);
+                continue;
+            }
+
+            unsent.Remove(one);
+            retries.Succeeded(to.Id);
+            if (outcome is PushOutcome.Sent)
+            {
+                delivered++;
+            }
+            else if (outcome is PushOutcome.Gone)
+            {
+                gone.Add(to.Id);
             }
         }
 
@@ -232,6 +271,29 @@ public sealed class ReminderSender(WheelhouseDbContext db, WebPush push, ParentS
         }
 
         return delivered;
+    }
+
+    /// <summary>
+    /// Forgets that <paramref name="unsent"/> were sent, so a later pass sends them. A push that did
+    /// arrive though its answer was lost is not shown twice: a phone replaces a reminder with a newer
+    /// one of the same tag.
+    /// </summary>
+    private async Task LetGoAsync(IReadOnlyCollection<Due> unsent, CancellationToken cancellationToken)
+    {
+        foreach (var phone in unsent.GroupBy(d => d.To.Id))
+        {
+            var keys = phone.Select(d => d.Sent?.EventKey).OfType<string>().ToList();
+            if (keys.Count > 0)
+            {
+                await db.SentReminders.Where(r => r.SubscriptionId == phone.Key && keys.Contains(r.EventKey)).ExecuteDeleteAsync(cancellationToken);
+            }
+
+            if (phone.FirstOrDefault(d => d.BriefDay is not null) is { } brief)
+            {
+                await db.ReminderSubscriptions.IgnoreQueryFilters().Where(s => s.Id == phone.Key && s.BriefSentOn == brief.BriefDay)
+                    .ExecuteUpdateAsync(set => set.SetProperty(s => s.BriefSentOn, brief.To.BriefSentOn), cancellationToken);
+            }
+        }
     }
 
     public static string KeyOf(Guid calendarId, string googleEventId, DateTimeOffset startsAt) =>
