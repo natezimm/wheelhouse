@@ -148,6 +148,9 @@ public static class GoogleConnectionEndpoints
             return TypedResults.Redirect("/settings?google=no-calendar");
         }
 
+        // Locked as a refusal of the old connection is (GoogleConnection.RefusedAsync), so neither saves over the other.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.LockFamiliesAsync([familyId], cancellationToken);
         var connection = await db.GoogleConnections.SingleOrDefaultAsync(cancellationToken);
         if (connection is null)
         {
@@ -173,6 +176,7 @@ public static class GoogleConnectionEndpoints
         connection.Status = GoogleConnectionStatus.Connected;
         connection.ConnectedAt = time.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         // A reconnected account's calendars catch up at once.
         sync.SyncSoon(familyId);
 
@@ -348,7 +352,7 @@ public static class GoogleConnectionEndpoints
             // The account's own calendar first, then by name.
             return ([.. calendars.OrderByDescending(c => c.Primary).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)], null);
         }
-        catch (GoogleGrantRevokedException)
+        catch (Exception exception) when (exception is GoogleGrantRevokedException or System.Security.Cryptography.CryptographicException)
         {
             // Refused with an earlier connection's token, the list can be read when tried again.
             return (null, await connection.RefusedAsync(db, cancellationToken) ? ReconnectProblem() : UnreachableProblem());
