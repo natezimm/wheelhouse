@@ -10,11 +10,15 @@ namespace Wheelhouse.Api.Reminders;
 /// <summary>Where a browser asked its push service to deliver, and the keys it gave for encrypting to it.</summary>
 public sealed record PushTarget(string Endpoint, string P256dh, string Auth);
 
-/// <summary>What became of one push: delivered, gone for good (the browser unsubscribed), or failed for now.</summary>
+/// <summary>
+/// What became of one push: delivered, gone for good (the browser unsubscribed), refused (the push
+/// service will not take this message however often it is sent), or failed for now.
+/// </summary>
 public enum PushOutcome
 {
     Sent,
     Gone,
+    Refused,
     Failed,
 }
 
@@ -107,7 +111,9 @@ public sealed class WebPush(HttpClient http, VapidKeys keys, TimeProvider time, 
             }
 
             logger.LogWarning("The push service at {Host} answered {Status}", endpoint.Host, (int)response.StatusCode);
-            return PushOutcome.Failed;
+            return (int)response.StatusCode >= 500 || response.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests
+                ? PushOutcome.Failed
+                : PushOutcome.Refused;
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
