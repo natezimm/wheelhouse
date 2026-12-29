@@ -290,9 +290,10 @@ public sealed class EventTests(ApiFactory factory)
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (first.StatusCode, second.StatusCode));
         Assert.Equal(("patch", etag), (family.Google.Writes[0].Change, family.Google.Writes[0].IfMatch));
-        // The second change sends the version Google returned for the first.
-        Assert.NotEqual(etag, family.Google.Writes[1].IfMatch);
-        Assert.Equal(["patch", "patch", "move"], family.Google.Writes.Select(w => w.Change));
+        // The second change moves the event first, and then sends the version Google returned for the move.
+        Assert.NotEqual(etag, family.Google.Writes[2].IfMatch);
+        Assert.NotNull(family.Google.Writes[2].IfMatch);
+        Assert.Equal(["patch", "move", "patch"], family.Google.Writes.Select(w => w.Change));
         Assert.Null(family.Google.Find("alex-cal", "dentist"));
         Assert.Equal("Dentist, Dr. Hale", family.Google.Find("family-cal", "dentist")!.Title);
         Assert.Equal(everyone, (await CalendarOf(family.Parent, Day, 1)).Events.Single(e => e.Id == synced.Id).CalendarId);
@@ -557,7 +558,7 @@ public sealed class EventTests(ApiFactory factory)
             new EventRequest(everyone, "Practice, new field", null, false, Day, new(9, 0), Day, new(10, 30)), series: true);
 
         Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
-        Assert.Equal("move", family.Google.Writes[^1].Change);
+        Assert.Equal(["move", "patch"], family.Google.Writes.TakeLast(2).Select(w => w.Change));
         var inFamily = (await CalendarOf(family.Parent, Day, 21)).Events.Where(e => e.Title.StartsWith("Practice")).ToList();
         Assert.Equal(3, inFamily.Count);
         Assert.All(inFamily, e => Assert.Equal(everyone, e.CalendarId));
@@ -568,14 +569,13 @@ public sealed class EventTests(ApiFactory factory)
     {
         await using var family = await ConnectedAsync();
         var synced = await SyncedAsync(family, "alex-cal", "swim", "Swim");
-        var etag = family.Google.Find("alex-cal", "swim")!.ETag;
         var everyone = await CalendarIdAsync(family.Parent, "Family");
 
         var changed = await ChangeAsync(family.Parent, synced.Id, Timed(everyone, "Swim team", new(15, 0), new(16, 0)) with { Repeat = EventRepeat.Weekly });
 
         Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
-        Assert.Equal(["patch", "move"], family.Google.Writes.Select(w => w.Change));
-        Assert.Equal(("swim", etag), (family.Google.Writes[0].EventId, family.Google.Writes[0].IfMatch));
+        Assert.Equal(["move", "patch"], family.Google.Writes.Select(w => w.Change));
+        Assert.All(family.Google.Writes, w => Assert.Equal("swim", w.EventId));
         Assert.Equal("RRULE:FREQ=WEEKLY", family.Google.RuleOf("swim"));
         var answer = (await changed.Content.ReadFromJsonAsync<EventResponse>(ApiFactory.Json))!;
         Assert.Equal((Day, true, everyone), (Local(answer, TimeZoneInfo.Utc).Day, answer.Recurring, answer.CalendarId));

@@ -205,16 +205,76 @@ public sealed class CalendarSync(
         exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected }
         || exception.InnerException is { } inner && IsConcurrentSave(inner);
 
+    /// <summary>How often <see cref="ListAsync"/> reads again when other saves keep landing while Google answers.</summary>
+    private const int ListTries = 3;
+
     /// <summary>
-    /// Reads the calendar's events in the window and replaces its cache with them, without saving.
-    /// A screen's change to a whole series does this at once, since Google gives every occurrence
+    /// Reads the calendars' events in the window, replaces their cache with them and saves. A
+    /// screen's change to a whole series does this at once, since Google gives every occurrence
     /// a new version, and often a new id.
     /// </summary>
-    public async Task ListAsync(CalendarSource source, string accessToken, CancellationToken cancellationToken)
+    /// <remarks>
+    /// Like a sync, it checks the family's change number: Google's answer may be older than a save
+    /// that landed while it was read, and would then take that save's event away again. The person is
+    /// waiting, so it reads again now rather than leaving it to the next pass. The family is locked
+    /// only for the check and the save, never while Google is asked.
+    /// </remarks>
+    /// <returns>False when other saves kept landing, and the cache was left as it was.</returns>
+    public async Task<bool> ListAsync(IReadOnlyList<CalendarSource> sources, string accessToken, CancellationToken cancellationToken)
     {
-        var now = time.GetUtcNow();
-        await ReplaceEventsAsync(source, await FetchAsync(source, accessToken, cancellationToken), cancellationToken);
-        source.ListedAt = now;
+        const string savepoint = "ListCalendar";
+        var familyId = sources[0].FamilyId;
+        for (var left = ListTries; left > 0; left--)
+        {
+            var seen = await ChangeNumberAsync(familyId, cancellationToken);
+            var now = time.GetUtcNow();
+            var read = new List<(CalendarSource Source, IReadOnlyList<GoogleEvent> Events)>();
+            foreach (var source in sources)
+            {
+                read.Add((source, await FetchAsync(source, accessToken, cancellationToken)));
+            }
+
+            // An idempotent create already has a transaction open; the savepoint lets go of the lock.
+            var outer = db.Database.CurrentTransaction;
+            await using var transaction = outer is null ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+            if (outer is not null)
+            {
+                await outer.CreateSavepointAsync(savepoint, cancellationToken);
+            }
+
+            await db.LockCalendarAsync([familyId], cancellationToken);
+            if (await ChangeNumberAsync(familyId, cancellationToken) == seen)
+            {
+                // The rows as they are now, not as this request first read or changed them.
+                foreach (var entry in db.ChangeTracker.Entries<EventInstance>().ToList())
+                {
+                    entry.State = EntityState.Detached;
+                }
+
+                foreach (var (source, events) in read)
+                {
+                    await ReplaceEventsAsync(source, events, cancellationToken);
+                    source.ListedAt = now;
+                }
+
+                await db.SaveChangesAsync(cancellationToken);
+                if (transaction is not null)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                }
+
+                return true;
+            }
+
+            if (outer is not null)
+            {
+                await outer.RollbackToSavepointAsync(savepoint, cancellationToken);
+            }
+
+            logger.LogInformation("A save changed family {FamilyId} while a series was read; {Left} more tries", familyId, left - 1);
+        }
+
+        return false;
     }
 
     /// <summary>The calendar's events in the window as Google has them, each occurrence with its series' rule.</summary>
