@@ -77,6 +77,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var database = new NpgsqlConnectionStringBuilder(_database.GetConnectionString())
         {
             Database = $"family_{Guid.NewGuid():N}",
+            // Each database has a connection pool of its own, which outlives its test. Letting idle
+            // connections go soon keeps a long run under PostgreSQL's limit of 100.
+            ConnectionIdleLifetime = 5,
+            ConnectionPruningInterval = 2,
         };
 
         return WithWebHostBuilder(builder => builder
