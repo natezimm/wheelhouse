@@ -91,7 +91,7 @@ public sealed class GoogleCalendarWriter(
                 {
                     await google.PatchEventAsync(write.AccessToken, from.GoogleCalendarId, master.Id, master.ETag, masterDraft, cancellationToken);
                 }
-                else if (await write.MoveAndChangeAsync(master.Id, from, to, masterDraft) is { Changed: false } half)
+                else if (await write.MoveAndChangeAsync(master, from, to, masterDraft) is { Changed: false } half)
                 {
                     // Every occurrence has a new version, wherever the series is now.
                     if (!await ListAsync([from, to], write.AccessToken, cancellationToken) && half.In == to)
@@ -121,7 +121,7 @@ public sealed class GoogleCalendarWriter(
                             : new EventOutcome.Missing();
                     }
 
-                    var moved = await write.MoveAndChangeAsync(row.GoogleEventId, from, to, draft);
+                    var moved = await write.MoveAndChangeAsync(current!, from, to, draft);
                     if (!moved.Changed)
                     {
                         CalendarSync.CopyTo(row, moved.Event);
