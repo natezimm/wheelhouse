@@ -157,7 +157,10 @@ public sealed record GoogleEventDraft(
     IReadOnlyList<Guid>? MemberIds = null,
     bool? Private = null,
     bool? Countdown = null,
-    int? Remind = null);
+    int? Remind = null)
+{
+    public TimeZoneInfo Zone => TimeZoneInfo.FindSystemTimeZoneById(TimeZone);
+}
 
 /// <summary>Google answered 412: the event changed since the version the screen was editing.</summary>
 public sealed class GoogleEventChangedException(string eventId) : Exception($"Event {eventId} changed in Google first.");

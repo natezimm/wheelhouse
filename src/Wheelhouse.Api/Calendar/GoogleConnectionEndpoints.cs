@@ -29,6 +29,11 @@ public static class GoogleConnectionEndpoints
         services.AddOptions<CalendarSyncOptions>().BindConfiguration(CalendarSyncOptions.Section);
         services.AddScoped<CalendarSync>();
         services.AddScoped<CalendarReader>();
+        services.AddScoped<GoogleCalendarWriter>();
+        services.AddScoped<DemoCalendarWriter>();
+        services.AddScoped<ICalendarWriter>(provider => provider.GetRequiredService<IOptions<InstanceOptions>>().Value.Mode == InstanceMode.Demo
+            ? provider.GetRequiredService<DemoCalendarWriter>()
+            : provider.GetRequiredService<GoogleCalendarWriter>());
         services.AddSingleton<CalendarSyncTrigger>();
         services.AddSingleton<CalendarSyncHealth>();
         services.AddHostedService<CalendarSyncService>();

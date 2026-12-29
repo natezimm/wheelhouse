@@ -43,14 +43,14 @@ public static class EventSeries
             var id = $"{seriesId}_{date:yyyyMMdd}";
             if (draft.StartDate is { } startDate)
             {
-                yield return new GoogleEvent(id, seriesId, draft.Title, draft.Location, null, null,
-                    date, date.AddDays(draft.EndDate!.Value.DayNumber - startDate.DayNumber), null, draft.Description, draft.Recurrence, draft.MemberIds, draft.Private ?? false, draft.Countdown ?? false, draft.Remind ?? EventReminders.PhoneSetting);
+                yield return (draft with { StartDate = date, EndDate = date.AddDays(draft.EndDate!.Value.DayNumber - startDate.DayNumber) })
+                    .AsEvent(id, seriesId, recurrence: draft.Recurrence);
             }
             else
             {
                 var startsAt = CalendarEndpoints.At(date, TimeOf(draft.StartsAt!.Value, zone), zone);
-                yield return new GoogleEvent(id, seriesId, draft.Title, draft.Location,
-                    startsAt, startsAt + (draft.EndsAt!.Value - draft.StartsAt.Value), null, null, null, draft.Description, draft.Recurrence, draft.MemberIds, draft.Private ?? false, draft.Countdown ?? false, draft.Remind ?? EventReminders.PhoneSetting);
+                yield return (draft with { StartsAt = startsAt, EndsAt = startsAt + (draft.EndsAt!.Value - draft.StartsAt.Value) })
+                    .AsEvent(id, seriesId, recurrence: draft.Recurrence);
             }
         }
     }
@@ -98,12 +98,30 @@ public static class EventSeries
         {
             var day = DayOf(row, zone);
             var occurrence = MasterDraft(new GoogleEvent("", null, "", null, null, null, day, day), draft, zone);
-            CalendarSync.CopyTo(row, new GoogleEvent(row.GoogleEventId, row.RecurringEventId, occurrence.Title, occurrence.Location,
-                occurrence.StartsAt, occurrence.EndsAt, occurrence.StartDate, occurrence.EndDate, row.ETag,
-                draft.Description ?? row.Description, row.Recurrence, draft.MemberIds ?? row.MemberIds, draft.Private ?? row.IsPrivate,
-                draft.Countdown ?? row.Countdown, draft.Remind ?? row.Remind));
+            CalendarSync.CopyTo(row, occurrence.KeepingFrom(row).AsEvent(row.GoogleEventId, row.RecurringEventId, row.ETag, row.Recurrence));
         }
     }
+
+    /// <summary>
+    /// A series' rule split at <paramref name="day"/>: the old series ends the day before, and the new
+    /// one repeats by the change's own rule or else the old one, with the count it had left.
+    /// </summary>
+    public static (string Before, string After) SplitRule(
+        RepeatRule rule, DateOnly first, DateOnly day, GoogleEventDraft draft, bool allDayBefore, TimeZoneInfo zone)
+    {
+        var before = RepeatRules.Format(rule with { Count = null, Until = day.AddDays(-1) }, allDayBefore, zone);
+        if (draft.Recurrence is { } after)
+        {
+            return (before, after);
+        }
+
+        var taken = RepeatRules.Days(first, rule, day.AddDays(-1)).Count();
+        return (before, RepeatRules.Format(rule with { Count = rule.Count - taken }, draft.StartDate is not null, zone));
+    }
+
+    /// <summary>What is wrong with splitting a series whose rule the screens do not know.</summary>
+    public static Dictionary<string, string[]> SplitErrors() =>
+        new() { ["recurrence"] = ["This series repeats in a way only Google Calendar can split. Change all events, or this one."] };
 
     /// <summary>The family's day an occurrence starts on.</summary>
     public static DateOnly DayOf(EventInstance row, TimeZoneInfo zone) => row.StartDate ?? DayOf(row.StartsAt!.Value, zone);

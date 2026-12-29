@@ -883,7 +883,7 @@ public sealed class EventTests(ApiFactory factory)
         var added = await AddAsync(visitor, Timed(noras, "Recital", new(18, 0), new(19, 0)) with { Description = "Arrive by 5:30" });
         Assert.Equal("Arrive by 5:30", added.Description);
         var tooLong = await visitor.PostAsJsonAsync("/api/calendar/events",
-            Timed(noras, "Recital", new(18, 0), new(19, 0)) with { Description = new string('x', EventEndpoints.MaxDescription + 1) }, ApiFactory.Json);
+            Timed(noras, "Recital", new(18, 0), new(19, 0)) with { Description = new string('x', EventDrafts.MaxDescription + 1) }, ApiFactory.Json);
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
     }
 
