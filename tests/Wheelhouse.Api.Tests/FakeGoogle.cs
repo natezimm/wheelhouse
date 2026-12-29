@@ -266,6 +266,12 @@ internal sealed class FakeGoogle : IGoogleCalendar
     /// <summary>Calendars whose search fails as if Google could not be reached.</summary>
     public HashSet<string> SearchFails { get; } = [];
 
+    /// <summary>How long Google takes to answer a search.</summary>
+    public TimeSpan SearchTakes { get; set; } = TimeSpan.FromMilliseconds(20);
+
+    /// <summary>Searches are refused for quota.</summary>
+    public bool SearchLimited { get; set; }
+
     /// <summary>The most searches that were waiting for an answer at the same time.</summary>
     public int MostSearchesAtOnce { get; private set; }
 
@@ -281,7 +287,7 @@ internal sealed class FakeGoogle : IGoogleCalendar
 
         try
         {
-            await Task.Delay(20, cancellationToken);
+            await Task.Delay(SearchTakes, cancellationToken);
             lock (Searched)
             {
                 return Search(calendarId, text, from, to);
@@ -299,6 +305,11 @@ internal sealed class FakeGoogle : IGoogleCalendar
     private GoogleSearch Search(string calendarId, string text, DateTimeOffset? from, DateTimeOffset? to)
     {
         Searched.Add((calendarId, text, from, to));
+        if (SearchLimited)
+        {
+            throw new GoogleRateLimitedException(null);
+        }
+
         if (SearchFails.Contains(calendarId))
         {
             throw new HttpRequestException("Google could not be reached.");

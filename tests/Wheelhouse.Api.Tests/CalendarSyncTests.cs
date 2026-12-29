@@ -164,6 +164,30 @@ public sealed class CalendarSyncTests(ApiFactory factory)
         Assert.Empty(found.NotCached!);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Search_stops_asking_a_google_that_is_busy_or_slow_and_answers_from_the_cache(bool busy)
+    {
+        await using var family = await ConnectedAsync();
+        family.Google.Put("alex-cal", Timed("lesson", "Piano lesson", Soon));
+        await family.SyncAsync();
+        family.Google.SearchLimited = busy;
+        family.Google.SearchTakes = busy ? TimeSpan.FromMilliseconds(20) : TimeSpan.FromMinutes(1);
+
+        var asked = System.Diagnostics.Stopwatch.StartNew();
+        var found = await SearchOf(family.Parent, "piano");
+
+        Assert.False(found.Complete);
+        Assert.Equal(["Piano lesson"], found.Events.Select(e => e.Title));
+        Assert.InRange(asked.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(12));
+        if (busy)
+        {
+            // Two calendars would take ten searches.
+            Assert.InRange(family.Google.Searched.Count, 1, 9);
+        }
+    }
+
     [Fact]
     public async Task A_save_made_while_google_is_read_is_not_undone_by_the_older_answer()
     {
