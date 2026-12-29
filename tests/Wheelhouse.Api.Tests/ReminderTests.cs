@@ -234,6 +234,30 @@ public sealed class ReminderTests(ApiFactory factory)
     }
 
     [Fact]
+    public void Each_failure_in_a_row_waits_longer_and_an_old_outage_is_forgotten()
+    {
+        var clock = new ManualTime();
+        var retries = new PushRetries(clock);
+        var phone = Guid.NewGuid();
+        void FailsAndWaits(TimeSpan wait)
+        {
+            retries.Failed(phone);
+            clock.Advance(wait - TimeSpan.FromSeconds(5));
+            Assert.True(retries.IsWaiting(phone));
+            clock.Advance(TimeSpan.FromSeconds(5));
+            Assert.False(retries.IsWaiting(phone));
+        }
+
+        foreach (var seconds in (int[])[30, 60, 120, 240, 300, 300])
+        {
+            FailsAndWaits(TimeSpan.FromSeconds(seconds));
+        }
+
+        clock.Advance(TimeSpan.FromHours(1));
+        FailsAndWaits(PushRetries.First);
+    }
+
+    [Fact]
     public async Task A_reminder_its_push_service_refuses_is_not_sent_again()
     {
         var push = new FakePushService { Answer = HttpStatusCode.BadRequest };

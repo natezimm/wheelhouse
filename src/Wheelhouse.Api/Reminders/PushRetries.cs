@@ -22,7 +22,9 @@ public sealed class PushRetries(TimeProvider time)
 
     public void Failed(Guid subscriptionId)
     {
-        var failures = (_waiting.TryGetValue(subscriptionId, out var wait) ? wait.Failures : 0) + 1;
+        // A failure long after the last one is a new one: an old outage must not make the next reminder wait longest.
+        var row = _waiting.TryGetValue(subscriptionId, out var wait) && time.GetUtcNow() <= wait.NotBefore + Longest;
+        var failures = (row ? wait.Failures : 0) + 1;
         var delay = TimeSpan.FromTicks(Math.Min(Longest.Ticks, First.Ticks << Math.Min(failures - 1, 10)));
         _waiting[subscriptionId] = (failures, time.GetUtcNow() + delay);
     }
