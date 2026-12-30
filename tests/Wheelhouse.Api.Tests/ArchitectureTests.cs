@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NetArchTest.Rules;
+using Wheelhouse.Api.Calendar;
 using Wheelhouse.Api.Data;
 using Wheelhouse.Api.Families;
 
@@ -58,4 +59,17 @@ public sealed class ArchitectureTests(ApiFactory factory)
             .And().DoNotHaveName("GoogleConnectionEndpoints", "WeatherEndpoints", "ReminderEndpoints", "AiSetup", "TravelEndpoints")
             .ShouldNot().HaveDependencyOn("System.Net.Http.HttpClient")
             .GetResult(), "A type other than an outside service's client uses HttpClient");
+
+    [Fact]
+    public void The_demo_never_changes_events_in_Google()
+    {
+        Holds(Ours().And().HaveName(nameof(DemoCalendarWriter))
+            .ShouldNot().HaveDependencyOnAny("Wheelhouse.Api.Calendar.IGoogleCalendar", "Wheelhouse.Api.Calendar.GoogleWrite", "Wheelhouse.Api.Calendar.GoogleTokens")
+            .GetResult(), "The demo's writer can reach Google");
+
+        using var demo = factory.Demo.Services.CreateScope();
+        Assert.IsType<DemoCalendarWriter>(demo.ServiceProvider.GetRequiredService<ICalendarWriter>());
+        using var family = factory.Services.CreateScope();
+        Assert.IsType<GoogleCalendarWriter>(family.ServiceProvider.GetRequiredService<ICalendarWriter>());
+    }
 }

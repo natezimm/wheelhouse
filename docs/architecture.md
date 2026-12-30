@@ -120,7 +120,7 @@ sequenceDiagram
   autonumber
   actor Kid as Family member at the wall
   participant Wall as Wall (CalendarStore)
-  participant Api as API (EventEndpoints)
+  participant Api as API (GoogleCalendarWriter)
   participant Google as Google Calendar
   participant Db as PostgreSQL
   participant Live as CalendarLiveService
@@ -151,7 +151,7 @@ sequenceDiagram
   Api-->>Phone: Snapshot with changeNumber
 ```
 
-The pieces: [`EventEndpoints.cs`](../src/Wheelhouse.Api/Calendar/EventEndpoints.cs) writes to Google first, [`WheelhouseDbContext.CalendarChanges.cs`](../src/Wheelhouse.Api/Data/WheelhouseDbContext.CalendarChanges.cs) advances the change number in the same transaction as the cache, [`CalendarLiveService.cs`](../src/Wheelhouse.Api/Calendar/CalendarLiveService.cs) publishes it, and [`EventIdentity.cs`](../src/Wheelhouse.Api/Calendar/EventIdentity.cs) turns a client's `creationId` into a deterministic Google event id so a retried create cannot make a duplicate. See ADRs [0001](adr/0001-google-calendar-is-the-source-of-truth.md) and [0003](adr/0003-per-family-change-numbers.md).
+The pieces: [`EventEndpoints.cs`](../src/Wheelhouse.Api/Calendar/EventEndpoints.cs) checks the request, [`GoogleCalendarWriter.cs`](../src/Wheelhouse.Api/Calendar/GoogleCalendarWriter.cs) writes to Google first (the demo's [`DemoCalendarWriter.cs`](../src/Wheelhouse.Api/Calendar/DemoCalendarWriter.cs) only to the visitor's copy), [`WheelhouseDbContext.CalendarChanges.cs`](../src/Wheelhouse.Api/Data/WheelhouseDbContext.CalendarChanges.cs) advances the change number in the same transaction as the cache, [`CalendarLiveService.cs`](../src/Wheelhouse.Api/Calendar/CalendarLiveService.cs) publishes it, and [`EventIdentity.cs`](../src/Wheelhouse.Api/Calendar/EventIdentity.cs) turns a client's `creationId` into a deterministic Google event id so a retried create cannot make a duplicate. See ADRs [0001](adr/0001-google-calendar-is-the-source-of-truth.md) and [0003](adr/0003-per-family-change-numbers.md).
 
 ## Delivery pipeline
 
@@ -202,7 +202,7 @@ The workflows are [`ci.yml`](../.github/workflows/ci.yml), [`release.yml`](../.g
 
 | Path | Owns |
 | --- | --- |
-| `src/Wheelhouse.Api/Calendar/` | Google client, sync, the event endpoints, repeat rules, the SignalR hub and its publisher |
+| `src/Wheelhouse.Api/Calendar/` | Google client, sync, the event endpoints and their Google and demo writers, repeat rules, the SignalR hub and its publisher |
 | `src/Wheelhouse.Api/Data/` | `WheelhouseDbContext`, family query filters, change numbers, migrations |
 | `src/Wheelhouse.Api/Auth/`, `Devices/`, `Sessions/` | Google sign-in, display pairing, the cookie, rate limits and the same-origin check |
 | `src/Wheelhouse.Api/Demo/` | Demo copies, their seed data and cleanup |
