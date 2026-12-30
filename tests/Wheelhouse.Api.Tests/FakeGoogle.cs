@@ -37,9 +37,9 @@ internal sealed class FakeGoogle : IGoogleCalendar
     private readonly Dictionary<string, int> _versions = [];
 
     /// <summary>
-    /// Changes that fail as if the connection dropped, by kind ("patch", "delete", or "patch, after
-    /// saving it" for an answer lost once Google made the change): each is taken off as it fails,
-    /// so a retry gets through.
+    /// Changes that fail as if the connection dropped, by kind ("patch", "move", "delete", or "patch, after
+    /// saving it" and "move, after making it" for an answer lost once Google made the change): each is
+    /// taken off as it fails, so a retry gets through.
     /// </summary>
     public List<string> Failing { get; } = [];
 
@@ -51,9 +51,24 @@ internal sealed class FakeGoogle : IGoogleCalendar
         }
     }
 
+    /// <summary>Runs once as a delete arrives, as when another screen's save lands first.</summary>
+    public Func<Task>? BeforeDelete { get; set; }
+
+    /// <summary>Runs once when an event is moved and before that is answered.</summary>
+    public Action? AfterMove { get; set; }
+
+    /// <summary>Runs once just before a move is made: someone else's change landing after the event was read.</summary>
+    public Action? BeforeMove { get; set; }
+
+    /// <summary>How many more reads of one event work before one fails, or null when none is to fail.</summary>
+    public int? FailGetAfter { get; set; }
+
+    /// <summary>Runs once when a patch is saved and before it is answered.</summary>
+    public Func<Task>? AfterPatch { get; set; }
+
     /// <summary>
     /// Failures Google answers with, each once and in order: the call ("token", "changes", "list",
-    /// "get" or "patch"), the calendar it fails for (null for any) and what the client throws, as
+    /// "get", "move" or "patch"), the calendar it fails for (null for any) and what the client throws, as
     /// <see cref="GoogleCalendarApi"/> would for that answer.
     /// </summary>
     public List<(string Call, string? CalendarId, Exception Error)> Faults { get; } = [];
@@ -281,7 +296,7 @@ internal sealed class FakeGoogle : IGoogleCalendar
         return Task.FromResult(Find(calendarId, id)!);
     }
 
-    public Task<GoogleEvent> PatchEventAsync(
+    public async Task<GoogleEvent> PatchEventAsync(
         string accessToken, string calendarId, string eventId, string? etag, GoogleEventDraft draft, CancellationToken cancellationToken)
     {
         FailIfAsked("patch");
@@ -303,12 +318,23 @@ internal sealed class FakeGoogle : IGoogleCalendar
             Remind = draft.Remind ?? current.Remind,
         });
         FailIfAsked("patch, after saving it");
-        return Task.FromResult(Find(calendarId, eventId)!);
+        var stored = Find(calendarId, eventId)!;
+        if (AfterPatch is { } after)
+        {
+            AfterPatch = null;
+            await after();
+        }
+
+        return stored;
     }
 
     public Task<GoogleEvent> MoveEventAsync(
         string accessToken, string calendarId, string eventId, string toCalendarId, CancellationToken cancellationToken)
     {
+        BeforeMove?.Invoke();
+        BeforeMove = null;
+        FailIfAsked("move");
+        Answer("move", calendarId);
         Writes.Add(("move", calendarId, eventId, null));
         var current = Current(calendarId, eventId, etag: null);
         Remove(calendarId, eventId);
@@ -319,11 +345,21 @@ internal sealed class FakeGoogle : IGoogleCalendar
             Remove(calendarId, changedAlone.Id);
             Put(toCalendarId, changedAlone);
         }
-        return Task.FromResult(Find(toCalendarId, eventId)!);
+        FailIfAsked("move, after making it");
+        var moved = Find(toCalendarId, eventId)!;
+        AfterMove?.Invoke();
+        AfterMove = null;
+        return Task.FromResult(moved);
     }
 
-    public Task DeleteEventAsync(string accessToken, string calendarId, string eventId, string? etag, CancellationToken cancellationToken)
+    public async Task DeleteEventAsync(string accessToken, string calendarId, string eventId, string? etag, CancellationToken cancellationToken)
     {
+        if (BeforeDelete is { } before)
+        {
+            BeforeDelete = null;
+            await before();
+        }
+
         FailIfAsked("delete");
         Writes.Add(("delete", calendarId, eventId, etag));
         if (Find(calendarId, eventId) is { } found)
@@ -338,13 +374,17 @@ internal sealed class FakeGoogle : IGoogleCalendar
             EventsOf(calendarId).RemoveAll(e => e.RecurringEventId == eventId);
             _series.Remove(eventId);
         }
-
-        return Task.CompletedTask;
     }
 
     public Task<GoogleEvent?> GetEventAsync(string accessToken, string calendarId, string eventId, CancellationToken cancellationToken)
     {
         Answer("get", calendarId);
+        if (FailGetAfter is { } left && (FailGetAfter = left - 1) < 0)
+        {
+            FailGetAfter = null;
+            throw new HttpRequestException("Google could not be reached.");
+        }
+
         return Task.FromResult(Find(calendarId, eventId));
     }
 

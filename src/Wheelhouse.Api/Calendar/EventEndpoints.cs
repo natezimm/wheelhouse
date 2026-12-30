@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Wheelhouse.Api.Auth;
 using Wheelhouse.Api.Data;
 using Wheelhouse.Api.Instance;
@@ -158,6 +159,8 @@ public static class EventEndpoints
             return problem;
         }
 
+        // From here on the change may be in Google, so it is finished even if the screen goes away.
+        cancellationToken = CancellationToken.None;
         GoogleEvent stored;
         try
         {
@@ -173,22 +176,13 @@ public static class EventEndpoints
         if (draft.Recurrence is null)
         {
             var row = RowFor(stored);
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveAsync(db, cancellationToken);
             if (creationTransaction is not null) await creationTransaction.CommitAsync(cancellationToken);
             return TypedResults.Created($"/api/calendar/events/{row.Id}", EventResponse.From(row, source));
         }
 
         // Google expands the series; reading the calendar again brings in its occurrences.
-        try
-        {
-            await sync.ListAsync(source, write.AccessToken!, cancellationToken);
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (Exception exception) when (GoogleWrite.IsProblem(exception))
-        {
-            logger.LogWarning(exception, "Google could not be reached to read a new series; the next sync brings it in.");
-            syncSoon.SyncSoon(familyId);
-        }
+        await ListAsync([source], write.AccessToken!, sync, syncSoon, logger, cancellationToken);
 
         var firstOccurrence = await db.EventInstances
             .Where(e => e.CalendarSourceId == source.Id && e.RecurringEventId == stored.Id)
@@ -198,7 +192,7 @@ public static class EventEndpoints
         {
             // Until the next sync replaces it, the series shows as its first event.
             firstOccurrence = RowFor(stored with { RecurringEventId = stored.Id });
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveAsync(db, cancellationToken);
         }
 
         if (creationTransaction is not null) await creationTransaction.CommitAsync(cancellationToken);
@@ -314,7 +308,7 @@ public static class EventEndpoints
                     return full;
                 }
 
-                await db.SaveChangesAsync(cancellationToken);
+                await SaveAsync(db, cancellationToken);
                 return TypedResults.Ok(EventResponse.From(onDay, to!));
             }
 
@@ -359,8 +353,8 @@ public static class EventEndpoints
                 return tooMany;
             }
 
-            await db.SaveChangesAsync(cancellationToken);
-            return TypedResults.Ok(EventResponse.From(row, to!));
+            await SaveAsync(db, cancellationToken);
+            return IsGone(row, db) ? TypedResults.NotFound() : TypedResults.Ok(EventResponse.From(row, to!));
         }
 
         var write = await GoogleWrite.StartAsync(db, tokens, google, logger, cancellationToken);
@@ -369,6 +363,8 @@ public static class EventEndpoints
             return problem;
         }
 
+        // From here on the change may be in Google, so it is finished even if the screen goes away.
+        cancellationToken = CancellationToken.None;
         try
         {
             if (series)
@@ -383,40 +379,71 @@ public static class EventEndpoints
                         : TypedResults.NotFound();
                 }
 
-                await google.PatchEventAsync(write.AccessToken!, from.GoogleCalendarId, master.Id, master.ETag,
-                    EventSeries.MasterDraft(master, draft!, Zone(draft!)), cancellationToken);
-                if (from != to)
+                var masterDraft = EventSeries.MasterDraft(master, draft!, Zone(draft!));
+                if (from == to)
                 {
-                    await google.MoveEventAsync(write.AccessToken!, from.GoogleCalendarId, master.Id, to!.GoogleCalendarId, cancellationToken);
+                    await google.PatchEventAsync(write.AccessToken!, from.GoogleCalendarId, master.Id, master.ETag, masterDraft, cancellationToken);
+                }
+                else if (await write.MoveAndChangeAsync(master, from, to!, masterDraft) is { Changed: false } half)
+                {
+                    // Every occurrence has a new version, wherever the series is now.
+                    if (!await ListAsync([from, to!], write.AccessToken!, sync, syncSoon, logger, cancellationToken) && half.In == to)
+                    {
+                        await MoveSeriesAsync(row, to!, db, cancellationToken);
+                        await SaveAsync(db, cancellationToken);
+                    }
+
+                    return HalfMovedProblem(half, from, to!);
                 }
             }
             else
             {
-                var stored = await google.PatchEventAsync(write.AccessToken!, from.GoogleCalendarId, row.GoogleEventId, row.ETag, draft!, cancellationToken);
-                if (from != to)
+                GoogleEvent stored;
+                if (from == to)
                 {
-                    stored = await google.MoveEventAsync(write.AccessToken!, from.GoogleCalendarId, row.GoogleEventId, to!.GoogleCalendarId, cancellationToken);
+                    stored = await google.PatchEventAsync(write.AccessToken!, from.GoogleCalendarId, row.GoogleEventId, row.ETag, draft!, cancellationToken);
+                }
+                else
+                {
+                    // A move has no version to check, so the event is looked at first.
+                    var current = await google.GetEventAsync(write.AccessToken!, from.GoogleCalendarId, row.GoogleEventId, cancellationToken);
+                    if (current?.ETag != row.ETag)
+                    {
+                        return await write.ShowAsync(row, from, current, cancellationToken) is { } shown
+                            ? TypedResults.Conflict(shown)
+                            : TypedResults.NotFound();
+                    }
+
+                    var moved = await write.MoveAndChangeAsync(current!, from, to!, draft!);
+                    if (!moved.Changed)
+                    {
+                        CalendarSync.CopyTo(row, moved.Event);
+                        row.CalendarSourceId = moved.In.Id;
+                        await SaveAsync(db, cancellationToken);
+                        return HalfMovedProblem(moved, from, to!);
+                    }
+
+                    stored = moved.Event;
                 }
 
                 CalendarSync.CopyTo(row, startsSeries ? stored with { RecurringEventId = stored.Id } : stored);
                 row.CalendarSourceId = to!.Id;
                 if (!startsSeries)
                 {
-                    await db.SaveChangesAsync(cancellationToken);
-                    return TypedResults.Ok(EventResponse.From(row, to));
+                    await SaveAsync(db, cancellationToken);
+                    return IsGone(row, db) ? TypedResults.NotFound() : TypedResults.Ok(EventResponse.From(row, to));
                 }
             }
         }
         catch (GoogleEventChangedException)
         {
-            return await write.RefreshAsync(row, from, cancellationToken) is { } current
-                ? TypedResults.Conflict(current)
-                : TypedResults.NotFound();
+            var (current, unread) = await write.RefreshAsync(row, from, cancellationToken);
+            return unread is not null ? unread : current is not null ? TypedResults.Conflict(current) : TypedResults.NotFound();
         }
         catch (GoogleEventGoneException)
         {
             db.EventInstances.Remove(row);
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveAsync(db, cancellationToken);
             return TypedResults.NotFound();
         }
         catch (Exception exception) when (GoogleWrite.IsProblem(exception))
@@ -429,38 +456,29 @@ public static class EventEndpoints
         // occurrence on the day that was on screen.
         var zone = Zone(draft!);
         var (seriesId, day) = (row.RecurringEventId!, startsSeries ? request.StartDate : EventSeries.DayOf(row, zone));
-        try
+        if (!await ListAsync(from == to ? [from] : [from, to!], write.AccessToken!, sync, syncSoon, logger, cancellationToken))
         {
-            await sync.ListAsync(from, write.AccessToken!, cancellationToken);
-            if (from != to)
-            {
-                await sync.ListAsync(to!, write.AccessToken!, cancellationToken);
-            }
-
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (Exception exception) when (GoogleWrite.IsProblem(exception))
-        {
-            logger.LogWarning(exception, "Google could not be reached to read a changed series; the next sync brings it in.");
-            syncSoon.SyncSoon(row.FamilyId);
             var startedAs = startsSeries ? row : null;
             db.ChangeTracker.Clear();
-            row = await db.EventInstances.SingleAsync(e => e.Id == id, cancellationToken);
-            if (startedAs is not null)
+            var cached = await db.EventInstances.SingleOrDefaultAsync(e => e.Id == id, cancellationToken);
+            // Without its row, taken away by another save meanwhile, what is cached of the series now is the answer.
+            if (cached is not null && startedAs is not null)
             {
+                row = cached;
                 // Until the next sync brings in its occurrences, the new series shows as its first event.
                 CalendarSync.CopyTo(row, new GoogleEvent(row.GoogleEventId, seriesId, startedAs.Title, startedAs.Location,
                     startedAs.StartsAt, startedAs.EndsAt, startedAs.StartDate, startedAs.EndDate, startedAs.ETag,
                     startedAs.Description, draft!.Recurrence, startedAs.MemberIds, startedAs.IsPrivate, startedAs.Countdown, startedAs.Remind));
                 row.CalendarSourceId = to!.Id;
             }
-            else
+            else if (cached is not null)
             {
+                row = cached;
                 EventSeries.Apply(await SeriesOf(row, db, cancellationToken), draft!, zone);
                 await MoveSeriesAsync(row, to!, db, cancellationToken);
             }
 
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveAsync(db, cancellationToken);
         }
 
         var occurrences = await db.EventInstances
@@ -533,6 +551,8 @@ public static class EventEndpoints
                 return problem;
             }
 
+            // From here on the change may be in Google, so it is finished even if the screen goes away.
+            cancellationToken = CancellationToken.None;
             try
             {
                 if (series)
@@ -552,9 +572,8 @@ public static class EventEndpoints
             }
             catch (GoogleEventChangedException)
             {
-                return await write.RefreshAsync(row, source, cancellationToken) is { } current
-                    ? TypedResults.Conflict(current)
-                    : TypedResults.NoContent();
+                var (current, unread) = await write.RefreshAsync(row, source, cancellationToken);
+                return unread is not null ? unread : current is not null ? TypedResults.Conflict(current) : TypedResults.NoContent();
             }
             catch (Exception exception) when (GoogleWrite.IsProblem(exception))
             {
@@ -563,7 +582,7 @@ public static class EventEndpoints
         }
 
         db.EventInstances.RemoveRange(series ? await SeriesOf(row, db, cancellationToken) : [row]);
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveAsync(db, cancellationToken);
 
         return TypedResults.NoContent();
     }
@@ -620,7 +639,7 @@ public static class EventEndpoints
                 return full;
             }
 
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveAsync(db, cancellationToken);
             return TypedResults.Ok(EventResponse.From(newRows[0], to));
         }
 
@@ -630,6 +649,8 @@ public static class EventEndpoints
             return problem;
         }
 
+        // From here on the change may be in Google, so it is finished even if the screen goes away.
+        cancellationToken = CancellationToken.None;
         GoogleEvent stored = null!;
         string before;
         var undone = false;
@@ -665,13 +686,13 @@ public static class EventEndpoints
                     new GoogleEventDraft(master.Title, master.Location, master.StartsAt, master.EndsAt, master.StartDate, master.EndDate, draft.TimeZone, Recurrence: before),
                     cancellationToken);
             }
-            catch (Exception exception) when (exception is GoogleEventChangedException || GoogleWrite.IsProblem(exception))
+            catch (Exception exception) when (exception is GoogleEventChangedException or GoogleEventGoneException || GoogleWrite.IsProblem(exception))
             {
                 // The old series may still run on, and the new one would show every later event twice.
                 // It is taken back out only when the old one surely was not ended: Google refused the
                 // change, or still has the version it was made against. Otherwise the screen's retry,
                 // with the same id, finishes the split.
-                undone = await UndoInsertAsync(exception is GoogleEventChangedException);
+                undone = await UndoInsertAsync(exception is GoogleEventChangedException or GoogleEventGoneException);
                 throw;
             }
 
@@ -694,11 +715,10 @@ public static class EventEndpoints
                 }
             }
         }
-        catch (GoogleEventChangedException)
+        catch (Exception exception) when (exception is GoogleEventChangedException or GoogleEventGoneException)
         {
-            return await write.RefreshAsync(row, from, cancellationToken) is { } current
-                ? TypedResults.Conflict(current)
-                : TypedResults.NotFound();
+            var (current, unread) = await write.RefreshAsync(row, from, cancellationToken);
+            return unread is not null ? unread : current is not null ? TypedResults.Conflict(current) : TypedResults.NotFound();
         }
         catch (Exception exception) when (GoogleWrite.IsProblem(exception))
         {
@@ -708,26 +728,13 @@ public static class EventEndpoints
                 : await write.ProblemFor(exception, from, cancellationToken);
         }
 
-        try
+        if (!await ListAsync(from == to ? [from] : [from, to], write.AccessToken!, sync, syncSoon, logger, cancellationToken))
         {
-            await sync.ListAsync(from, write.AccessToken!, cancellationToken);
-            if (from != to)
-            {
-                await sync.ListAsync(to, write.AccessToken!, cancellationToken);
-            }
-
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (Exception exception) when (GoogleWrite.IsProblem(exception))
-        {
-            logger.LogWarning(exception, "Google could not be reached to read a split series; the next sync brings it in.");
-            syncSoon.SyncSoon(row.FamilyId);
             db.ChangeTracker.Clear();
-            row = await db.EventInstances.SingleAsync(e => e.Id == row.Id, cancellationToken);
             EndCached(await SeriesOf(row, db, cancellationToken), day, before, db, zone);
             // Until the next sync brings in its occurrences, the new series shows as its first event.
             NewRow(row.FamilyId, to, stored with { RecurringEventId = stored.Id }, db);
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveAsync(db, cancellationToken);
         }
 
         var answer = await db.EventInstances
@@ -776,6 +783,8 @@ public static class EventEndpoints
                 return problem;
             }
 
+            // From here on the change may be in Google, so it is finished even if the screen goes away.
+            cancellationToken = CancellationToken.None;
             try
             {
                 var current = await google.GetEventAsync(write.AccessToken!, source.GoogleCalendarId, row.GoogleEventId, cancellationToken);
@@ -783,7 +792,7 @@ public static class EventEndpoints
                 if (current is null || master is null)
                 {
                     db.EventInstances.Remove(row);
-                    await db.SaveChangesAsync(cancellationToken);
+                    await SaveAsync(db, cancellationToken);
                     return TypedResults.NoContent();
                 }
 
@@ -810,9 +819,8 @@ public static class EventEndpoints
             }
             catch (GoogleEventChangedException)
             {
-                return await write.RefreshAsync(row, source, cancellationToken) is { } current
-                    ? TypedResults.Conflict(current)
-                    : TypedResults.NoContent();
+                var (current, unread) = await write.RefreshAsync(row, source, cancellationToken);
+                return unread is not null ? unread : current is not null ? TypedResults.Conflict(current) : TypedResults.NoContent();
             }
             catch (Exception exception) when (GoogleWrite.IsProblem(exception))
             {
@@ -821,9 +829,89 @@ public static class EventEndpoints
         }
 
         EndCached(rows, day, before, db, zone);
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveAsync(db, cancellationToken);
         return TypedResults.NoContent();
     }
+
+    /// <summary>
+    /// Reads the calendars again after a change to a series, or, when Google or other saves get in
+    /// the way, asks the worker to do it soon and answers false for the caller to fill in until then.
+    /// </summary>
+    private static async Task<bool> ListAsync(
+        IReadOnlyList<CalendarSource> sources, string accessToken, CalendarSync sync, CalendarSyncTrigger syncSoon, ILogger logger, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (await sync.ListAsync(sources, accessToken, cancellationToken))
+            {
+                return true;
+            }
+
+            logger.LogWarning("Other saves kept landing while a changed series was read; the next sync brings it in.");
+        }
+        catch (Exception exception) when (GoogleWrite.IsProblem(exception))
+        {
+            logger.LogWarning(exception, "Google could not be reached to read a changed series; the next sync brings it in.");
+        }
+
+        syncSoon.SyncSoon(sources[0].FamilyId);
+        return false;
+    }
+
+    /// <summary>
+    /// Saves a change that another screen's save or a sync may have overtaken. A row they already
+    /// deleted stays deleted (<see cref="IsGone"/>), and a row they cached first for the same Google
+    /// event gives way to this one.
+    /// </summary>
+    private static async Task SaveAsync(WheelhouseDbContext db, CancellationToken cancellationToken)
+    {
+        for (var left = 5; ; left--)
+        {
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                return;
+            }
+            catch (DbUpdateConcurrencyException exception) when (left > 0 && exception.Entries.All(e => e.Entity is EventInstance))
+            {
+                // PostgreSQL names one missing row a try, and a whole series can be gone, so all of them are looked up.
+                var changing = db.ChangeTracker.Entries<EventInstance>().Where(e => e.State is EntityState.Modified or EntityState.Deleted).ToList();
+                var ids = changing.Select(e => e.Entity.Id).ToList();
+                var there = (await db.EventInstances.Where(e => ids.Contains(e.Id)).Select(e => e.Id).ToListAsync(cancellationToken)).ToHashSet();
+                foreach (var entry in changing.Where(e => !there.Contains(e.Entity.Id)))
+                {
+                    entry.State = EntityState.Detached;
+                }
+            }
+            catch (DbUpdateException exception) when (left > 0 && exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                var ours = db.ChangeTracker.Entries<EventInstance>().Where(e => e.State is EntityState.Added or EntityState.Modified).Select(e => e.Entity).ToList();
+                var removed = 0;
+                foreach (var row in ours)
+                {
+                    removed += await db.EventInstances
+                        .Where(e => e.CalendarSourceId == row.CalendarSourceId && e.GoogleEventId == row.GoogleEventId && e.Id != row.Id)
+                        .ExecuteDeleteAsync(cancellationToken);
+                }
+
+                if (removed == 0)
+                {
+                    throw;
+                }
+            }
+        }
+    }
+
+    /// <summary>Whether <see cref="SaveAsync"/> found the row already deleted by another save.</summary>
+    private static bool IsGone(EventInstance row, WheelhouseDbContext db) => db.Entry(row).State == EntityState.Detached;
+
+    /// <summary>What to tell the screen when an event was to be moved and changed, and only part of that could be done.</summary>
+    private static ProblemHttpResult HalfMovedProblem(MovedEvent moved, CalendarSource from, CalendarSource to) => TypedResults.Problem(
+        statusCode: StatusCodes.Status409Conflict,
+        title: moved.MoveRefused ? $"Google wouldn't move this to {to.Name}, so nothing changed. Choose another calendar."
+            : moved.In == from
+            ? "Google couldn't finish this change, so nothing changed. Try again."
+            : $"Google moved this to {moved.In.Name} but couldn't save the other changes. Close it, then make them again.");
 
     /// <summary>
     /// A series' rule split at <paramref name="day"/>: the old series ends the day before, and the new
@@ -1108,6 +1196,9 @@ public static class EventEndpoints
         _ => null,
     };
 
+    /// <summary>An event moved to another calendar: as Google has it, which calendar it is in now, whether the rest of the change was saved too, and whether Google refused the move itself.</summary>
+    private sealed record MovedEvent(GoogleEvent Event, CalendarSource In, bool Changed, bool MoveRefused = false);
+
     /// <summary>One change on a family instance: an access token for the shared account, and what to answer when Google refuses.</summary>
     private sealed class GoogleWrite
     {
@@ -1177,10 +1268,138 @@ public static class EventEndpoints
 
         /// <summary>
         /// Brings a row that changed in Google up to date and returns it, or removes it and
-        /// returns null when it was deleted there.
+        /// returns null when it was deleted there. When Google fails to say, the problem to answer with.
         /// </summary>
-        public async Task<EventResponse?> RefreshAsync(EventInstance row, CalendarSource source, CancellationToken cancellationToken) =>
-            await ShowAsync(row, source, await _google.GetEventAsync(AccessToken!, source.GoogleCalendarId, row.GoogleEventId, cancellationToken), cancellationToken);
+        public async Task<(EventResponse? Current, ProblemHttpResult? Problem)> RefreshAsync(EventInstance row, CalendarSource source, CancellationToken cancellationToken)
+        {
+            GoogleEvent? current;
+            try
+            {
+                current = await _google.GetEventAsync(AccessToken!, source.GoogleCalendarId, row.GoogleEventId, cancellationToken);
+            }
+            catch (Exception exception) when (IsProblem(exception))
+            {
+                return (null, await ProblemFor(exception, source, cancellationToken));
+            }
+
+            return (await ShowAsync(row, source, current, cancellationToken), null);
+        }
+
+        /// <summary>
+        /// Moves an event, or a series by its first event, to another calendar and then changes it.
+        /// Google has no single call for both. The move goes first because it is the likelier to be
+        /// refused, and then nothing has changed and the screen can simply save again. When the change
+        /// fails after it, the event is moved back. So it is when the event no longer reads as
+        /// <paramref name="seen"/>, the version the change was made from: a move cannot carry an
+        /// <c>If-Match</c>, and changing the event then would overwrite someone else's edit.
+        /// </summary>
+        /// <remarks>A move that could not be asked for, or of an event that is gone, throws. It never stops halfway for a screen that goes away.</remarks>
+        public async Task<MovedEvent> MoveAndChangeAsync(GoogleEvent seen, CalendarSource from, CalendarSource to, GoogleEventDraft draft)
+        {
+            var eventId = seen.Id;
+            GoogleEvent moved;
+            try
+            {
+                moved = await MoveAsync();
+            }
+            catch (Exception exception) when (exception is GoogleEventGoneException or GoogleCalendarGoneException)
+            {
+                // Google says the same of a missing event and a missing calendar to move it to.
+                var still = await _google.GetEventAsync(AccessToken!, from.GoogleCalendarId, eventId, CancellationToken.None) ?? throw new GoogleEventGoneException(eventId);
+                _logger.LogWarning(exception, "Google refused to move an event that is still there.");
+                return new MovedEvent(still, from, Changed: false, MoveRefused: true);
+            }
+
+            if (!ReadsAs(moved, seen))
+            {
+                try
+                {
+                    await _google.MoveEventAsync(AccessToken!, to.GoogleCalendarId, eventId, from.GoogleCalendarId, CancellationToken.None);
+                }
+                catch (Exception undo) when (IsProblem(undo))
+                {
+                    _logger.LogWarning(undo, "Could not move back an event that changed in Google just before its move; it stays in its new calendar.");
+                    return new MovedEvent(moved, to, Changed: false);
+                }
+
+                throw new GoogleEventChangedException(eventId);
+            }
+
+            var refused = false;
+            try
+            {
+                return new MovedEvent(await _google.PatchEventAsync(AccessToken!, to.GoogleCalendarId, eventId, moved.ETag, draft, CancellationToken.None), to, Changed: true);
+            }
+            catch (Exception exception) when (exception is GoogleEventChangedException || IsProblem(exception))
+            {
+                _logger.LogWarning(exception, "Google moved an event but did not answer that it changed it.");
+                refused = exception is GoogleEventChangedException;
+            }
+
+            var now = moved;
+            try
+            {
+                now = await _google.GetEventAsync(AccessToken!, to.GoogleCalendarId, eventId, CancellationToken.None) ?? throw new GoogleEventGoneException(eventId);
+                if (now.ETag != moved.ETag)
+                {
+                    // Either only Google's answer was lost, or someone changed the event in between; theirs stays.
+                    return new MovedEvent(now, to, Changed: !refused && Says(now, draft));
+                }
+
+                return new MovedEvent(await _google.MoveEventAsync(AccessToken!, to.GoogleCalendarId, eventId, from.GoogleCalendarId, CancellationToken.None), from, Changed: false);
+            }
+            catch (Exception undo) when (IsProblem(undo))
+            {
+                _logger.LogWarning(undo, "Could not move an event back after its change failed; it stays in its new calendar.");
+                return new MovedEvent(now, to, Changed: false);
+            }
+
+            async Task<GoogleEvent> MoveAsync()
+            {
+                try
+                {
+                    return await _google.MoveEventAsync(AccessToken!, from.GoogleCalendarId, eventId, to.GoogleCalendarId, CancellationToken.None);
+                }
+                catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+                {
+                    // The answer may be lost after the move was made: the event is then in the new calendar and not in the old one.
+                    try
+                    {
+                        if (await _google.GetEventAsync(AccessToken!, from.GoogleCalendarId, eventId, CancellationToken.None) is null
+                            && await _google.GetEventAsync(AccessToken!, to.GoogleCalendarId, eventId, CancellationToken.None) is { } there)
+                        {
+                            return there;
+                        }
+                    }
+                    catch (Exception look) when (IsProblem(look))
+                    {
+                        _logger.LogWarning(look, "Could not see whether a move whose answer was lost was made.");
+                    }
+
+                    throw;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Whether a moved event still says what it did before. Its version is new either way, so its
+        /// text, times and rule are compared; reminders and hidden tags are left out, as Google keeps
+        /// those per calendar and may answer them differently after a move.
+        /// </summary>
+        private static bool ReadsAs(GoogleEvent moved, GoogleEvent seen) =>
+            (moved.Title, moved.Location, moved.StartsAt, moved.EndsAt, moved.StartDate, moved.EndDate, moved.Description, moved.Recurrence)
+            == (seen.Title, seen.Location, seen.StartsAt, seen.EndsAt, seen.StartDate, seen.EndDate, seen.Description, seen.Recurrence);
+
+        /// <summary>Whether the event reads as the draft asked, in everything the draft sets.</summary>
+        private static bool Says(GoogleEvent stored, GoogleEventDraft draft) =>
+            (stored.Title, stored.Location, stored.StartsAt, stored.EndsAt, stored.StartDate, stored.EndDate)
+            == (draft.Title, draft.Location, draft.StartsAt, draft.EndsAt, draft.StartDate, draft.EndDate)
+            && (draft.Description is null || draft.Description == (stored.Description ?? ""))
+            && (draft.MemberIds is null || draft.MemberIds.ToHashSet().SetEquals(stored.MemberIds ?? []))
+            && (draft.Private is null || draft.Private == stored.Private)
+            && (draft.Countdown is null || draft.Countdown == stored.Countdown)
+            && (draft.Remind is null || draft.Remind == stored.Remind)
+            && (draft.Recurrence is null || draft.Recurrence == stored.Recurrence);
 
         /// <summary>Like <see cref="RefreshAsync"/>, with the row as Google has it now already read.</summary>
         public async Task<EventResponse?> ShowAsync(EventInstance row, CalendarSource source, GoogleEvent? current, CancellationToken cancellationToken)
@@ -1194,8 +1413,8 @@ public static class EventEndpoints
                 CalendarSync.CopyTo(row, current);
             }
 
-            await _db.SaveChangesAsync(cancellationToken);
-            return current is null ? null : EventResponse.From(row, source);
+            await SaveAsync(_db, cancellationToken);
+            return current is null || IsGone(row, _db) ? null : EventResponse.From(row, source);
         }
 
         private static ProblemHttpResult ReconnectProblem() => TypedResults.Problem(
