@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wheelhouse.Api.Auth;
 using Wheelhouse.Api.Calendar;
+using Wheelhouse.Api.Data;
 using Wheelhouse.Api.Health;
 
 namespace Wheelhouse.Api.Tests;
@@ -95,6 +97,7 @@ public sealed class CalendarSyncTests(ApiFactory factory)
 
         // Google is asked only about the times the cache does not hold: after it, and before it in
         // spans growing back from it, which together leave no gap before it.
+        Assert.InRange(family.Google.MostSearchesAtOnce, 2, CalendarReader.MaxSearchesAtOnce);
         var calendar = await CalendarOf(family.Parent);
         foreach (var asked in family.Google.Searched.GroupBy(search => search.CalendarId))
         {
@@ -107,6 +110,28 @@ public sealed class CalendarSyncTests(ApiFactory factory)
             Assert.Equal(calendar.SyncedFrom!.Value, DateOnly.FromDateTime(spans[^2].To!.Value.UtcDateTime));
             Assert.Equal(calendar.SyncedTo!.Value, DateOnly.FromDateTime(spans[^1].From!.Value.UtcDateTime));
         }
+    }
+
+    [Fact]
+    public async Task The_rules_of_a_calendars_series_are_read_in_one_call_and_a_missing_one_on_its_own()
+    {
+        await using var family = await ConnectedAsync();
+        for (var n = 0; n < 12; n++)
+        {
+            family.Google.PutSeries("alex-cal", Timed($"series{n}", $"Series {n}", Soon.AddMinutes(n)), $"RRULE:FREQ=DAILY;INTERVAL={n + 2}", "UTC");
+        }
+
+        family.Google.RulesLeftOut.Add("series3");
+        family.Google.Calls.Clear();
+        await family.SyncAsync();
+
+        Assert.Equal((1, 1), (family.Google.Calls.Count(c => c == ("rules", "alex-cal")), family.Google.Calls.Count(c => c.Call == "get")));
+        await using var scope = family.WithFake.Services.CreateAsyncScope();
+        var familyId = (await family.FamilyAsync()).Id;
+        var rules = await scope.ServiceProvider.GetRequiredService<WheelhouseDbContext>().EventInstances.IgnoreQueryFilters()
+            .Where(e => e.FamilyId == familyId).Select(e => new { e.RecurringEventId, e.Recurrence }).Distinct().ToListAsync();
+        Assert.Equal(12, rules.Count);
+        Assert.All(rules, r => Assert.Equal($"RRULE:FREQ=DAILY;INTERVAL={int.Parse(r.RecurringEventId!["series".Length..]) + 2}", r.Recurrence));
     }
 
     [Fact]
@@ -137,6 +162,30 @@ public sealed class CalendarSyncTests(ApiFactory factory)
         Assert.False(found.Complete);
         Assert.Equal(["Piano lesson"], found.Events.Select(e => e.Title));
         Assert.Empty(found.NotCached!);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Search_stops_asking_a_google_that_is_busy_or_slow_and_answers_from_the_cache(bool busy)
+    {
+        await using var family = await ConnectedAsync();
+        family.Google.Put("alex-cal", Timed("lesson", "Piano lesson", Soon));
+        await family.SyncAsync();
+        family.Google.SearchLimited = busy;
+        family.Google.SearchTakes = busy ? TimeSpan.FromMilliseconds(20) : TimeSpan.FromMinutes(1);
+
+        var asked = System.Diagnostics.Stopwatch.StartNew();
+        var found = await SearchOf(family.Parent, "piano");
+
+        Assert.False(found.Complete);
+        Assert.Equal(["Piano lesson"], found.Events.Select(e => e.Title));
+        Assert.InRange(asked.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(12));
+        if (busy)
+        {
+            // Two calendars would take ten searches.
+            Assert.InRange(family.Google.Searched.Count, 1, 9);
+        }
     }
 
     [Fact]

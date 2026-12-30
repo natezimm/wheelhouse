@@ -20,7 +20,7 @@ A review of those paths found three real faults. A quota 403 was read as "the ca
 | --- | --- | --- |
 | 429, or 403 with a `usageLimits` reason | Slow down; nothing was done | `GoogleRateLimitHandler` retries twice, waiting what Google asked (at most 4 s at once). Still refused, it throws `GoogleRateLimitedException`, an `HttpRequestException`, so a save answers 503 "Google is busy" and the calendar stays writable. The pass stops at once, since every other calendar would be refused too, and the worker waits before asking for the family again. |
 | `invalid_grant` from the token endpoint | The grant was revoked or expired | The connection becomes `NeedsReauth`; screens say so and Settings asks a parent to connect again. The cache keeps showing what it had. |
-| 401 on a calendar call | The access token stopped working mid-pass | The pass stops; the next one asks for a new token and learns then whether the grant itself is gone. |
+| 401 on a calendar call | The access token stopped working | The pass stops and the token is forgotten; the next one asks for a new token and learns then whether the grant itself is gone. |
 | 403 or 404 otherwise | The calendar is no longer shared | It keeps its events and is skipped; health turns Degraded until a parent removes or re-chooses it. |
 | 410 | The sync token lapsed | The calendar is read in full. |
 | 5xx, a timeout, a dropped connection, a body that cannot be read | Google failed this time | That calendar keeps what it had and the family's other calendars go on; the failure is reported after them. |

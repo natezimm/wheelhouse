@@ -27,7 +27,7 @@ public sealed class GoogleRateLimitTests
         var google = new Google(answers);
         var time = new WaitingTime();
         HttpMessageHandler handler = withHandler ? new GoogleRateLimitHandler(time) { InnerHandler = google } : google;
-        var api = new GoogleCalendarApi(new HttpClient(handler), Options.Create(new GoogleSignInOptions { ClientId = "client", ClientSecret = "secret" }));
+        var api = new GoogleCalendarApi(new HttpClient(handler), Options.Create(new GoogleSignInOptions { ClientId = "client", ClientSecret = "secret" }), new GoogleAccessTokens(TimeProvider.System));
         return (api, google, time);
     }
 

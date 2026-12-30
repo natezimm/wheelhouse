@@ -38,7 +38,8 @@ public sealed class LiveGoogleTests : IAsyncLifetime
 
     private readonly GoogleCalendarApi google = new(
         new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
-        Options.Create(new GoogleSignInOptions { ClientId = LiveGoogleFactAttribute.ClientId, ClientSecret = LiveGoogleFactAttribute.ClientSecret }));
+        Options.Create(new GoogleSignInOptions { ClientId = LiveGoogleFactAttribute.ClientId, ClientSecret = LiveGoogleFactAttribute.ClientSecret }),
+        new GoogleAccessTokens(TimeProvider.System));
 
     private string token = "";
 
@@ -150,6 +151,10 @@ public sealed class LiveGoogleTests : IAsyncLifetime
         var occurrences = await OccurrencesAsync(series.Id);
         Assert.Equal(new[] { At(0), At(14), At(28), At(42) }, occurrences.Select(o => o.StartsAt!.Value));
         Assert.All(occurrences, o => Assert.Equal(series.Id, o.RecurringEventId));
+
+        // Its rule is found by a window that holds only later occurrences.
+        var rules = await google.ListSeriesRulesAsync(token, Calendar, At(20), At(50), CancellationToken.None);
+        Assert.Equal(series.Recurrence, rules.GetValueOrDefault(series.Id));
 
         // This and following: the old series ends before the second occurrence and a new one starts there.
         var until = At(14).AddSeconds(-1).UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'");

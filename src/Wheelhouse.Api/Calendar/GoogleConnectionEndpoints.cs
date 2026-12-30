@@ -23,6 +23,7 @@ public static class GoogleConnectionEndpoints
     public static IServiceCollection AddGoogleCalendar(this IServiceCollection services)
     {
         services.AddScoped<GoogleTokens>();
+        services.AddSingleton<GoogleAccessTokens>();
         services.AddHttpClient<IGoogleCalendar, GoogleCalendarApi>(client => client.Timeout = TimeSpan.FromSeconds(20))
             .AddHttpMessageHandler(provider => new GoogleRateLimitHandler(provider.GetRequiredService<TimeProvider>()));
         services.AddOptions<CalendarSyncOptions>().BindConfiguration(CalendarSyncOptions.Section);
