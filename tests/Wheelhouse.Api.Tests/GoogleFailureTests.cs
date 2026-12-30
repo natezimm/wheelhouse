@@ -408,6 +408,33 @@ public sealed class GoogleFailureTests(ApiFactory factory)
         Assert.Contains("Swim meet", await TitlesOf(family));
     }
 
+    [Theory]
+    [InlineData("sync")]
+    [InlineData("save")]
+    [InlineData("choices")]
+    public async Task A_parent_reconnecting_is_not_undone_by_a_refusal_of_the_old_connection(string refused)
+    {
+        await using var family = await SyncedAsync();
+        var swim = await EventOf(family, "Swim practice");
+        family.Google.BeforeRefusal = async () => await GoogleFamily.ConnectAsync(family.Parent, "second");
+
+        if (refused == "sync")
+        {
+            Assert.True(await family.SyncAsync());
+        }
+        else
+        {
+            var answer = refused == "save"
+                ? await ChangeAsync(family, swim, Renamed(swim, "Swim meet"))
+                : await family.Parent.GetAsync("/api/calendar/sources");
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, answer.StatusCode);
+        }
+
+        Assert.False((await CalendarOf(family.Parent)).NeedsReconnect);
+        // The new connection works at once.
+        Assert.Equal(HttpStatusCode.OK, (await ChangeAsync(family, swim, Renamed(swim, "Swim meet"))).StatusCode);
+    }
+
     [Fact]
     public async Task Google_asking_to_slow_down_stops_the_pass_and_keeps_every_cached_event()
     {
