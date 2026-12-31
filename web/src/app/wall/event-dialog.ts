@@ -54,6 +54,7 @@ import { TouchKeyboard } from '../shared/touch-keyboard';
     <div class="scrim" aria-hidden="true" (click)="!busy() && closed.emit()"></div>
     @if (draft(); as draft) {
       <section
+        #panel
         class="panel"
         appModalFocus
         tabindex="-1"
@@ -961,6 +962,21 @@ export class EventDialog {
 
   protected shortDay(day: Day): string {
     return formatDay(day, { weekday: 'short' });
+  }
+
+  /** The dialog itself, for whoever hands it the keyboard back. */
+  readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+
+  /** Closes an open calendar or time wheel, which would otherwise stand over the glance. */
+  closePickers(): void {
+    const panel = this.panel()?.nativeElement;
+    if (typeof panel?.hidePopover !== 'function') return;
+    panel.querySelectorAll<HTMLElement>('[popover]:popover-open').forEach((picker) => picker.hidePopover());
+  }
+
+  /** Checks a save that could not be confirmed, as Check save does; does nothing for any other. */
+  recheck(): void {
+    if (this.uncertain()) this.save();
   }
 
   protected save(): void {

@@ -9,7 +9,7 @@ import { shortcutOf } from './shared/shortcut-help';
 import { CalendarEvent, CalendarStore } from './core/calendar';
 import { FamilyStore } from './core/family';
 import { VIEW_STORAGE_KEY } from './core/view-preferences';
-import { GLANCE_AFTER_MS, RETURN_AFTER_MS } from './wall/wall-shell';
+import { DRAFT_KEPT_MS, GLANCE_AFTER_MS, RETURN_AFTER_MS } from './wall/wall-shell';
 import { allDay, marloweCalendars, timed } from './testing/calendar';
 import { marlowes } from './testing/marlowes';
 
@@ -546,13 +546,27 @@ describe('calendar screens', () => {
       expect(glanceRows(page)).toEqual([]);
     });
 
-    it('waits with the glance while an editor holds a half-typed event', async () => {
+    it('shows the glance over a half-typed event, which a touch brings back', async () => {
       const page = await leaveEditor('Bake sale');
-      const settle = () => Promise.resolve();
+      const settle = () => new Promise((resolve) => setTimeout(resolve));
       await leaveAlone(page, settle);
 
-      expect(page.querySelector('app-wall-glance')).toBeNull();
+      const glance = page.querySelector<HTMLElement>('app-wall-glance')!;
+      expect(glance).not.toBeNull();
+      glance.click();
+      await settle();
       expect(page.querySelector<HTMLInputElement>('app-event-dialog #event-title')?.value).toBe('Bake sale');
+      expect(page.querySelector('app-event-dialog')!.contains(document.activeElement)).toBe(true);
+    });
+
+    it('lets go of a half-typed event nobody comes back to within the hour', async () => {
+      const page = await leaveEditor('Bake sale');
+      const settle = () => new Promise((resolve) => setTimeout(resolve));
+      await leaveAlone(page, settle, DRAFT_KEPT_MS - 1);
+      expect(page.querySelector('app-event-dialog')).not.toBeNull();
+
+      await leaveAlone(page, settle, DRAFT_KEPT_MS);
+      expect(page.querySelector('app-event-dialog')).toBeNull();
     });
 
     it('opens in the view the wall had last, and remembers it apart from the phone', async () => {

@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, ElementRef, Injector, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { CalendarEvent, CalendarStore } from '../core/calendar';
 import { CalendarView, periodOf, stepFrom } from '../core/calendar-period';
 import { Clock } from '../core/clock';
@@ -32,6 +32,13 @@ export const RETURN_AFTER_MS = 2 * 60_000;
 
 /** How long the wall stays on the calendar after the last touch before it shows today at a glance. */
 export const GLANCE_AFTER_MS = 10 * 60_000;
+
+/**
+ * How long a half-typed event waits under the glance after the last touch before the wall lets it go. Someone called
+ * away from the wall finds it where they left it, and one nobody comes back to does not stop the wall from
+ * reloading for a new release.
+ */
+export const DRAFT_KEPT_MS = 60 * 60_000;
 
 /** How often the wall checks in: it picks up changes from the phones, and the server sees it is still there. */
 export const CHECK_IN_EVERY_MS = 5 * 60_000;
@@ -155,7 +162,7 @@ export const CHECK_IN_EVERY_MS = 5 * 60_000;
       }
     }
   `,
-  host: { '(pointerdown)': 'touched()' },
+  host: { '(pointerdown)': 'touched()', '(keydown)': 'touched()' },
   styles: `
     /* The toolbar and the calendar are the page's main part, laid out as the shell's own children. */
     main {
@@ -421,9 +428,9 @@ export class WallShell {
   constructor() {
     this.family.load();
     this.touched();
-    // A reload loses nothing while the glance shows, or while nothing is open or still saving.
+    // A reload loses nothing while the glance shows with no draft waiting under it, or while nothing is open or still saving.
     this.keeper.start(
-      () => this.calendar.pending().length === 0 && (this.glancing() || (!this.editing() && !this.selected() && !this.pairingChosen())),
+      () => this.calendar.pending().length === 0 && !this.draftHeld() && (this.glancing() || (!this.editing() && !this.selected() && !this.pairingChosen())),
     );
     const timer = setInterval(() => {
       this.family.refresh();
@@ -438,30 +445,60 @@ export class WallShell {
       clearInterval(timer);
       clearTimeout(this.idle);
       clearTimeout(this.resting);
+      clearTimeout(this.lettingGo);
     });
   }
 
   private idle?: ReturnType<typeof setTimeout>;
   private resting?: ReturnType<typeof setTimeout>;
+  private lettingGo?: ReturnType<typeof setTimeout>;
 
   /**
-   * Any touch restarts the wait before the wall comes back to now, so nobody leaves it on next
+   * Any touch or key restarts the wait before the wall comes back to now, so nobody leaves it on next
    * month, and the longer wait before it shows today at a glance.
    */
   protected touched(): void {
     clearTimeout(this.idle);
     clearTimeout(this.resting);
+    clearTimeout(this.lettingGo);
     this.idle = setTimeout(() => this.returnToNow(), RETURN_AFTER_MS);
     this.resting = setTimeout(() => this.rest(), GLANCE_AFTER_MS);
+    this.lettingGo = setTimeout(() => this.letGo(), DRAFT_KEPT_MS);
   }
 
-  /** Left alone long enough: today at a glance, unless an editor holds work or a save is still going. */
+  /** Whether the open editor holds something typed, or a save still going or to check. */
+  private draftHeld(): boolean {
+    return !!this.editing() && !!this.dialog()?.holdsWork();
+  }
+
+  /**
+   * Left alone long enough: today at a glance, over an editor that holds work, which a touch brings
+   * back. A save that could not be confirmed is checked again now and each time this comes round,
+   * since nobody is there to press Check save.
+   */
   private rest(): void {
-    if ((this.editing() && this.dialog()?.holdsWork()) || this.calendar.pending().length > 0) {
+    this.checkSaves();
+    if (!this.glancing()) this.glance();
+    if (this.calendar.pending().length > 0) {
       this.resting = setTimeout(() => this.rest(), GLANCE_AFTER_MS);
+    }
+  }
+
+  private checkSaves(): void {
+    // The editor checks its own save, so it closes once that is confirmed.
+    this.dialog()?.recheck();
+    for (const op of this.calendar.pending().filter((op) => op.status === 'uncertain')) {
+      this.calendar.retry(op.id).subscribe({ error: () => {} });
+    }
+  }
+
+  /** Nobody came back to the half-typed event: close it, unless its save is still going or to check. */
+  private letGo(): void {
+    if (this.calendar.pending().length > 0) {
+      this.lettingGo = setTimeout(() => this.letGo(), GLANCE_AFTER_MS);
       return;
     }
-    this.glance();
+    this.editing.set(null);
   }
 
   /** Shows today at a glance now, over the calendar brought back to now. */
@@ -475,6 +512,11 @@ export class WallShell {
   protected wake(): void {
     this.glancing.set(false);
     this.touched();
+    // An editor that waited under the glance takes the keyboard back.
+    if (this.editing()) {
+      // After the glance has handed focus back to what opened the editor, which is behind it.
+      afterNextRender(() => queueMicrotask(() => this.dialog()?.panel()?.nativeElement.focus({ preventScroll: true })), { injector: this.injector });
+    }
   }
 
   /**
@@ -486,6 +528,7 @@ export class WallShell {
     this.focus.set(null);
     this.calendar.showAll();
     this.selected.set(null);
+    this.dialog()?.closePickers();
     this.week()?.scrollToNow();
     this.dayView()?.scrollToNow();
     if (this.editing() && !this.dialog()?.holdsWork() && this.calendar.pending().length === 0) {
