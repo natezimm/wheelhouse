@@ -1367,7 +1367,8 @@ export class HourGrid {
     }
     const draft = this.draftFor(drag);
     // The calendar shows the move at once and says if it could not be saved, putting the event back.
-    this.calendar.update(drag.event.id, requestOf(draft), series).subscribe({ error: () => undefined });
+    // It names the version that was picked up, so a change made elsewhere meanwhile is shown, not overwritten.
+    this.calendar.update(drag.event.id, { ...requestOf(draft), version: drag.event.version }, series).subscribe({ error: () => undefined });
   }
 
   /** The event as a drag would leave it: moved, keeping its length, or with its new end. */
