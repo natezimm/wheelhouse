@@ -37,6 +37,7 @@ import { RepeatPicker } from '../shared/repeat-picker';
 import { DateField } from '../shared/date-field';
 import { TimeWheel } from '../shared/time-wheel';
 import { DescribeCard, DESCRIBE_EXAMPLES } from '../shared/describe-card';
+import { DiscardPrompt } from '../shared/discard-prompt';
 import { DescribedEvent } from '../core/ai';
 import { Clock } from '../core/clock';
 import { Icon } from '../shared/icon';
@@ -49,9 +50,9 @@ import { TouchKeyboard } from '../shared/touch-keyboard';
  */
 @Component({
   selector: 'app-event-dialog',
-  imports: [Icon, AvatarFace, DateField, DescribeCard, ModalFocus, RepeatPicker, TimeWheel, TouchKeyboard],
+  imports: [Icon, AvatarFace, DateField, DescribeCard, DiscardPrompt, ModalFocus, RepeatPicker, TimeWheel, TouchKeyboard],
   template: `
-    <div class="scrim" aria-hidden="true" (click)="!busy() && closed.emit()"></div>
+    <div class="scrim" aria-hidden="true" (click)="requestClose()"></div>
     @if (draft(); as draft) {
       <section
         class="panel"
@@ -60,13 +61,13 @@ import { TouchKeyboard } from '../shared/touch-keyboard';
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="heading()"
-        (keydown.escape)="!busy() && closed.emit()"
+        (keydown.escape)="requestClose()"
       >
       <form (submit)="$event.preventDefault(); save()" (focusin)="focused($event)" (focusout)="unfocused($event)">
         <div class="top">
           <h1>{{ heading() }}</h1>
           <span class="saves"><span class="dot" aria-hidden="true"></span>{{ savesTo() }}</span>
-          <button type="button" class="close" aria-label="Close" [disabled]="busy()" (click)="closed.emit()">
+          <button type="button" class="close" aria-label="Close" [disabled]="busy()" (click)="requestClose()">
             <app-icon name="close" size="lg" />
           </button>
         </div>
@@ -264,7 +265,7 @@ import { TouchKeyboard } from '../shared/touch-keyboard';
               @if (event()) {
                 <button type="button" class="quiet-danger" [disabled]="busy()" (click)="askDelete()">Delete</button>
               }
-              <button type="button" class="ghost" [disabled]="busy()" (click)="closed.emit()">Cancel</button>
+              <button type="button" class="ghost" [disabled]="busy()" (click)="requestClose()">Cancel</button>
               <button type="submit" class="primary" [disabled]="busy()">{{ uncertain() ? 'Check save' : event() ? 'Save changes' : 'Save event' }}</button>
             }
           </div>
@@ -274,6 +275,9 @@ import { TouchKeyboard } from '../shared/touch-keyboard';
         @defer (on immediate) {
           <app-touch-keyboard class="keyboard" [target]="field" (done)="stopTyping()" />
         }
+      }
+      @if (asking()) {
+        <app-discard-prompt [isNew]="!event()" layout="wall" (keep)="asking.set(false)" (discard)="closed.emit()" />
       }
       </section>
     }
@@ -887,6 +891,28 @@ export class EventDialog {
 
   /** Whether closing it would lose something: a change, or a save still going or to check. */
   readonly holdsWork = computed(() => this.edits() !== null || this.busy() || this.uncertain());
+
+  /** The question whether to discard what was typed is open. */
+  protected readonly asking = signal(false);
+  private readonly describeCard = viewChild(DescribeCard);
+
+  /**
+   * Closes the editor, asking first when that would lose something typed. One with a save going
+   * stays, and one whose save needs checking closes, as the save notice keeps offering the check.
+   */
+  requestClose(): void {
+    if (this.busy()) return;
+    if (!this.uncertain() && (this.edits() !== null || this.describeCard()?.unread())) {
+      this.asking.set(true);
+      return;
+    }
+    this.closed.emit();
+  }
+
+  /** Takes back the question nobody answered, keeping the draft. It stands over everything, the glance included. */
+  withdrawQuestion(): void {
+    this.asking.set(false);
+  }
 
   ngAfterViewInit(): void {
     if (!this.event() && !this.wall()) {

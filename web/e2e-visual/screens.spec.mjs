@@ -244,7 +244,14 @@ for (const look of [looks[0], looks[1]]) {
     await expect(editor).toBeVisible();
     await settle(page);
     await shot(page, `${name}/wall-editor`);
-    await editor.getByRole('button', { name: 'Close', exact: true }).click();
+    await editor.getByRole('button', { name: 'A day later' }).click();
+    await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+    const question = page.getByRole('alertdialog');
+    await expect(question).toBeVisible();
+    await settle(page);
+    await shot(page, `${name}/wall-editor-discard`);
+    await question.getByRole('button', { name: 'Discard' }).click();
+    await expect(editor).toHaveCount(0);
     await page.getByRole('button', { name: 'Show today at a glance' }).click();
     await expect(page.getByRole('dialog', { name: 'Today at a glance' })).toBeVisible();
     await settle(page);
@@ -310,6 +317,11 @@ for (const look of [looks[0], looks[1]]) {
     await expect(page.getByRole('dialog', { name: 'Edit event' })).toBeVisible();
     await settle(page);
     await shot(page, `${name}/phone-editor`);
+    await page.getByLabel('Location').fill('Pool');
+    await page.goBack();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await settle(page);
+    await shot(page, `${name}/phone-editor-discard`);
     await page.goto('/settings');
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
     await settle(page);

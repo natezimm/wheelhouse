@@ -23,6 +23,7 @@ import { EventDetails } from '../shared/event-details';
 import type { AskAddAt } from '../shared/ask-panel';
 import { AskPanel } from '../shared/ask-panel';
 import { EventSearch, SearchPick } from '../shared/event-search';
+import { closeOnBack } from '../shared/close-on-back';
 import { keepFocus } from '../shared/keep-focus';
 import { ShortcutHelp, shortcutOf } from '../shared/shortcut-help';
 import { WeatherIcon } from '../shared/weather-icon';
@@ -268,11 +269,11 @@ export const DESKTOP_QUERY = '(min-width: 768px)';
       <!-- Each editor is its own chunk, fetched the first time it opens, so the first visit loads no slower. -->
       @if (open.wide) {
         @defer (on immediate) {
-          <app-event-dialog animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" [describe]="true" (closed)="editing.set(null)" />
+          <app-event-dialog #editor animate.enter="overlay-in" animate.leave="overlay-out" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" [describe]="true" (closed)="editing.set(null)" />
         }
       } @else {
         @defer (on immediate) {
-          <app-event-sheet animate.enter="overlay-in overlay-whole" animate.leave="overlay-out overlay-whole" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
+          <app-event-sheet #editor animate.enter="overlay-in overlay-whole" animate.leave="overlay-out overlay-whole" [event]="open.event" [day]="open.day" [at]="open.at" [deleting]="open.deleting" [copy]="open.copy ?? null" (closed)="editing.set(null)" />
         }
       }
     }
@@ -643,6 +644,9 @@ export class CalendarHome {
   /** The event being added (no event) or changed, and whether it opened in the desktop editor. */
   protected readonly editing = signal<{ event: CalendarEvent | null; day: Day; wide: boolean; at: string | null; deleting: boolean; copy?: CalendarEvent } | null>(null);
 
+  /** The open editor, by its template name: naming its class here would pull its chunk into the first visit. */
+  private readonly editor = viewChild<{ requestClose(): void }>('editor');
+
   /** Whether search is open. */
   protected readonly searching = signal(false);
 
@@ -726,6 +730,16 @@ export class CalendarHome {
     const follow = (change: MediaQueryListEvent) => this.wide.set(change.matches);
     this.media?.addEventListener('change', follow);
     inject(DestroyRef).onDestroy(() => this.media?.removeEventListener('change', follow));
+
+    // Back closes an open editor, which asks first if something was typed, rather than leaving the calendar.
+    closeOnBack(
+      () => this.editing() !== null,
+      () => {
+        const editor = this.editor();
+        if (editor) editor.requestClose();
+        else this.editing.set(null);
+      },
+    );
 
     const router = inject(Router);
     effect(() => {

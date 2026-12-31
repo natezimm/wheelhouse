@@ -85,7 +85,7 @@ The API tests start their own PostgreSQL with Testcontainers. They never use the
 
 ## Architecture
 
-[docs/architecture-notes.md](docs/architecture-notes.md) describes each part in the detail a change needs; read the paragraphs for the area you are changing before you start. It covers, in order: PostgreSQL; One web app, two layouts; API by feature; Instance mode; Family scoping; Authorization; Calendar; Google connection; Weather; Travel times; Reminders; AI features; Observability; Client errors; Startup; Configuration is read late; Deploy; Look and feel; Motion; Themes; Calendar change numbers; Calendar live notifications; Calendar client recovery; Optimistic calendar edits; Uncertain saves and create retries; Calendar recovery controls.
+[docs/architecture-notes.md](docs/architecture-notes.md) describes each part in the detail a change needs; read the paragraphs for the area you are changing before you start. It covers, in order: PostgreSQL; One web app, two layouts; API by feature; Instance mode; Family scoping; Authorization; Calendar; Google connection; Weather; Travel times; Reminders; AI features; Observability; Client errors; Startup; Configuration is read late; Deploy; Look and feel; Motion; Themes; Calendar change numbers; Calendar live notifications; Calendar client recovery; Optimistic calendar edits; Uncertain saves and create retries; Unsaved drafts; Calendar recovery controls.
 
 ## Project rules
 

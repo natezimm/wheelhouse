@@ -9,7 +9,7 @@ How Wheelhouse should look and behave, and where each rule lives. The details a 
 3. **Two layouts, one app.** The wall, desktop and phone share controls, words and behavior, and differ in size and arrangement. Touch targets are at least 56 px on the wall and 44 px on the phone.
 4. **Tokens, never raw values.** Colors, type, space, corners, borders, shadows, icon sizes and motion come from `web/src/styles.css`. Pick the nearest step before adding one.
 5. **A theme changes the look, not the layout.** Daylight, Groovy, Classic and Bold, each light and dark, set token values only. A change has to work in all eight looks.
-6. **Details before editing.** Tapping an event shows it; editing is a second, deliberate step.
+6. **Details before editing.** Tapping an event shows it; editing is a second, deliberate step. Closing an editor with something typed in it asks first.
 7. **Answer at once, then stay calm.** Controls respond to the press and edits show immediately. Loading shapes wait a moment before they appear, so a quick read never flashes. Problems are quiet pills or banners with one action, and the last good calendar stays on screen.
 8. **Motion explains where something came from.** A panel arrives from its edge and a new week slides in from its side. With reduced motion things fade and nothing travels.
 9. **Everyone can use it.** WCAG 2.2 AA in every look, a visible focus ring, full keyboard use, and dialogs that hold focus and hand it back.
