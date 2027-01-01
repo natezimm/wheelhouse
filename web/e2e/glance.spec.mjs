@@ -170,11 +170,14 @@ async function unsaved(page) {
   return server;
 }
 
-/** Time passes with nobody at the wall, slowly enough for its requests to be answered. */
+/**
+ * Time passes with nobody at the wall, slowly enough for its requests to be answered. It jumps a minute at a
+ * time, because playing every tick of the wall's one-second clock takes too long on a busy machine.
+ */
 async function leave(page, minutes) {
-  for (let i = 0; i < minutes / 5; i++) {
-    await page.clock.runFor(5 * 60_000);
-    await page.waitForTimeout(50);
+  for (let i = 0; i < minutes; i++) {
+    await page.clock.fastForward(60_000);
+    await page.waitForTimeout(20);
   }
 }
 
