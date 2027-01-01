@@ -152,3 +152,74 @@ test('the glance says when the wall is not live, since it covers the toolbar tha
   await page.context().setOffline(true);
   await expect(glance.locator('.health')).toHaveText('Offline · showing 4:40 pm');
 });
+
+/** A wall whose new event cannot be saved until `answer` changes, on a server whose release can change too. */
+async function unsaved(page) {
+  const server = { answer: null, version: 'v1', posts: 0, loads: 0 };
+  page.on('load', () => server.loads++);
+  await stub(page, '2026-10-12T20:40:00Z');
+  await page.route('**/health', (route) => route.fulfill({ status: 200, json: { version: server.version } }));
+  await page.route('**/api/calendar/events', (route) => {
+    server.posts++;
+    return server.answer ? route.fulfill({ status: 200, json: server.answer }) : route.abort();
+  });
+  await page.reload();
+  server.loads = 0;
+  await page.getByRole('button', { name: 'Add event', exact: true }).click();
+  await page.locator('#event-title').fill('Bake sale');
+  return server;
+}
+
+/**
+ * Time passes with nobody at the wall, slowly enough for its requests to be answered. It jumps a minute at a
+ * time, because playing every tick of the wall's one-second clock takes too long on a busy machine.
+ */
+async function leave(page, minutes) {
+  for (let i = 0; i < minutes; i++) {
+    await page.clock.fastForward(60_000);
+    await page.waitForTimeout(20);
+  }
+}
+
+test('a half-typed event waits under the glance, then lets the wall reload for a new release', async ({ page }) => {
+  const server = await unsaved(page);
+  const glance = page.getByRole('dialog', { name: 'Today at a glance' });
+  // Keys count as someone at the wall, as touches do.
+  await leave(page, 5);
+  await page.locator('#event-title').press('End');
+  await leave(page, 5);
+  await expect(glance).toHaveCount(0);
+  // Left with the calendar for the day open, which the glance covers.
+  await page.getByRole('button', { name: /^Day, / }).click();
+  await expect(page.getByRole('grid')).toBeVisible();
+  await leave(page, 10);
+  await expect(glance).toBeVisible();
+  await expect(page.locator('[popover]:popover-open')).toHaveCount(0);
+  server.version = 'v2';
+  await leave(page, 20);
+  expect(server.loads).toBe(0);
+
+  await page.mouse.click(960, 540);
+  await expect(glance).toBeHidden();
+  await expect(page.locator('#event-title')).toHaveValue('Bake sale');
+  await expect(page.locator('app-event-dialog [role=dialog]')).toBeFocused();
+
+  await leave(page, 70);
+  expect(server.loads).toBe(1);
+});
+
+test('a save nobody confirms is checked again by the wall itself, and does not hold the glance back', async ({ page }) => {
+  const server = await unsaved(page);
+  await page.getByRole('button', { name: 'Save event' }).click();
+  await expect(page.locator('app-calendar-save-status')).toContainText('needs checking');
+  await leave(page, 10);
+  await expect(page.getByRole('dialog', { name: 'Today at a glance' })).toBeVisible();
+
+  server.answer = event('bake', 'c1', 'm1', 'Bake sale', '2026-10-12T21:00:00Z', '2026-10-12T22:00:00Z');
+  await leave(page, 10);
+  await expect(page.locator('app-event-dialog')).toHaveCount(0);
+  await expect(page.locator('app-calendar-save-status')).not.toContainText('needs checking');
+  const posts = server.posts;
+  await leave(page, 20);
+  expect(server.posts).toBe(posts);
+});
