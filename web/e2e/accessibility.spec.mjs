@@ -185,6 +185,11 @@ for (const look of looks) {
     await expect(editor.getByRole('group', { name: 'On-screen keyboard' })).toBeVisible();
     await check('wall editor keyboard', DIALOG);
     await editor.getByRole('button', { name: 'Done', exact: true }).click();
+    await editor.getByLabel('LOCATION').fill('Pool');
+    await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await check('wall editor discard question', 'app-discard-prompt dialog');
+    await page.getByRole('button', { name: 'Keep editing' }).click();
     await editor.getByRole('button', { name: /^Day, / }).click();
     await expect(page.getByRole('grid')).toBeVisible();
     await check('wall editor calendar', 'app-date-field [role=dialog]');
@@ -195,6 +200,7 @@ for (const look of looks) {
     await page.keyboard.press('Escape');
     await expect(editor).toBeVisible();
     await editor.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
     await page.getByRole('button', { name: 'Show today at a glance' }).click();
     await expect(page.getByRole('dialog', { name: 'Today at a glance' })).toBeVisible();
     await check('wall glance', DIALOG);

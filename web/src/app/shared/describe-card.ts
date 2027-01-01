@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, OnDestroy, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Injector, OnDestroy, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { AiService, DescribedEvent, aiRefusal } from '../core/ai';
 import { DescribePreference } from '../core/describe-preference';
@@ -243,6 +243,8 @@ export class DescribeCard implements OnDestroy {
   readonly examples = input<readonly string[] | null>(null);
 
   protected readonly text = signal('');
+  /** Words typed that no event has been filled in from yet. */
+  readonly unread = computed(() => this.text().trim() !== '' && !this.filled());
   protected readonly reading = signal(false);
   protected readonly filled = signal(false);
   protected readonly problem = signal<string | null>(null);

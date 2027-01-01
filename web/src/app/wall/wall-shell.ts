@@ -483,6 +483,7 @@ export class WallShell {
    * going, so a half-typed event is never lost.
    */
   private returnToNow(): void {
+    this.dialog()?.withdrawQuestion();
     this.focus.set(null);
     this.calendar.showAll();
     this.selected.set(null);

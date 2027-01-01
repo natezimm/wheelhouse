@@ -11,6 +11,7 @@ import { RepeatPicker } from '../shared/repeat-picker';
 import { DateField } from '../shared/date-field';
 import { TimeWheel } from '../shared/time-wheel';
 import { DescribeCard, DESCRIBE_EXAMPLES } from '../shared/describe-card';
+import { DiscardPrompt } from '../shared/discard-prompt';
 import { DescribedEvent } from '../core/ai';
 import { Clock } from '../core/clock';
 import { Icon } from '../shared/icon';
@@ -18,7 +19,7 @@ import { Icon } from '../shared/icon';
 /** The phone's sheet for adding an event, or changing or deleting one, over the calendar. */
 @Component({
   selector: 'app-event-sheet',
-  imports: [Icon, AvatarFace, DateField, DescribeCard, ModalFocus, RepeatPicker, TimeWheel],
+  imports: [Icon, AvatarFace, DateField, DescribeCard, DiscardPrompt, ModalFocus, RepeatPicker, TimeWheel],
   template: `
     @if (draft(); as draft) {
       <section
@@ -28,7 +29,7 @@ import { Icon } from '../shared/icon';
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="heading()"
-        (keydown.escape)="!busy() && closed.emit()"
+        (keydown.escape)="requestClose()"
       >
       <form (submit)="$event.preventDefault(); save()">
         <header>
@@ -36,7 +37,7 @@ import { Icon } from '../shared/icon';
             <h1>{{ heading() }}</h1>
             <span class="saves">{{ savesTo() }}</span>
           </div>
-          <button type="button" class="close" aria-label="Close" [disabled]="busy()" (click)="closed.emit()">
+          <button type="button" class="close" aria-label="Close" [disabled]="busy()" (click)="requestClose()">
             <app-icon name="close" size="lg" />
           </button>
         </header>
@@ -215,7 +216,7 @@ import { Icon } from '../shared/icon';
 
         <div class="actions">
           <button type="submit" class="button primary" [disabled]="busy()">{{ uncertain() ? 'Check save' : 'Save' }}</button>
-          <button type="button" class="button" [disabled]="busy()" (click)="closed.emit()">Cancel</button>
+          <button type="button" class="button" [disabled]="busy()" (click)="requestClose()">Cancel</button>
         </div>
 
         @if (event()) {
@@ -229,6 +230,9 @@ import { Icon } from '../shared/icon';
           }
         }
       </form>
+      @if (asking()) {
+        <app-discard-prompt [isNew]="!event()" layout="phone" (keep)="asking.set(false)" (discard)="closed.emit()" />
+      }
       </section>
     }
   `,
@@ -540,6 +544,23 @@ export class EventSheet {
     const family = this.family.family();
     return family ? dayIn(family.timeZone, this.clock.now()) : null;
   });
+
+  /** The question whether to discard what was typed is open. */
+  protected readonly asking = signal(false);
+  private readonly describeCard = viewChild(DescribeCard);
+
+  /**
+   * Closes the editor, asking first when that would lose something typed. One with a save going
+   * stays, and one whose save needs checking closes, as the save notice keeps offering the check.
+   */
+  requestClose(): void {
+    if (this.busy()) return;
+    if (!this.uncertain() && (this.edits() !== null || this.describeCard()?.unread())) {
+      this.asking.set(true);
+      return;
+    }
+    this.closed.emit();
+  }
 
   /** A new start keeps the event's length, as on the wall. */
   protected setStartTime(time: string): void {
