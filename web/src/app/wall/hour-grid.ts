@@ -1,93 +1,19 @@
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
-import { CalendarEvent, CalendarStore, FAMILY_COLOR, colorOf, namesOf, peopleOf, timeRange } from '../core/calendar';
-import { STEP_MINUTES, clockLabel, movedTo, requestOf, resizedTo } from '../core/event-draft';
-import { TimedSegment, arrange, hourLabel, hourRange } from '../core/calendar-grid';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { CalendarStore } from '../core/calendar';
+import { hourRange } from '../core/calendar-grid';
 import { Clock } from '../core/clock';
-import { Day, clockText, dayIn, formatDay, minutesIn, timeIn } from '../core/days';
+import { Day, dayIn, minutesIn } from '../core/days';
 import { FamilyStore } from '../core/family';
 import { WeatherStore } from '../core/weather';
 import { FreeTimes, freeBandsOn } from '../core/free-times';
 import { ThemeService } from '../core/theme';
 import { AvatarFace } from '../shared/avatar-face';
 import { WeatherIcon } from '../shared/weather-icon';
+import { GridDrag } from './grid-drag';
+import { GridColumn, GridMore, LAYOUTS, PAD, layOutGrid, loadingShapes } from './hour-grid-layout';
 import { SeriesChooser } from './series-chooser';
 
-/** How many minutes before its start an event shows as about to start. */
-export const SOON_MINUTES = 10;
-
-/** Whole minutes until a timed event starts, rounded up, while that is within SOON_MINUTES; otherwise null. */
-export function soonIn(event: CalendarEvent, continuesBefore: boolean, now: Date): number | null {
-  if (event.allDay || continuesBefore || !event.startsAt) return null;
-  const minutes = Math.ceil((Date.parse(event.startsAt) - now.getTime()) / 60_000);
-  return minutes >= 1 && minutes <= SOON_MINUTES ? minutes : null;
-}
-
-/** How far the wall's resize grip reaches below an event into free space, making it 56 px with its 16 px inside. */
-const GRIP_BELOW = 40;
-
-/** Room above the first hour line and below the last, so their labels are not cut off. */
-const PAD = 10;
-
-/** How each layout draws the grid. */
-const LAYOUTS = {
-  /** The wall fits the day's hours without scrolling unless that would make an hour shorter than this. */
-  wall: { gap: 4, minHour: 36, fallbackHour: 50, shortBelow: 50, minBlock: 22, lineHeight: 18, titleTop: 32, reach: 56, dayLine: 21, dayTime: 20 },
-  /** A desktop window always scrolls the whole day at a fixed height. */
-  desktop: { gap: 3, minHour: 48, fallbackHour: 48, shortBelow: 42, minBlock: 18, lineHeight: 16, titleTop: 25, reach: 0, dayLine: 18, dayTime: 17 },
-};
-
-/** The widest hour-label gutter, and how wide a Week day must be to put three events side by side. */
-const GUTTER = 76;
-const THREE_LANES = 165;
-/** A Week day narrower than this (a tablet, a small window) shows one event across: two would each be under 56 px. */
-const TWO_LANES = 112;
-/** How wide the "+N" beside that one event is, gaps included: a 30 px target, and the event keeps the rest. */
-const STACK = 36;
-const WALL_TOUCH = 56;
-/** On the wall an event narrower than this cuts its title to a word or two, so a fourth folds into "+N" first. */
-const WALL_READABLE = 120;
-
-/** How far a mouse or pen moves before a press becomes a drag, and a finger before a long press gives way to scrolling. */
-const DRAG_SLOP = 6;
-const TOUCH_SLOP = 10;
-
-/** A finger holds an event this long to pick it up, so a tap still opens it and a swipe still scrolls. */
-const LONG_PRESS = 350;
-
-/** How close to the top or bottom of a scrolling grid a dragged event scrolls it, and how fast. */
-const EDGE = 48;
-const EDGE_SPEED = 14;
-
-/**
- * An event being dragged to another time or day, or by its bottom edge to a new end: where it was
- * picked up and where it would land.
- */
-interface Drag {
-  event: CalendarEvent;
-  /** Moving keeps the length; resizing keeps the start and changes the end. */
-  mode: 'move' | 'resize';
-  pointerId: number;
-  touch: boolean;
-  /** Where the press began, and where the pointer is now, in the window. */
-  x: number;
-  y: number;
-  lastX: number;
-  lastY: number;
-  /** Minutes between the event's start (its end, for a resize) and the point it was picked up by. */
-  grab: number;
-  /** The column and minute of the day it started in. */
-  fromColumn: string;
-  fromDay: Day;
-  fromStart: number;
-  /** Whether the press has become a drag; until then it may still be a tap. */
-  moving: boolean;
-  column: string;
-  day: Day;
-  start: number;
-  /** The minute of the day it ends at, and where a resize would end it. */
-  fromEnd: number;
-  end: number;
-}
+export type { GridColumn } from './hour-grid-layout';
 
 /** A new event on the grid, from tapping an empty half hour: its day and 'HH:mm'. */
 export interface GridSlot {
@@ -95,42 +21,12 @@ export interface GridSlot {
   time: string;
 }
 
-/** One column of the grid: a day of the week, or one person's part of a day. */
-export interface GridColumn {
-  key: string;
-  day: Day;
-  /** Read aloud for the column, such as "Thursday, October 22" or "Clara". */
-  name: string;
-  segments: readonly TimedSegment[];
-}
-
-/** A loading shape: where it sits in its column and how wide it is. */
-interface Placeholder {
-  top: number;
-  height: number;
-  width: string;
-}
-
-/** Start and length in minutes of each column's loading shapes, repeating every four columns. */
-const PLACEHOLDERS: readonly (readonly (readonly [number, number])[])[] = [
-  [[540, 60], [750, 45], [930, 90]],
-  [[480, 45], [660, 90], [1020, 60]],
-  [[600, 75], [840, 60]],
-  [[510, 90], [780, 45], [960, 60]],
-];
-
 /** A note over the grid: why it is empty. A waiting note is only for a read still going. */
 export interface GridNote {
   text: string;
   waiting?: boolean;
   /** A quieter second line, such as what happens next after a failed read. */
   detail?: string;
-}
-
-/** Events that did not fit side by side in a column, from a "+N" block. */
-export interface GridMore {
-  column: GridColumn;
-  events: CalendarEvent[];
 }
 
 /**
@@ -144,7 +40,7 @@ export interface GridMore {
   imports: [AvatarFace, WeatherIcon, SeriesChooser],
   host: {
     '[class]': 'layout() + " " + variant()',
-    '[class.dragging]': '!!drag()?.moving',
+    '[class.dragging]': '!!drag.current()?.moving',
     '[style.--hour.px]': 'scale().hour',
     '[style.--pad.px]': 'pad',
     '[style.--gap.px]': 'gap()',
@@ -187,7 +83,7 @@ export interface GridMore {
                 [class.selected]="block.id === selected()"
                 [class.calendar-pending]="block.pending"
                 [class.movable]="block.movable"
-                [class.lifted]="block.id === lifted()"
+                [class.lifted]="block.id === drag.lifted()"
                 [class.soon]="block.soon !== null"
                 [class.past]="block.past"
                 [attr.aria-busy]="block.pending"
@@ -201,7 +97,7 @@ export interface GridMore {
                 [style.width]="block.width"
                 [attr.aria-label]="block.label"
                 (click)="inspect.emit(block.id)"
-                (pointerdown)="press($event, block.segment, column.source, block.movable)"
+                (pointerdown)="drag.press($event, block.segment, column.source, block.movable)"
               >
                 <span class="content">
                   @if (variant() === 'day') {
@@ -232,7 +128,7 @@ export interface GridMore {
                   }
                 </span>
                 @if (block.resizable) {
-                  <span class="resize" aria-hidden="true" (pointerdown)="press($event, block.segment, column.source, true, 'resize')"></span>
+                  <span class="resize" aria-hidden="true" (pointerdown)="drag.press($event, block.segment, column.source, true, 'resize')"></span>
                 }
               </button>
             }
@@ -252,7 +148,7 @@ export interface GridMore {
                 +{{ more.count }}
               </button>
             }
-            @if (preview(); as preview) {
+            @if (drag.preview(); as preview) {
               @if (preview.column === column.key) {
                 <div class="event preview" [class.short]="preview.short" [style.--member]="preview.color" [style.top.px]="preview.top" [style.height.px]="preview.height" aria-hidden="true">
                   <span class="content">
@@ -260,7 +156,7 @@ export interface GridMore {
                     <span class="title">{{ preview.title }}</span>
                   </span>
                 </div>
-                @if (choosing()) {
+                @if (drag.choosing()) {
                   <app-series-chooser
                     class="chooser"
                     [label]="preview.resizing ? 'Change a repeating event' : 'Move a repeating event'"
@@ -270,8 +166,8 @@ export interface GridMore {
                     [class.end]="preview.end"
                     [class.above]="preview.above"
                     [style.top.px]="preview.above ? preview.top - 8 : preview.top + preview.height + 8"
-                    (chose)="drop($event)"
-                    (cancelled)="cancel()"
+                    (chose)="drag.drop($event)"
+                    (cancelled)="drag.cancel()"
                   />
                 }
               }
@@ -966,61 +862,6 @@ export class HourGrid {
   protected readonly pad = PAD;
   protected readonly gap = computed(() => LAYOUTS[this.layout()].gap);
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
-
-  /** The event being dragged, from the press that may become a drag until it is dropped. */
-  protected readonly drag = signal<Drag | null>(null);
-
-  /** A repeating event was dropped somewhere new, and asks whether the move is for it alone or its series. */
-  protected readonly choosing = signal(false);
-
-  /** The event left faintly in place while it is dragged. */
-  protected readonly lifted = computed(() => (this.drag()?.moving ? this.drag()!.event.id : null));
-
-  /** Where a dragged event would land, drawn over the grid with its new times. */
-  protected readonly preview = computed(() => {
-    const drag = this.drag();
-    if (!drag?.moving) {
-      return null;
-    }
-    const layout = LAYOUTS[this.layout()];
-    const { first, hour, height: gridHeight } = this.scale();
-    const perMinute = hour / 60;
-    const resizing = drag.mode === 'resize';
-    const length = resizing ? drag.end - drag.start : (Date.parse(drag.event.endsAt!) - Date.parse(drag.event.startsAt!)) / 60_000;
-    const top = PAD + (drag.start - first * 60) * perMinute + 1;
-    const height = Math.max(length * perMinute - 3, layout.minBlock);
-    const draft = this.draftFor(drag);
-    const range = `${clockText(clockLabel(draft.startTime))} – ${clockText(clockLabel(draft.endTime))}`;
-    const columns = this.columns();
-    const index = columns.findIndex((column) => column.key === drag.column);
-    return {
-      column: drag.column,
-      top,
-      height,
-      short: height < layout.shortBelow,
-      title: drag.event.title,
-      color: colorOf(drag.event, this.family.family()?.members ?? []),
-      range,
-      when: resizing ? `end at ${clockText(clockLabel(draft.endTime))}` : `${drag.day === drag.fromDay ? '' : formatDay(drag.day, { weekday: 'long' }) + ' '}${clockText(clockLabel(draft.startTime))}`,
-      resizing,
-      sameDay: drag.day === drag.fromDay,
-      // The question opens toward the room it has: leftward from the last columns, upward near the bottom.
-      end: columns.length > 2 && index >= columns.length - 2,
-      above: top + height + 260 > gridHeight,
-    };
-  });
-
-  private readonly zone = computed(() => this.family.family()?.timeZone ?? 'UTC');
-
-  /** Listeners for the press in progress, removed when it ends. */
-  private release: (() => void) | null = null;
-  private longPress = 0;
-  private edgeFrame = 0;
-  /** Set when a drag ends, so the click that follows the release does not open the event or start a new one. */
-  private swallowClick = false;
-
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
   private readonly bodyHeight = signal(0);
   private readonly bodyWidth = signal(0);
@@ -1049,197 +890,33 @@ export class HourGrid {
 
   private readonly scrolls = computed(() => this.scale().scrolls);
 
-  /**
-   * Faint event shapes per column while the days are still loading, at made-up but believable
-   * times through the working day, varied from column to column so the grid does not look striped.
-   */
+  /** The event being dragged to another time or day, or to a new end. */
+  protected readonly drag = new GridDrag({ columns: this.columns, layout: this.layout, scale: this.scale, body: this.body });
+
+  /** Shapes of events while the days are still loading. */
   protected readonly placeholders = computed(() => {
     const count = this.columns().length;
-    if (!this.note()?.waiting) return Array.from({ length: count }, () => [] as Placeholder[]);
-    const { first, last, hour } = this.scale();
-    const y = (minutes: number) => PAD + (minutes - first * 60) * (hour / 60);
-    return Array.from({ length: count }, (_, column) =>
-      PLACEHOLDERS[column % PLACEHOLDERS.length]
-        .filter(([start, length]) => start >= first * 60 && start + length <= last * 60)
-        .map(([start, length], i) => ({
-          top: y(start) + 1,
-          height: length * (hour / 60) - 2,
-          width: `calc(${i % 2 ? 72 : 100}% - 2 * var(--gap))`,
-        })),
-    );
+    return this.note()?.waiting ? loadingShapes(count, this.scale()) : Array.from({ length: count }, () => []);
   });
 
   protected readonly grid = computed(() => {
     const family = this.family.family();
-    const columns = this.columns();
-    const zone = family?.timeZone ?? 'UTC';
-    const members = family?.members ?? [];
-    const layout = LAYOUTS[this.layout()];
-    const { first, last, hour } = this.scale();
-    const perMinute = hour / 60;
-    const y = (minutes: number) => PAD + (minutes - first * 60) * perMinute;
-    const writable = new Set(this.calendar.calendars().filter((c) => c.canWrite).map((c) => c.id));
-    const today = this.today();
-    // A title's last line stays clear of the block's bottom edge, and of the outline Groovy and Bold draw.
-    const outlined = !this.theme.night() && (this.theme.theme() === 'Groovy' || this.theme.theme() === 'Bold');
-    const titleBottom = outlined ? 7 : 2;
-
-    const now = this.clock.now();
-    const nowMinutes = minutesIn(zone, now);
-    const showsNow = columns.some((column) => column.day === today) && nowMinutes >= first * 60 && nowMinutes <= last * 60;
-
-    // A Week day is narrow: past two side by side the rest fold into "+N", so titles stay readable.
-    // A day wide enough for three short titles (the wall, a wide desktop window) takes three.
-    // On the wall each of the three must still carry a title readable across the room, gaps included.
-    const dayWidth = (this.bodyWidth() - GUTTER) / Math.max(1, columns.length);
-    const threeLanes = layout.reach ? 3 * (WALL_READABLE + 2 * layout.gap) : THREE_LANES;
-    // A day too narrow for two readable titles keeps one, with the others behind a slim "+N" beside it.
-    const alone = this.variant() === 'week' && !layout.reach && this.bodyWidth() > 0 && dayWidth < TWO_LANES;
-    const weekLanes = this.variant() === 'week' ? (alone ? 1 : dayWidth >= threeLanes ? 3 : 2) : 3;
-
-    // Where an overlap folds to one event and a "+N", the event keeps most of the day and the stack
-    // is slim: a 30 px target on a tablet, a 56 px finger on the wall.
-    const stack = layout.reach ? WALL_TOUCH + 2 * layout.gap : STACK;
-    const slim = alone || (this.variant() === 'week' && !!layout.reach);
-    const across = (lane: number, lanes: number, folded: boolean) =>
-      slim && folded && lanes === 2
-        ? {
-            left: lane ? `calc(100% - ${stack - layout.gap}px)` : `${layout.gap}px`,
-            width: lane ? `${stack - 2 * layout.gap}px` : `calc(100% - ${stack + 2 * layout.gap}px)`,
-          }
-        : {
-            left: `calc(${(lane * 100) / lanes}% + ${layout.gap}px)`,
-            width: `calc(${100 / lanes}% - ${2 * layout.gap}px)`,
-          };
-    const reach = (height: number, room: number) => (layout.reach ? Math.max(height, Math.min(layout.reach, height + room * perMinute)) : null);
-    // With no room below (the next event starts as this one ends) the finger's target grows upward instead, into
-    // free time above, leaving the event up there the most it could want below itself.
-    const reachUp = (height: number, room: number, before: number) => {
-      const short = layout.reach - (reach(height, room) ?? layout.reach);
-      return short > 0 ? Math.max(0, Math.min(short, before * perMinute - (layout.reach - layout.minBlock))) : null;
-    };
-    // On the wall the grip that pulls the end takes a finger in the free space below the event, never over the next one.
-    const gripBelow = (room: number) => (layout.reach ? Math.min(GRIP_BELOW, Math.max(0, room * perMinute - layout.gap)) : null);
-
-    const free = this.freeTimes.slots();
-    // A free time offers to add once, in the first column it is drawn in.
-    const offered = new Set<string>();
-    const freeFor = (ids: readonly string[]) => members.filter((m) => ids.includes(m.id)).map((m) => m.displayName).join(', ');
-
-    return {
-      hours: Array.from({ length: last - first + 1 }, (_, i) => ({
-        hour: first + i,
-        label: hourLabel(first + i),
-        top: y((first + i) * 60),
-        covered: showsNow && Math.abs(y((first + i) * 60) - y(nowMinutes)) < 16,
-      })),
-      now: showsNow ? { top: y(nowMinutes), label: timeIn(zone, now).replace(/\s?[AP]M$/, '') } : null,
-      columns: columns.map((column) => {
-        const { placed, more } = arrange(column.segments, weekLanes);
-        const weekday = formatDay(column.day, { weekday: 'long' });
-        return {
-          key: column.key,
-          name: column.name,
-          source: column,
-          isToday: column.day === today,
-          free: freeBandsOn(free, column.day, zone)
-            .filter((band) => band.end > first * 60 && band.start < last * 60)
-            // A free time Ask found for some people shows on Day only in their columns, never as everyone's.
-            .filter((band) => this.variant() !== 'day' || !band.memberIds.length || band.memberIds.includes(column.key))
-            .map((band) => {
-              const start = Math.max(band.start, first * 60);
-              const end = Math.min(band.end, last * 60);
-              const range = freeRange(band.start, band.end);
-              const who = freeFor(band.memberIds);
-              const once = `${column.day}@${band.start}@${band.memberIds.join(',')}`;
-              const adds = !offered.has(once) && this.canAdd();
-              offered.add(once);
-              return {
-                key: `${column.key}@free${band.start}@${band.memberIds.join(',')}`,
-                top: y(start),
-                height: (end - start) * perMinute,
-                time: band.time,
-                range,
-                // On Week the band names whose free time it is, as the answer card did.
-                title: who ? `${who} free` : 'Free',
-                label: `${who ? who + ' ' : ''}free ${weekday} ${range}`,
-                adds,
-              };
-            }),
-          // Days already gone fade back, so what is still to come reads first.
-          isPast: !!today && column.day < today,
-          blocks: placed.map((segment) => {
-            const event = segment.event;
-            // On Day an event shared by several people shows in each one's column, in that person's color.
-            const people = peopleOf(event, members);
-            const member = (this.variant() === 'day' ? people.find((m) => m.id === column.key) : undefined) ?? people[0];
-            const who = namesOf(event, members);
-            const readOnly = !writable.has(event.calendarId) || !!event.hidden;
-            const height = Math.max((segment.end - segment.start) * perMinute - 3, layout.minBlock);
-            const short = height < layout.shortBelow;
-            // A Day block names its place only when the title, times and place all have a line.
-            const placed = this.variant() === 'day' && event.location && height >= 18 + layout.dayTime + 2 * layout.dayLine;
-            // Weather that matters for an outdoor event follows its place on Day, and is a small drawing beside the time on Week.
-            const weather = this.weather.noteFor(event, zone);
-            const place = placed ? [event.location, weather?.text].filter(Boolean).join(' · ') : null;
-            const soon = soonIn(event, segment.continuesBefore, now);
-            return {
-              ...across(segment.lane, segment.lanes, segment.folded),
-              id: event.id,
-              key: `${event.id}@${column.key}`,
-              segment,
-              // An event is picked up by the part on the day it starts; one still saving waits.
-              movable: !readOnly && !event.pending && !segment.continuesBefore,
-              // Its end is pulled from its bottom edge, on the day it both starts and ends.
-              resizable: !readOnly && !event.pending && !segment.continuesBefore && !segment.continuesAfter,
-              title: event.title,
-              color: member?.color ?? FAMILY_COLOR,
-              initial: member?.initial ?? 'F',
-              avatar: member?.avatar ?? null,
-              also: people.filter((m) => m !== member).slice(0, 1).map((m) => ({ id: m.id, color: m.color, initial: m.initial, avatar: m.avatar ?? null })),
-              pending: !!event.pending,
-              top: y(segment.start) + 1,
-              height,
-              short,
-              narrow: segment.lanes >= 3,
-              reach: reach(height, segment.room),
-              reachUp: reachUp(height, segment.room, segment.before),
-              gripBelow: gripBelow(segment.room),
-              lines:
-                this.variant() === 'day'
-                  ? Math.max(1, Math.floor((height - 18 - layout.dayTime - (place ? layout.dayLine : 0)) / layout.dayLine))
-                  : short
-                    ? Math.max(1, Math.floor((height - 4) / layout.lineHeight))
-                    : Math.max(1, Math.floor((height - layout.titleTop - titleBottom) / layout.lineHeight)),
-              soon,
-              weather: this.variant() === 'week' ? weather : null,
-              past: !event.pending && Date.parse(event.endsAt!) <= now.getTime(),
-              time: soon !== null ? `In ${soon} min` : segment.continuesBefore ? `Until ${shortTime(timeIn(zone, event.endsAt!))}` : shortTime(timeIn(zone, event.startsAt!)),
-              range: soon !== null ? `In ${soon} min · ${timeRange(event, zone)}` : timeRange(event, zone),
-              place,
-              label: `${event.title}, ${weekday} ${timeRange(event, zone)}${soon !== null ? `, starts in ${soon} ${soon === 1 ? 'minute' : 'minutes'}` : ''}, ${who}${weather ? `, ${weather.text}` : ''}${readOnly ? ', read only' : ''}${event.pending ? ', saving' : ''}`,
-            };
-          }),
-          more: more.map((block) => {
-            const height = Math.max((block.end - block.start) * perMinute - 3, layout.minBlock);
-            return {
-              ...across(block.lane, block.lanes, true),
-              key: `${column.key}@${block.start}`,
-              count: block.events.length,
-              events: block.events,
-              top: y(block.start) + 1,
-              height,
-              reach: reach(height, block.room),
-              reachUp: reachUp(height, block.room, block.before),
-              label:
-                this.variant() === 'day'
-                  ? `${block.events.length} more events for ${column.name} from ${timeIn(zone, block.events[0].startsAt!)}`
-                  : `${block.events.length} more events from ${timeIn(zone, block.events[0].startsAt!)}, open ${weekday}`,
-            };
-          }),
-        };
-      }),
-    };
+    return layOutGrid({
+      columns: this.columns(),
+      size: this.layout(),
+      variant: this.variant(),
+      scale: this.scale(),
+      bodyWidth: this.bodyWidth(),
+      zone: family?.timeZone ?? 'UTC',
+      members: family?.members ?? [],
+      writable: new Set(this.calendar.calendars().filter((c) => c.canWrite).map((c) => c.id)),
+      today: this.today(),
+      now: this.clock.now(),
+      outlined: !this.theme.night() && (this.theme.theme() === 'Groovy' || this.theme.theme() === 'Bold'),
+      canAdd: this.canAdd(),
+      free: this.freeTimes.slots(),
+      noteFor: (event, zone) => this.weather.noteFor(event, zone),
+    });
   });
 
   constructor() {
@@ -1278,257 +955,8 @@ export class HourGrid {
     });
     inject(DestroyRef).onDestroy(() => {
       cancelAnimationFrame(frame);
-      this.cancel();
     });
 
-    const host = this.host.nativeElement;
-    // Once a finger has picked an event up, its moves drag the event instead of scrolling the grid.
-    host.addEventListener('touchmove', (event) => this.drag()?.moving && event.preventDefault(), { passive: false });
-    host.addEventListener('contextmenu', (event) => this.drag() && event.preventDefault());
-    host.addEventListener(
-      'click',
-      (event) => {
-        if (this.swallowClick) {
-          this.swallowClick = false;
-          event.stopPropagation();
-          event.preventDefault();
-        }
-      },
-      true,
-    );
-  }
-
-  /**
-   * A press on an event: a mouse or pen that moves drags it, and a finger picks it up by holding
-   * still for a moment. A press that never becomes a drag stays a tap and opens the event.
-   */
-  protected press(event: PointerEvent, segment: TimedSegment, column: GridColumn, movable: boolean, mode: Drag['mode'] = 'move'): void {
-    if (mode === 'resize') {
-      // The edge is inside the event: the event itself must not also pick it up to move.
-      event.stopPropagation();
-    }
-    if (this.choosing()) {
-      this.cancel();
-    }
-    if (!movable || this.drag() || (event.pointerType === 'mouse' && event.button !== 0)) {
-      return;
-    }
-    const minute = this.minuteAt(event.clientY);
-    if (minute === null) {
-      return;
-    }
-    this.swallowClick = false;
-    const touch = event.pointerType === 'touch';
-    this.drag.set({
-      event: segment.event,
-      mode,
-      pointerId: event.pointerId,
-      touch,
-      x: event.clientX,
-      y: event.clientY,
-      lastX: event.clientX,
-      lastY: event.clientY,
-      grab: minute - (mode === 'resize' ? segment.end : segment.start),
-      fromColumn: column.key,
-      fromDay: column.day,
-      fromStart: segment.start,
-      moving: false,
-      column: column.key,
-      day: column.day,
-      start: segment.start,
-      fromEnd: segment.end,
-      end: segment.end,
-    });
-    if (touch) {
-      this.longPress = window.setTimeout(() => this.pickUp(), LONG_PRESS);
-    }
-    const move = (e: PointerEvent) => e.pointerId === event.pointerId && this.moved(e.clientX, e.clientY);
-    const up = (e: PointerEvent) => e.pointerId === event.pointerId && this.released();
-    const cancel = (e: PointerEvent) => e.pointerId === event.pointerId && this.cancel();
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && this.cancel();
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', cancel);
-    window.addEventListener('keydown', key);
-    this.release = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', cancel);
-      window.removeEventListener('keydown', key);
-    };
-  }
-
-  /** Puts down a dragged repeating event: for it alone, or for every event of its series at the same time of day. */
-  protected drop(series: boolean): void {
-    const drag = this.drag();
-    this.stop();
-    if (!drag) {
-      return;
-    }
-    const draft = this.draftFor(drag);
-    // The calendar shows the move at once and says if it could not be saved, putting the event back.
-    // It names the version that was picked up, so a change made elsewhere meanwhile is shown, not overwritten.
-    this.calendar.update(drag.event.id, { ...requestOf(draft), version: drag.event.version }, series).subscribe({ error: () => undefined });
-  }
-
-  /** The event as a drag would leave it: moved, keeping its length, or with its new end. */
-  private draftFor(drag: Drag) {
-    return drag.mode === 'resize'
-      ? resizedTo(drag.event, drag.end, this.zone())
-      : movedTo(drag.event, drag.day, clock(drag.start), this.zone());
-  }
-
-  /** Lets go of a drag, or of a question about one, leaving the event where it was. */
-  protected cancel(): void {
-    if (this.drag()?.moving && !this.choosing()) {
-      // Let go mid-drag, the release that follows lands somewhere on the grid without adding an event there.
-      this.swallowNextClick();
-    }
-    this.stop();
-  }
-
-  /** Swallows the click that follows the pointer's next release. */
-  private swallowNextClick(): void {
-    this.swallowClick = true;
-    window.addEventListener('pointerup', () => setTimeout(() => (this.swallowClick = false)), { once: true });
-  }
-
-  private stop(): void {
-    clearTimeout(this.longPress);
-    cancelAnimationFrame(this.edgeFrame);
-    this.release?.();
-    this.release = null;
-    this.drag.set(null);
-    this.choosing.set(false);
-  }
-
-  /** A held finger picks the event up. */
-  private pickUp(): void {
-    const drag = this.drag();
-    if (!drag || drag.moving) {
-      return;
-    }
-    navigator.vibrate?.(10);
-    this.drag.set({ ...drag, moving: true });
-    this.follow(drag.lastX, drag.lastY);
-  }
-
-  private moved(x: number, y: number): void {
-    const drag = this.drag();
-    if (!drag || this.choosing()) {
-      return;
-    }
-    if (!drag.moving) {
-      const far = Math.hypot(x - drag.x, y - drag.y);
-      if (drag.touch) {
-        // A finger that moves before the long press is scrolling or swiping, not dragging.
-        if (far > TOUCH_SLOP) {
-          this.stop();
-        } else {
-          this.drag.set({ ...drag, lastX: x, lastY: y });
-        }
-        return;
-      }
-      if (far < DRAG_SLOP) {
-        return;
-      }
-      this.drag.set({ ...drag, moving: true });
-    }
-    this.follow(x, y);
-  }
-
-  /** Puts the preview under the pointer: the column it is over and its start, snapped to the editor's steps. */
-  private follow(x: number, y: number): void {
-    const drag = this.drag();
-    const minute = this.minuteAt(y);
-    if (!drag || minute === null) {
-      return;
-    }
-    const { first, last } = this.scale();
-    if (drag.mode === 'resize') {
-      // The end follows the pointer, wherever on the grip it was taken, at least a step after the start.
-      const end = Math.round((minute - drag.grab) / STEP_MINUTES) * STEP_MINUTES;
-      this.drag.set({ ...drag, lastX: x, lastY: y, end: Math.min(Math.max(end, drag.start + STEP_MINUTES), Math.min(last * 60, 24 * 60)) });
-      this.scrollAtEdge();
-      return;
-    }
-    const columns = this.columns();
-    const elements = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.column'));
-    let index = elements.findIndex((element) => x < element.getBoundingClientRect().right);
-    index = index < 0 ? elements.length - 1 : index;
-    const over = columns[index];
-    // A Day view's columns are people, not days: an event moves in time there, and stays with its person.
-    const column = !over || over.day === drag.fromDay ? { key: drag.fromColumn, day: drag.fromDay } : over;
-    const snapped = Math.round((minute - drag.grab) / STEP_MINUTES) * STEP_MINUTES;
-    const start = Math.min(Math.max(snapped, first * 60), Math.min(last * 60, 24 * 60) - STEP_MINUTES);
-    this.drag.set({ ...drag, lastX: x, lastY: y, column: column.key, day: column.day, start });
-    this.scrollAtEdge();
-  }
-
-  private released(): void {
-    const drag = this.drag();
-    if (!drag?.moving) {
-      this.stop();
-      return;
-    }
-    this.swallowClick = true;
-    setTimeout(() => (this.swallowClick = false));
-    clearTimeout(this.longPress);
-    cancelAnimationFrame(this.edgeFrame);
-    if (drag.day === drag.fromDay && drag.start === drag.fromStart && drag.end === drag.fromEnd) {
-      this.stop();
-    } else if (drag.event.recurring) {
-      // Keep the preview where it was dropped while the question is open.
-      this.release?.();
-      const key = (e: KeyboardEvent) => e.key === 'Escape' && this.cancel();
-      // A tap elsewhere only puts the question away; it does not also open or add an event.
-      const away = () => {
-        this.swallowNextClick();
-        this.cancel();
-      };
-      window.addEventListener('keydown', key);
-      window.addEventListener('pointerdown', away);
-      this.release = () => {
-        window.removeEventListener('keydown', key);
-        window.removeEventListener('pointerdown', away);
-      };
-      this.choosing.set(true);
-      afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.chooser button')?.focus(), { injector: this.injector });
-    } else {
-      this.drop(false);
-    }
-  }
-
-  /** Near the top or bottom of a scrolling grid, a dragged event scrolls it to reach earlier or later hours. */
-  private scrollAtEdge(): void {
-    cancelAnimationFrame(this.edgeFrame);
-    const body = this.body()?.nativeElement;
-    const drag = this.drag();
-    if (!body || !drag?.moving || !this.scale().scrolls) {
-      return;
-    }
-    const rect = body.getBoundingClientRect();
-    const speed = drag.lastY < rect.top + EDGE ? -EDGE_SPEED : drag.lastY > rect.bottom - EDGE ? EDGE_SPEED : 0;
-    if (!speed) {
-      return;
-    }
-    this.edgeFrame = requestAnimationFrame(() => {
-      const before = body.scrollTop;
-      body.scrollTop += speed;
-      if (body.scrollTop !== before) {
-        this.follow(drag.lastX, drag.lastY);
-      }
-    });
-  }
-
-  /** The minute of the day at a point in the window, on the grid's clock. */
-  private minuteAt(clientY: number): number | null {
-    const grid = this.host.nativeElement.querySelector('.grid');
-    if (!grid) {
-      return null;
-    }
-    const { first, hour } = this.scale();
-    return first * 60 + ((clientY - grid.getBoundingClientRect().top - PAD) / hour) * 60;
   }
 
   /** Scrolls the grid back to the current hour, as when it opens. */
@@ -1578,21 +1006,4 @@ export class HourGrid {
     const slot = Math.min(Math.max(Math.floor(minutes / 30) * 30, 0), 23 * 60 + 30);
     this.create.emit({ day: column.day, time: `${String(Math.floor(slot / 60)).padStart(2, '0')}:${String(slot % 60).padStart(2, '0')}` });
   }
-}
-
-/** "1:30 – 4 pm", as the screens write a time range, from minutes since midnight. */
-function freeRange(start: number, end: number): string {
-  const from = clockText(clockLabel(clock(start)).toUpperCase());
-  const to = clockText(clockLabel(clock(end % (24 * 60))).toUpperCase());
-  return from.slice(-2) === to.slice(-2) ? `${from.slice(0, -3)} – ${to}` : `${from} – ${to}`;
-}
-
-/** Minutes since midnight as 'HH:mm'. */
-function clock(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-}
-
-/** "3:15 PM" as "3:15 pm", and "3:00 PM" as "3 pm", as every screen writes times. */
-function shortTime(time: string): string {
-  return clockText(time);
 }
