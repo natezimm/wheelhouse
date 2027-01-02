@@ -248,3 +248,45 @@ test('on Day an event moves in time and stays in its person’s column', async (
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0].body).toMatchObject({ calendarId: 'c3', startDate: '2026-10-12', startTime: '16:15:00', endTime: '17:00:00' });
 });
+
+test('a drop made after someone else changed the event names the version it was dragged from', async ({ page }, testInfo) => {
+  const wall = testInfo.project.name === 'wall';
+  const writes = await stub(page, wall);
+  // The first read had version 1; a rename made on a phone arrives with every later one.
+  let version = 1;
+  await page.route(/\/api\/calendar\?/, (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        calendars,
+        events: events.map((e) => (e.id === 'piano' ? { ...e, version: `v${version}`, title: version === 1 ? 'Piano' : 'Piano recital' } : e)),
+        changeNumber: version,
+        needsReconnect: false,
+      },
+    }),
+  );
+  await page.reload();
+  const piano = page.locator('app-week-view button.event', { hasText: 'Piano' });
+  await piano.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const { hour } = await geometry(page);
+  const from = center(await piano.boundingBox());
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, from.y + hour, { steps: 8 });
+  await page.mouse.up();
+  const chooser = page.locator('app-series-chooser');
+  await expect(chooser).toBeVisible();
+
+  // The rename lands while the question is open.
+  version = 2;
+  await page.clock.runFor(31_000);
+  await expect(piano).toContainText('Piano recital');
+  await chooser.getByRole('button', { name: 'This event', exact: true }).click();
+
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0].body).toMatchObject({ title: 'Piano', version: 'v1' });
+  // Refused with their version, the screen shows it instead of undoing the rename.
+  await writes[0].route.fulfill({ status: 409, json: { ...events[1], version: 'v2', title: 'Piano recital' } });
+  await expect(page.locator('app-calendar-save-status')).toContainText('Someone changed this event first');
+  await expect(piano).toContainText('Piano recital');
+});
